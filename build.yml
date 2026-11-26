@@ -1,9 +1,10 @@
 
+
 name: Build GravityRush3DS
 
 on:
-  push:
   workflow_dispatch:
+  push:
 
 jobs:
   build:
@@ -12,18 +13,26 @@ jobs:
       image: devkitpro/devkitarm:latest
 
     steps:
-      - name: Checkout project
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Compile Nintendo 3DS game
-        run: make
+      - name: Extract project ZIP
+        run: |
+          unzip -o GravityRush3DS_GitHubReady.zip -d project
+          cd project
+          ls -la
 
-      - name: Upload 3DSX
+      - name: Compile project
+        run: |
+          cd project
+          make
+
+      - name: Upload compiled files
         uses: actions/upload-artifact@v4
         with:
           name: GravityRush3DS-build
-          if-no-files-found: error
           path: |
-            GravityRush3DS.3dsx
-            GravityRush3DS.smdh
-            
+            project/**/*.3dsx
+            project/**/*.smdh
+          if-no-files-found: error
+          
