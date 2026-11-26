@@ -1,0 +1,29 @@
+
+name: Build GravityRush3DS
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm:latest
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Compile Nintendo 3DS game
+        run: make
+
+      - name: Upload 3DSX
+        uses: actions/upload-artifact@v4
+        with:
+          name: GravityRush3DS-build
+          if-no-files-found: error
+          path: |
+            GravityRush3DS.3dsx
+            GravityRush3DS.smdh
+            
