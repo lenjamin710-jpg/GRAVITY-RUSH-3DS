@@ -1,0 +1,32 @@
+name: Build GravityRush3DS
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "project/**"
+      - ".github/workflows/build.yml"
+
+jobs:
+  build-3dsx:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm:latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build 3DSX
+        working-directory: project
+        run: |
+          make clean
+          make
+
+      - name: Upload homebrew build
+        uses: actions/upload-artifact@v4
+        with:
+          name: GravityRush3DS-3DSX
+          path: |
+            project/GravityRush3DS.3dsx
+            project/GravityRush3DS.smdh
+          if-no-files-found: error
