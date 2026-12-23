@@ -1,0 +1,13 @@
+GRAVITYRUSH3DS - CHANGELOG
+
+v0.3
+- Added a playable first-chapter test sequence.
+- Added original dialogue scenes for Kat, Dusty and a town resident.
+- Added chapter objectives and progression states.
+- Changed gravity toggle to X so A can advance dialogue.
+- Added chapter completion screen and replay.
+- Kept the existing simplified physics and character placeholder.
+
+v0.2
+- Added Circle Pad movement, gravity toggle, touchscreen direction selection,
+  Gravity Kick test impulse and basic floor collision.
