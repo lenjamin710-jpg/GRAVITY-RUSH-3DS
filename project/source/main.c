@@ -470,7 +470,8 @@ int main(void){
         if(!cinematic)printf("Circle Pad: mover   L/R: girar camara\n");
         if(!cinematic)printf("X: cambiar gravedad\n");
         if(!cinematic)printf("Toca pantalla: orientar gravedad\n");
-        if(!cinematic)printf("A: dialogo | START: salir\n\n");
+        if(!cinematic)printf("A: dialogo | START: sin accion durante el juego\n");
+        if(!cinematic)printf("HOME: abrir menu HOME de la consola\n\n");
         if(!cinematic)printf("Estado: %s\n",gravity?"GRAVEDAD ALTERADA":"NORMAL");
         if(!cinematic)printf("%s\n",objectives[mission]);
         if(!cinematic)printf("Cristales: %d/3   Altura: %.1f\n",crystal_count,player_y);
