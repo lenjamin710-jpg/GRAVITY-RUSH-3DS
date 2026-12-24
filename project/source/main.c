@@ -30,6 +30,7 @@ static float attack_flash=0.0f;
 static float child_x=5.6f, child_z=-7.4f;
 static float anim_time=0.0f;
 static float house_fall_progress=0.0f;
+static float house_resist=0.0f;
 static float move_amount=0.0f;
 static bool crystals[3]={false,false,false};
 static int crystal_count=0;
@@ -652,6 +653,7 @@ static void hud(uint8_t *fb,const char *s){
     else if(chapter_stage<=8)goal="LEARN GRAVITY";
     else if(chapter_stage<=11)goal="STOP THE NEVI";
     else if(chapter_stage<=12)goal="RESCUE EUGIE";
+    else if(chapter_stage==15)goal="HOLD THE HOUSE WITH GRAVITY";
     else if(chapter_stage<=15)goal="RETURN TO AUJEAN";
     else if(chapter_stage<=17)goal="FIND THE MYSTERIOUS DOOR";
     else goal="CHAPTER COMPLETE";
@@ -970,7 +972,7 @@ int main(void){
         if(!cinematic && !paused && (down&KEY_A)){if(dialogue)advance_dialogue();else if(chapter_stage==10){float dx=px-5.0f,dz=pz+6.2f;if(dx*dx+dz*dz<5.0f && navi_hp>0){navi_hp--;attack_flash=0.18f;if(navi_hp<=0)start_dialogue(15,15,12);}}}
         if(!cinematic && !paused && held&KEY_L)yaw-=0.025f;
         if(!cinematic && !paused && held&KEY_R)yaw+=0.025f;
-        if(!cinematic){
+        if(!cinematic && !paused){
             /* Movimiento robusto: Circle Pad con zona muerta y cruceta como respaldo. */
             float rawx=(float)pad.dx, rawy=(float)pad.dy;
             if(fabsf(rawx)<18.0f)rawx=0.0f;
@@ -1015,7 +1017,7 @@ int main(void){
             if(gravity_dir_pitch< -1.45f)gravity_dir_pitch=-1.45f;
             gravity=true;
         }
-        if(!cinematic){
+        if(!cinematic && !paused){
             if(gravity){
                 float cp=cosf(gravity_dir_pitch);
                 vx+=sinf(gravity_dir_yaw)*cp*0.0014f;
@@ -1029,7 +1031,7 @@ int main(void){
                 vx*=0.94f;vz*=0.94f;
             }
         }
-        if(!cinematic){
+        if(!cinematic && !paused){
             if(attack_flash>0.0f)attack_flash-=0.06f;
             if(chapter_stage==1 && !dialogue){float dx=px-2.7f,dz=pz+1.8f;if(dx*dx+dz*dz<2.0f)start_dialogue(6,8,3);}
             if(chapter_stage==3 && !dialogue)start_dialogue(9,9,4);
@@ -1042,7 +1044,11 @@ int main(void){
             if(chapter_stage>=13 && chapter_stage<16){
                 /* La casa se desliza y cae mientras Kat intenta ponerla a salvo. */
                 if(chapter_stage==15 && house_fall_progress<1.0f){
-                    house_fall_progress+=0.0016f;
+                    /* Kat puede frenar la caída acercándose y apuntando la gravedad hacia arriba. */
+                    float hx=px-4.15f, hz=pz+2.72f;
+                    bool helping=(hx*hx+hz*hz<11.5f && gravity && gravity_dir_pitch>0.25f);
+                    house_resist=helping?1.0f:0.0f;
+                    house_fall_progress+=helping?0.00042f:0.0016f;
                     if(house_fall_progress>=1.0f){
                         house_fall_progress=1.0f;
                         start_dialogue(19,20,16);
@@ -1061,7 +1067,7 @@ int main(void){
             }
         }
         /* La mision de rescate reemplaza temporalmente los objetivos de prueba. */
-        if(!cinematic){
+        if(!cinematic && !paused){
             player_y+=vy;
             px+=vx;pz+=vz;
             if(player_y<0){player_y=0;vy=0;}
