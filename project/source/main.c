@@ -28,6 +28,7 @@ static int chapter_stage=0, dialogue_end=5, dialogue_after_stage=-1, navi_hp=3;
 static float attack_flash=0.0f;
 static float child_x=5.6f, child_z=-7.4f;
 static float anim_time=0.0f;
+static float portal_progress=0.0f;
 static float move_amount=0.0f;
 static bool crystals[3]={false,false,false};
 static int crystal_count=0;
@@ -239,13 +240,48 @@ static void draw_child(uint8_t *fb){
     ellipsoid(fb,x,1.02f,z+0.015f,0.14f,0.08f,0.13f,rgb(111,77,56));
 }
 static void draw_ruined_home(uint8_t *fb){
-    if(chapter_stage<14)return;
+    if(chapter_stage<13 || portal_progress<0.96f)return;
     box(fb,3.55f,0.42f,-2.75f,0.72f,0.42f,0.10f,rgb(105,91,83));
     box(fb,4.18f,0.24f,-2.35f,0.42f,0.22f,0.12f,rgb(126,105,91));
     box(fb,3.10f,0.18f,-2.18f,0.34f,0.16f,0.16f,rgb(91,82,79));
     box(fb,3.78f,0.12f,-2.05f,0.22f,0.11f,0.20f,rgb(139,119,99));
     box(fb,3.25f,0.62f,-2.62f,0.08f,0.62f,0.08f,rgb(73,62,57));
 }
+
+static void draw_portal_home(uint8_t *fb){
+    if(chapter_stage<13 || portal_progress>=1.0f)return;
+    float p=portal_progress;
+    float ease=p*p*(3.0f-2.0f*p);
+    float cx=4.15f, cz=-2.72f;
+    float pulse=0.08f*sinf(anim_time*5.0f);
+    /* La vivienda se inclina y se comprime hacia el centro del portal. */
+    float scale=1.0f-0.82f*ease;
+    float lift=0.10f+0.85f*ease;
+    box(fb,cx,lift,cz,2.35f*scale,1.75f*scale,1.45f*scale,rgb(151,112,88));
+    box(fb,cx,lift+1.75f*scale,cz,2.55f*scale,0.22f*scale,1.65f*scale,rgb(91,64,75));
+    box(fb,cx-0.72f*scale,lift+0.55f*scale,cz-0.74f*scale,0.42f*scale,0.75f*scale,0.08f*scale,rgb(75,105,116));
+    box(fb,cx+0.55f*scale,lift+0.55f*scale,cz-0.74f*scale,0.42f*scale,0.75f*scale,0.08f*scale,rgb(75,105,116));
+    /* Portal ovalado: núcleo oscuro y anillo de energía en movimiento. */
+    ellipsoid(fb,cx,1.45f+lift*0.30f,cz-1.00f,0.92f+ pulse,1.38f+ pulse,0.16f,rgb(25,20,47));
+    for(int i=0;i<24;i++){
+        float a=(float)i*(2.0f*PI/24.0f)+anim_time*1.25f;
+        float wobble=0.07f*sinf(anim_time*3.2f+(float)i*0.7f);
+        float rx=1.02f+wobble;
+        float ry=1.48f+wobble;
+        ellipsoid(fb,cx+cosf(a)*rx,1.45f+lift*0.30f+sinf(a)*ry,cz-1.16f,
+                  0.075f,0.105f,0.075f,
+                  (i%3)==0?rgb(170,94,220):rgb(91,165,220));
+    }
+    /* Fragmentos y chispas viajan en espiral hacia el centro. */
+    for(int i=0;i<10;i++){
+        float a=anim_time*2.8f+(float)i*0.628f;
+        float radius=1.65f-0.72f*ease+0.10f*sinf(anim_time*4.0f+(float)i);
+        float yy=0.35f+fmodf((float)i*0.31f+anim_time*0.52f,2.6f);
+        ellipsoid(fb,cx+cosf(a)*radius,yy+lift*0.18f,cz-1.28f+sinf(a)*0.30f,
+                  0.045f,0.065f,0.045f,rgb(179,119,238));
+    }
+}
+
 static void draw_navi(uint8_t *fb){
     if(chapter_stage<10 || chapter_stage>=11)return;
     float x=5.0f,z=-6.2f,bob=0.16f*sinf(anim_time*2.8f);
@@ -423,9 +459,10 @@ static void scene(uint8_t *fb,float eye){
     } else {
         plaza_scene(fb);
         draw_npcs(fb);
+        draw_portal_home(fb);
         if(chapter_stage<16)draw_old_man(fb);
         if(chapter_stage>=12)draw_child(fb);
-         draw_ruined_home(fb);
+        draw_ruined_home(fb);
         draw_navi(fb);
     }
     if(!cinematic){
@@ -776,6 +813,11 @@ int main(void){
             if(chapter_stage==8 && gravity && player_y>0.7f)start_dialogue(12,14,10);
             if(chapter_stage==12 && !dialogue){float dx=px-child_x,dz=pz-child_z;if(dx*dx+dz*dz<2.2f)start_dialogue(16,16,13);}
             if(chapter_stage==13 || chapter_stage==14){
+                /* El portal avanza en tiempo real mientras Kat regresa con el niño. */
+                if(portal_progress<1.0f){
+                    portal_progress+=0.0038f;
+                    if(portal_progress>1.0f)portal_progress=1.0f;
+                }
                 /* El hijo sigue a Kat a una distancia corta durante el regreso. */
                 float tx=px-sinf(yaw)*0.95f, tz=pz+cosf(yaw)*0.95f;
                 float fx=tx-child_x, fz=tz-child_z;
