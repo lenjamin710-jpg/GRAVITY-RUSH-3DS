@@ -11,6 +11,7 @@ typedef struct { float x,y,z; } V3;
 typedef struct { uint8_t r,g,b; } Color;
 typedef struct { V3 p; Color c; } Vertex;
 static float depthbuf[W*H];
+static float stereo_eye=0.0f;
 static float px, pz, vy, yaw=0.0f;
 static bool gravity=false, dialogue=false;
 static int line=0;
@@ -36,7 +37,7 @@ static bool project(V3 p,float eye,float *x,float *y,float *z){
     float depth=camz-0.25f*camy;
     if(depth<0.25f) return false;
     const float focal=190.0f;
-    *x=W*0.5f+eye+rx*focal/depth;
+    *x=W*0.5f+stereo_eye+eye+rx*focal/depth;
     *y=H*0.53f-camy*focal/depth;
     *z=depth;
     return true;
@@ -87,6 +88,7 @@ static void box(uint8_t *fb,float x,float y,float z,float sx,float sy,float sz,C
 }
 static void scene(uint8_t *fb,float eye){
     if(!fb)return;
+    stereo_eye=eye;
     memset(fb,0,W*H*3);
     for(int i=0;i<W*H;i++)depthbuf[i]=9999.0f;
     /* cielo */
@@ -112,7 +114,6 @@ static void scene(uint8_t *fb,float eye){
     box(fb,x+0.33f,0.62f,z,0.16f,0.62f,0.17f,rgb(226,177,143));
     /* camino y marcas */
     for(int i=-2;i<=2;i++)box(fb,(float)i*1.8f,0.0f,3.0f,0.07f,0.015f,2.0f,rgb(204,191,168));
-    (void)eye;
 }
 static void hud(uint8_t *fb,const char *s){
     /* panel inferior simple */
