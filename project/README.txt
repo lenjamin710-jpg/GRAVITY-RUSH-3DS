@@ -22,7 +22,7 @@ CONTROLES
 - Circle Pad: mover al personaje.
 - L / R: girar la camara.
 - X: alternar gravedad de prueba.
-- Tocar la pantalla inferior: orientar la camara y activar gravedad.
+- Mantener tocada la pantalla inferior: dirigir el impulso gravitatorio de Kat; izquierda/derecha orienta el rumbo y arriba/abajo inclina la direccion.
 - A: avanzar al siguiente dialogo.
 - Y: mostrar/ocultar dialogo.
 - START: saltar la cinematica de apertura; durante el juego no cierra la aplicacion.
