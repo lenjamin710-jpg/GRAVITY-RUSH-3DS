@@ -125,15 +125,48 @@ static void scene(uint8_t *fb,float eye){
     stereo_eye=eye;
     memset(fb,0,W*H*3);
     for(int i=0;i<W*H;i++)depthbuf[i]=9999.0f;
-    /* cielo */
+    /* Cielo cinematografico con degradado calido y horizonte luminoso. */
     for(int y=0;y<H;y++)for(int x=0;x<W;x++){
-        int i=(x*H+y)*3; fb[i]=150+(y/8); fb[i+1]=105+(y/10); fb[i+2]=65+(y/12);
+        float horizon=1.0f-(float)y/(float)H;
+        int i=(x*H+y)*3;
+        int r=cinematic? (int)(190.0f+35.0f*horizon):(int)(150.0f+20.0f*horizon);
+        int g=cinematic? (int)(112.0f+42.0f*horizon):(int)(105.0f+24.0f*horizon);
+        int b=cinematic? (int)(91.0f+48.0f*horizon):(int)(65.0f+30.0f*horizon);
+        fb[i]=(uint8_t)fminf(255,b); fb[i+1]=(uint8_t)fminf(255,g); fb[i+2]=(uint8_t)fminf(255,r);
+    }
+    /* Sol bajo y nubes escalonadas para dar profundidad al horizonte. */
+    ellipsoid(fb,5.8f,8.0f,-18.0f,2.4f,2.4f,0.35f,rgb(246,190,132));
+    for(int c=0;c<5;c++){
+        float drift=cinematic?sinf((float)cinematic_frame*0.008f+c)*0.45f:0.0f;
+        float cx=-10.0f+(float)c*5.0f+drift;
+        ellipsoid(fb,cx,5.0f+(float)(c%2)*1.2f,-13.0f,2.4f,0.35f,0.65f,rgb(218,190,184));
+        ellipsoid(fb,cx+1.3f,5.15f+(float)(c%2)*1.2f,-13.1f,1.8f,0.28f,0.58f,rgb(226,199,190));
+    }
+    /* Silueta de Hekseville: torres lejanas y tejados a distintas alturas. */
+    for(int i=0;i<11;i++){
+        float bx=-17.0f+(float)i*3.4f;
+        float bh=3.0f+(float)((i*7)%5)*1.35f;
+        box(fb,bx,0.0f,-15.5f,2.5f,bh,2.0f,rgb(120,105,135));
+        box(fb,bx, bh,-15.5f,0.35f,0.8f,0.35f,rgb(185,151,132));
     }
     if(cinematic){
-        /* Manzana de apertura: volumen redondeado con tallo y hoja. */
+        /* Plataforma flotante bajo la manzana, vista durante la caida. */
+        box(fb,-0.25f,-0.12f,1.2f,3.2f,0.18f,2.8f,rgb(102,91,120));
+        /* Halo suave, cuerpo, brillo, tallo y hoja. */
+        ellipsoid(fb,-0.25f,apple_y,1.2f,0.49f,0.53f,0.44f,rgb(245,151,124));
         ellipsoid(fb,-0.25f,apple_y,1.2f,0.34f,0.39f,0.32f,rgb(205,35,48));
+        ellipsoid(fb,-0.37f,apple_y+0.13f,0.91f,0.075f,0.12f,0.045f,rgb(255,139,125));
         box(fb,-0.25f,apple_y+0.39f,1.2f,0.055f,0.15f,0.055f,rgb(125,75,35));
         box(fb,-0.10f,apple_y+0.43f,1.2f,0.20f,0.045f,0.10f,rgb(83,160,75));
+        /* Particulas doradas que acompañan la caida. */
+        for(int i=0;i<14;i++){
+            float a=(float)i*0.449f+(float)cinematic_frame*0.025f;
+            float r=0.72f+0.16f*sinf((float)cinematic_frame*0.04f+(float)i);
+            float sx=-0.25f+cosf(a)*r;
+            float sy=apple_y+sinf(a)*r;
+            float sz=1.2f+sinf(a*1.7f)*0.52f;
+            box(fb,sx,sy,sz,0.045f,0.045f,0.045f,rgb(255,218,151));
+        }
     }
     /* plataformas y edificios flotantes */
     box(fb,0,-0.45f,0,24,0.7f,24,rgb(83,91,111));
@@ -188,26 +221,28 @@ int main(void){
         if(down&KEY_START)break;
         if(cinematic){
             cinematic_frame++;
-            if(cinematic_frame<90){
-                cinematic_focal=176.0f+(float)cinematic_frame*0.16f;
-                camera_y=2.15f+sinf((float)cinematic_frame*0.018f)*0.08f;
-                yaw=sinf((float)cinematic_frame*0.009f)*0.075f;
-            } else if(cinematic_frame<285){
-                float t=(float)(cinematic_frame-90)/195.0f;
-                cinematic_focal=190.0f+38.0f*t;
-                apple_y-=0.026f;
-                if(apple_y<0.78f)apple_y=0.78f;
-                camera_y=2.25f+(5.8f-apple_y)*0.105f;
-                yaw=sinf((float)cinematic_frame*0.012f)*0.055f;
-            } else if(cinematic_frame<345){
-                float t=(float)(cinematic_frame-285)/60.0f;
-                apple_y=0.78f+fabsf(sinf(t*PI))*0.19f*(1.0f-t);
-                cinematic_focal=228.0f+7.0f*sinf(t*PI);
-                camera_y=2.78f; yaw=0.025f-sinf(t*PI)*0.025f;
-            } else if(cinematic_frame<435){
-                float t=(float)(cinematic_frame-345)/90.0f;
-                cinematic_focal=235.0f-45.0f*t;
-                camera_y=2.78f-0.38f*t; yaw=0.025f*(1.0f-t);
+            if(cinematic_frame<100){
+                float t=(float)cinematic_frame/100.0f;
+                cinematic_focal=166.0f+26.0f*t;
+                camera_y=2.05f+sinf((float)cinematic_frame*0.014f)*0.10f;
+                yaw=sinf((float)cinematic_frame*0.008f)*0.095f;
+            } else if(cinematic_frame<310){
+                float t=(float)(cinematic_frame-100)/210.0f;
+                cinematic_focal=192.0f+48.0f*t;
+                apple_y=5.8f-4.95f*(t*t*(3.0f-2.0f*t));
+                camera_y=2.12f+(5.8f-apple_y)*0.12f;
+                yaw=sinf((float)cinematic_frame*0.010f)*0.065f;
+            } else if(cinematic_frame<385){
+                float t=(float)(cinematic_frame-310)/75.0f;
+                apple_y=0.85f+fabsf(sinf(t*PI))*0.22f*(1.0f-t);
+                cinematic_focal=240.0f+10.0f*sinf(t*PI);
+                camera_y=2.78f+sinf(t*PI)*0.06f;
+                yaw=0.035f-sinf(t*PI)*0.035f;
+            } else if(cinematic_frame<510){
+                float t=(float)(cinematic_frame-385)/125.0f;
+                cinematic_focal=250.0f-60.0f*(t*t*(3.0f-2.0f*t));
+                camera_y=2.78f-0.42f*t;
+                yaw=0.035f*(1.0f-t);
             } else {
                 cinematic=false; camera_y=2.4f; cinematic_focal=190.0f;
                 yaw=0.0f; dialogue=true; line=0;
