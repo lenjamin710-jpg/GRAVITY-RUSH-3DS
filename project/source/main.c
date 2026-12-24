@@ -48,7 +48,7 @@ static const char *talk[]={
  "TUTORIAL: MUEVETE CON EL CIRCLE PAD O LA CRUCETA.",
  "TUTORIAL: PULSA B PARA SALTAR.",
  "TUTORIAL: MANTEN X Y TOCA LA PANTALLA PARA DIRIGIR LA GRAVEDAD.",
- "KAT: Esa criatura debe ser el Navi. Voy a apartarlo del camino.",
+ "KAT: Esa criatura debe ser un Nevi. Voy a apartarlo del camino.",
  "TUTORIAL: ACERCATE Y PULSA A PARA ATACAR.",
  "KAT: Ya esta a salvo. Tengo que encontrar al hijo del anciano.",
  "NEVI: La criatura retrocede entre la tormenta.",
@@ -1177,14 +1177,14 @@ int main(void){
              /* Objetivo y leyenda de controles, siempre visibles. */
              draw_text_any(bf,bw,bh,10,26,"OBJ:",rgb(255,225,183),1,28);
              const char *map_goal="EXPLORE PLAZA";
-             if(chapter_stage<=2)map_goal="EXPLORE PLAZA";
-             else if(chapter_stage<=5)map_goal="FIND AUJEAN";
-             else if(chapter_stage<=8)map_goal="LEARN GRAVITY";
-             else if(chapter_stage<=11)map_goal="STOP THE NEVI";
-             else if(chapter_stage<=12)map_goal="RESCUE EUGIE";
-             else if(chapter_stage<=15)map_goal="RETURN TO AUJEAN";
-             else if(chapter_stage<=17)map_goal="FIND THE DOOR";
-             else map_goal="CHAPTER COMPLETE";
+             if(chapter_stage<=2)map_goal="EXPLORA LA PLAZA";
+             else if(chapter_stage<=5)map_goal="ENCUENTRA A AUJEAN";
+             else if(chapter_stage<=8)map_goal="APRENDE LA GRAVEDAD";
+             else if(chapter_stage<=11)map_goal="DETEN A LOS NEVI";
+             else if(chapter_stage<=12)map_goal="RESCATA A EUGIE";
+             else if(chapter_stage<=15)map_goal="VUELVE CON AUJEAN";
+             else if(chapter_stage<=17)map_goal="BUSCA LA PUERTA";
+             else map_goal="CAPITULO COMPLETADO";
              draw_text_any(bf,bw,bh,43,26,map_goal,rgb(255,245,224),1,260);
              map_rect(bf,bw,bh,8,220,304,16,rgb(24,23,34));
              draw_text_any(bf,bw,bh,12,225,"PAD MOVE  B JUMP  X GRAVITY",rgb(220,205,180),1,170);
