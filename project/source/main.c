@@ -994,12 +994,49 @@ static const char *slot_file(int slot){
     snprintf(slot_path,sizeof(slot_path),"sdmc:/3ds/GravityRush3DS/slot%d.dat",slot+1);
     return slot_path;
 }
+static bool valid_save_file(const char *path){
+    FILE *fp=fopen(path,"rb");
+    if(!fp)return false;
+    SaveData d={0};
+    bool ok=fread(&d,sizeof(d),1,fp)==1;
+    int extra=fgetc(fp);
+    fclose(fp);
+    if(!ok || extra!=EOF || d.magic!=0x47525333u || d.version!=1)return false;
+    if(d.chapter_stage<0 || d.chapter_stage>18 || d.mission<0 || d.mission>3 ||
+       d.navi_hp<0 || d.navi_hp>3 || d.crystal_count<0 || d.crystal_count>3)return false;
+    if(!isfinite(d.px)||!isfinite(d.pz)||!isfinite(d.player_y)||!isfinite(d.vy)||
+       !isfinite(d.vx)||!isfinite(d.vz)||!isfinite(d.yaw)||
+       !isfinite(d.house_fall_progress)||!isfinite(d.child_x)||!isfinite(d.child_z))return false;
+    if(d.px < -9.5f || d.px > 9.5f || d.pz < -11.5f || d.pz > 6.5f ||
+       d.player_y < 0.0f || d.player_y > 7.5f || d.house_fall_progress < 0.0f ||
+       d.house_fall_progress > 1.01f)return false;
+    return true;
+}
 static void scan_slots(void){
+    mkdir("sdmc:/3ds",0777);
+    mkdir("sdmc:/3ds/GravityRush3DS",0777);
     save_exists=false;
     for(int i=0;i<3;i++){
-        FILE *fp=fopen(slot_file(i),"rb");
-        slot_exists[i]=(fp!=NULL);
-        if(fp){fclose(fp);save_exists=true;}
+        const char *path=slot_file(i);
+        slot_exists[i]=valid_save_file(path);
+        save_exists=save_exists||slot_exists[i];
+    }
+    /* Importacion unica del guardado antiguo a la ranura 1. */
+    if(!save_exists && valid_save_file(SAVE_PATH)){
+        FILE *src=fopen(SAVE_PATH,"rb");
+        FILE *dst=fopen(slot_file(0),"wb");
+        if(src && dst){
+            char buffer[256]; size_t n; bool ok=true;
+            while((n=fread(buffer,1,sizeof(buffer),src))>0)
+                if(fwrite(buffer,1,n,dst)!=n){ok=false;break;}
+            if(ferror(src))ok=false;
+            if(fclose(src)!=0)ok=false;
+            if(fclose(dst)!=0)ok=false;
+            if(ok)slot_exists[0]=save_exists=true;
+        }else{
+            if(src)fclose(src);
+            if(dst)fclose(dst);
+        }
     }
 }
 static int pause_page=0, pause_selection=0;
@@ -1016,11 +1053,17 @@ static bool save_game(void){
     d.px=px; d.pz=pz; d.player_y=player_y; d.vy=vy; d.vx=vx; d.vz=vz; d.yaw=yaw;
     d.house_fall_progress=house_fall_progress; d.child_x=child_x; d.child_z=child_z;
     for(int i=0;i<3;i++)d.crystals[i]=(uint8_t)crystals[i];
-    FILE *fp=fopen(slot_file(selected_slot),"wb");
+    char path[64],temp[80];
+    snprintf(path,sizeof(path),"sdmc:/3ds/GravityRush3DS/slot%d.dat",selected_slot+1);
+    snprintf(temp,sizeof(temp),"%s.tmp",path);
+    FILE *fp=fopen(temp,"wb");
     if(!fp)return false;
     bool ok=fwrite(&d,sizeof(d),1,fp)==1;
+    if(fflush(fp)!=0)ok=false;
     if(fclose(fp)!=0)ok=false;
-    slot_exists[selected_slot]=ok;
+    if(ok && rename(temp,path)!=0)ok=false;
+    if(!ok)remove(temp);
+    if(ok)slot_exists[selected_slot]=true;
     save_exists=slot_exists[0]||slot_exists[1]||slot_exists[2];
     return ok;
 }
@@ -1029,9 +1072,17 @@ static bool load_game(void){
     if(!fp)return false;
     SaveData d={0};
     bool ok=fread(&d,sizeof(d),1,fp)==1;
+    int extra=fgetc(fp);
     fclose(fp);
-    if(!ok || d.magic!=0x47525333u || d.version!=1 ||
-       d.chapter_stage<0 || d.chapter_stage>18)return false;
+    if(!ok || extra!=EOF || d.magic!=0x47525333u || d.version!=1 ||
+       d.chapter_stage<0 || d.chapter_stage>18 || d.mission<0 || d.mission>3 ||
+       d.navi_hp<0 || d.navi_hp>3 || d.crystal_count<0 || d.crystal_count>3 ||
+       !isfinite(d.px)||!isfinite(d.pz)||!isfinite(d.player_y)||!isfinite(d.vy)||
+       !isfinite(d.vx)||!isfinite(d.vz)||!isfinite(d.yaw)||
+       !isfinite(d.house_fall_progress)||!isfinite(d.child_x)||!isfinite(d.child_z) ||
+       d.px < -9.5f || d.px > 9.5f || d.pz < -11.5f || d.pz > 6.5f ||
+       d.player_y < 0.0f || d.player_y > 7.5f || d.house_fall_progress < 0.0f ||
+       d.house_fall_progress > 1.01f)return false;
     chapter_stage=d.chapter_stage; mission=d.mission; navi_hp=d.navi_hp;
     crystal_count=d.crystal_count;
     px=d.px; pz=d.pz; player_y=d.player_y; vy=d.vy; vx=d.vx; vz=d.vz; yaw=d.yaw;
@@ -1142,9 +1193,13 @@ int main(void){
             }else if(pause_page==3){
                 if(down&KEY_UP)pause_selection=(pause_selection+2)%3;
                 if(down&KEY_DOWN)pause_selection=(pause_selection+1)%3;
-                if(down&KEY_L || down&KEY_R || down&KEY_A){
-                    if(pause_selection==0){camera_sensitivity+=((down&KEY_L)?-1:1);if(camera_sensitivity<1)camera_sensitivity=1;if(camera_sensitivity>4)camera_sensitivity=4;}
-                    else if(pause_selection==1)invert_camera=!invert_camera;
+                if(pause_selection==0){
+                    if(down&KEY_L)camera_sensitivity--;
+                    if(down&KEY_R)camera_sensitivity++;
+                    if(camera_sensitivity<1)camera_sensitivity=1;
+                    if(camera_sensitivity>4)camera_sensitivity=4;
+                }else if(pause_selection==1 && (down&KEY_A)){
+                    invert_camera=!invert_camera;
                 }
                 if(down&KEY_B){pause_page=0;pause_selection=3;}
             }else{
