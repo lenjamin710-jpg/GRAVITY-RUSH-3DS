@@ -8,6 +8,7 @@
 #define W 400
 #define H 240
 #define PI 3.14159265f
+static float stereo_eye=0.0f;
 typedef struct { float x,y,z; } V3;
 typedef struct { uint8_t r,g,b; } Color;
 typedef struct { V3 p; Color c; } Vertex;
