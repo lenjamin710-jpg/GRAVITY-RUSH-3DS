@@ -1,5 +1,8 @@
 name: Build GravityRush3DS
 
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
   push:
@@ -67,6 +70,14 @@ jobs:
           path: project/GravityRush3DS.cia
           if-no-files-found: error
 
+      - name: Publish CIA to Chapter 1 release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: chapter1-2026-12-24
+          name: Gravity Rush 3DS - Chapter 1
+          prerelease: true
+          files: project/GravityRush3DS.cia
+          overwrite_files: true
       - name: Upload homebrew build
         uses: actions/upload-artifact@v4
         with:
