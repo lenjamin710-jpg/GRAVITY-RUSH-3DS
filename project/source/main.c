@@ -117,23 +117,39 @@ static float edge(float ax,float ay,float bx,float by,float x,float y){
 static void tri(uint8_t *fb,Vertex a,Vertex b,Vertex c,float eye){
     float ax,ay,az,bx,by,bz,cx,cy,cz;
     if(!project(a.p,eye,&ax,&ay,&az)||!project(b.p,eye,&bx,&by,&bz)||!project(c.p,eye,&cx,&cy,&cz))return;
-    int minx=(int)fmaxf(0,floorf(fminf(ax,fminf(bx,cx))));
-    int maxx=(int)fminf(W-1,ceilf(fmaxf(ax,fmaxf(bx,cx))));
-    int miny=(int)fmaxf(0,floorf(fminf(ay,fminf(by,cy))));
-    int maxy=(int)fminf(H-1,ceilf(fmaxf(ay,fmaxf(by,cy))));
-    float area=edge(ax,ay,bx,by,cx,cy); if(fabsf(area)<0.001f)return;
-    for(int y=miny;y<=maxy;y++)for(int x=minx;x<=maxx;x++){
-        float w0=edge(bx,by,cx,cy,x+0.5f,y+0.5f)/area;
-        float w1=edge(cx,cy,ax,ay,x+0.5f,y+0.5f)/area;
-        float w2=1.0f-w0-w1;
-        if(w0<0||w1<0||w2<0)continue;
-        float z=w0*az+w1*bz+w2*cz; int k=x+y*W;
-        if(z>=depthbuf[k])continue;
-        depthbuf[k]=z;
-        Color col=rgb((int)(w0*a.c.r+w1*b.c.r+w2*c.c.r),
-                      (int)(w0*a.c.g+w1*b.c.g+w2*c.c.g),
-                      (int)(w0*a.c.b+w1*b.c.b+w2*c.c.b));
-        put(fb,x,y,col);
+    float area=edge(ax,ay,bx,by,cx,cy);
+    if(fabsf(area)<0.001f)return;
+    int minx=(int)fmaxf(0.0f,floorf(fminf(ax,fminf(bx,cx))));
+    int maxx=(int)fminf((float)(W-1),ceilf(fmaxf(ax,fmaxf(bx,cx))));
+    int miny=(int)fmaxf(0.0f,floorf(fminf(ay,fminf(by,cy))));
+    int maxy=(int)fminf((float)(H-1),ceilf(fmaxf(ay,fmaxf(by,cy))));
+    if(minx>maxx||miny>maxy)return;
+    const float inv_area=1.0f/area;
+    const float e0_dx=cy-by, e0_dy=bx-cx;
+    const float e1_dx=ay-cy, e1_dy=cx-ax;
+    const float e2_dx=by-ay, e2_dy=ax-bx;
+    float row0=edge(bx,by,cx,cy,(float)minx+0.5f,(float)miny+0.5f);
+    float row1=edge(cx,cy,ax,ay,(float)minx+0.5f,(float)miny+0.5f);
+    float row2=edge(ax,ay,bx,by,(float)minx+0.5f,(float)miny+0.5f);
+    for(int y=miny;y<=maxy;y++){
+        float e0=row0,e1=row1,e2=row2;
+        for(int x=minx;x<=maxx;x++){
+            if((area>0.0f && e0>=0.0f && e1>=0.0f && e2>=0.0f) ||
+               (area<0.0f && e0<=0.0f && e1<=0.0f && e2<=0.0f)){
+                float w0=e0*inv_area,w1=e1*inv_area,w2=e2*inv_area;
+                float z=w0*az+w1*bz+w2*cz;
+                int k=x+y*W;
+                if(z<depthbuf[k]){
+                    depthbuf[k]=z;
+                    Color col=rgb((int)(w0*a.c.r+w1*b.c.r+w2*c.c.r),
+                                  (int)(w0*a.c.g+w1*b.c.g+w2*c.c.g),
+                                  (int)(w0*a.c.b+w1*b.c.b+w2*c.c.b));
+                    put(fb,x,y,col);
+                }
+            }
+            e0+=e0_dx;e1+=e1_dx;e2+=e2_dx;
+        }
+        row0+=e0_dy;row1+=e1_dy;row2+=e2_dy;
     }
 }
 static void quad(uint8_t *fb,V3 a,V3 b,V3 c,V3 d,Color col){
