@@ -689,25 +689,87 @@ static void draw_text_any(uint8_t *fb,int w,int h,int x,int y,const char *s,Colo
     }
 }
 static void map_disc(uint8_t *fb,int w,int h,int cx,int cy,int r,Color c);
+static void portrait_rect(uint8_t *fb,int x,int y,int w,int h,Color c){
+    for(int yy=y;yy<y+h;yy++)for(int xx=x;xx<x+w;xx++)pixel_any(fb,W,H,xx,yy,c);
+}
+static void portrait_oval(uint8_t *fb,int cx,int cy,int rx,int ry,Color c){
+    for(int yy=-ry;yy<=ry;yy++)for(int xx=-rx;xx<=rx;xx++)
+        if((xx*xx*ry*ry+yy*yy*rx*rx)<=rx*rx*ry*ry)pixel_any(fb,W,H,cx+xx,cy+yy,c);
+}
 static void draw_dialogue_portrait(uint8_t *fb,int who){
-    Color skin=rgb(235,190,161),hair=rgb(231,177,73),coat=rgb(40,33,49);
-    if(who==1){ /* Dusty */
-        map_disc(fb,W,H,48,214,12,rgb(42,35,62));
-        map_disc(fb,W,H,40,204,5,rgb(55,47,78));
-        map_disc(fb,W,H,56,204,5,rgb(55,47,78));
-        map_disc(fb,W,H,44,213,2,rgb(235,220,181));
-        map_disc(fb,W,H,53,213,2,rgb(235,220,181));
+    Color skin=rgb(246,202,180),hair=rgb(238,183,78),hair_hi=rgb(255,218,126);
+    Color ink=rgb(55,37,48),coat=rgb(39,32,49),eye=rgb(177,40,69);
+    /* Retratos pixel-art propios, con silueta, flequillo y ojos legibles
+       en la resolucion de la pantalla superior de Nintendo 3DS. */
+    if(who==1){
+        portrait_oval(fb,48,216,15,11,rgb(37,31,57));
+        portrait_oval(fb,39,203,6,9,rgb(48,40,70));
+        portrait_oval(fb,57,203,6,9,rgb(48,40,70));
+        portrait_oval(fb,48,211,11,10,rgb(63,53,88));
+        portrait_rect(fb,37,208,22,3,rgb(37,31,57));
+        portrait_oval(fb,43,211,2,2,rgb(242,218,167));
+        portrait_oval(fb,53,211,2,2,rgb(242,218,167));
+        portrait_rect(fb,44,217,8,2,rgb(18,17,29));
         return;
     }
-    if(who==2){skin=rgb(190,145,119);hair=rgb(220,218,203);coat=rgb(103,111,124);}
-    if(who==3){skin=rgb(239,194,166);hair=rgb(75,57,48);coat=rgb(57,78,104);}
-    if(who==4){skin=rgb(75,60,98);hair=rgb(95,72,128);coat=rgb(44,34,68);}
-    map_disc(fb,W,H,48,229,13,coat);
-    map_disc(fb,W,H,48,211,10,skin);
-    map_disc(fb,W,H,48,203,11,hair);
-    map_disc(fb,W,H,41,212,2,rgb(48,39,43));
-    map_disc(fb,W,H,55,212,2,rgb(48,39,43));
-    if(who==2)map_disc(fb,W,H,48,220,7,hair);
+    if(who==2){ /* Aujean: anciano de barba y cabello canoso */
+        skin=rgb(190,145,119);hair=rgb(222,219,205);coat=rgb(99,107,121);
+        portrait_oval(fb,48,221,18,13,coat);
+        portrait_oval(fb,48,209,13,15,skin);
+        portrait_oval(fb,48,198,14,8,hair);
+        portrait_oval(fb,37,207,5,12,hair);
+        portrait_oval(fb,59,207,5,12,hair);
+        portrait_oval(fb,48,218,10,7,rgb(224,218,201));
+        portrait_rect(fb,40,207,4,2,ink); portrait_rect(fb,52,207,4,2,ink);
+        portrait_rect(fb,46,214,4,2,rgb(124,78,72));
+        return;
+    }
+    if(who==3){ /* Eugie: niño de cabello castaño */
+        skin=rgb(242,196,166);hair=rgb(103,70,51);coat=rgb(67,119,143);
+        portrait_oval(fb,48,222,17,12,coat);
+        portrait_oval(fb,48,210,12,14,skin);
+        portrait_oval(fb,48,199,14,9,hair);
+        portrait_oval(fb,38,205,5,11,hair);
+        portrait_oval(fb,58,205,5,11,hair);
+        portrait_rect(fb,41,208,4,3,ink); portrait_rect(fb,52,208,4,3,ink);
+        portrait_rect(fb,46,216,5,2,rgb(153,76,79));
+        return;
+    }
+    if(who==4){ /* Nevi: rostro oscuro con ojos carmesi */
+        portrait_oval(fb,48,214,17,19,rgb(43,34,67));
+        portrait_oval(fb,48,210,12,13,rgb(74,55,104));
+        portrait_oval(fb,41,210,3,2,rgb(248,82,103));
+        portrait_oval(fb,55,210,3,2,rgb(248,82,103));
+        portrait_rect(fb,43,217,10,2,rgb(25,21,43));
+        return;
+    }
+    /* Kat: cabello rubio largo, diadema oscura y traje negro/rojo. */
+    portrait_oval(fb,48,222,19,13,coat);
+    portrait_rect(fb,32,207,8,23,hair);
+    portrait_rect(fb,56,204,8,26,hair);
+    portrait_oval(fb,48,208,15,17,hair);
+    portrait_oval(fb,48,211,11,13,skin);
+    portrait_rect(fb,35,198,26,8,hair);
+    portrait_rect(fb,37,195,9,8,hair_hi);
+    portrait_rect(fb,50,195,9,8,hair_hi);
+    portrait_rect(fb,35,204,27,4,ink);
+    /* Flequillo separado para dar la silueta caracteristica de Kat. */
+    portrait_rect(fb,39,201,7,7,hair_hi);
+    portrait_rect(fb,46,201,6,5,hair);
+    portrait_rect(fb,52,201,7,8,hair);
+    portrait_rect(fb,39,211,6,4,rgb(255,241,230));
+    portrait_rect(fb,51,211,6,4,rgb(255,241,230));
+    portrait_rect(fb,41,211,3,4,eye);
+    portrait_rect(fb,53,211,3,4,eye);
+    portrait_rect(fb,42,212,1,3,ink);
+    portrait_rect(fb,54,212,1,3,ink);
+    portrait_rect(fb,40,209,6,1,ink);
+    portrait_rect(fb,52,209,6,1,ink);
+    portrait_rect(fb,47,218,3,1,rgb(198,126,115));
+    portrait_rect(fb,45,222,7,2,rgb(151,61,78));
+    /* Cuello rojo y broche dorado del traje. */
+    portrait_rect(fb,39,229,18,5,rgb(158,38,58));
+    portrait_rect(fb,46,228,5,3,rgb(220,174,91));
 }
 static void draw_dialogue_top(uint8_t *fb){
     if(!dialogue)return;
