@@ -614,6 +614,26 @@ static void scene(uint8_t *fb,float eye){
                   0.035f,0.045f,0.035f,rgb(111,220,238));
     }
     }
+    /* Tormenta ligera durante el encuentro con la mano gigante.
+       Trazos cortos y deterministas: efecto barato para el rasterizador de 3DS. */
+    if(!cinematic && chapter_stage>=10 && chapter_stage<=11){
+        for(int i=0;i<34;i++){
+            int rx=(i*71+(int)(anim_time*37.0f))%W;
+            int ry=(i*43+(int)(anim_time*61.0f))%H;
+            Color rain=(i%3==0)?rgb(151,176,194):rgb(104,133,157);
+            for(int k=0;k<4;k++)put(fb,rx-k/2,ry+k,rain);
+        }
+        /* Relampago breve y discreto en el horizonte, sin tapar la accion. */
+        float bolt=sinf(anim_time*0.72f+1.1f);
+        if(bolt>0.985f){
+            for(int k=0;k<18;k++){
+                int bx=286+(k/4)*2+((k%4)>1?2:0);
+                int by=18+k*3;
+                put(fb,bx,by,rgb(218,224,235));
+                put(fb,bx+1,by+1,rgb(218,224,235));
+            }
+        }
+    }
     /* camino y marcas */
     for(int i=-2;i<=2;i++)box(fb,(float)i*1.8f,0.0f,3.0f,0.07f,0.015f,2.0f,rgb(204,191,168));
 }
