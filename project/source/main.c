@@ -9,6 +9,7 @@
 #define H 240
 #define PI 3.14159265f
 static float stereo_eye=0.0f;
+static float yaw_sin=0.0f, yaw_cos=1.0f;
 typedef struct { float x,y,z; } V3;
 typedef struct { uint8_t r,g,b; } Color;
 typedef struct { V3 p; Color c; } Vertex;
@@ -62,7 +63,7 @@ static V3 cross(V3 a,V3 b){ return v3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.
 static float dot(V3 a,V3 b){ return a.x*b.x+a.y*b.y+a.z*b.z; }
 
 static bool project(V3 p,float eye,float *x,float *y,float *z){
-    float sn=sinf(yaw), cs=cosf(yaw);
+    float sn=yaw_sin, cs=yaw_cos;
     float dx=p.x-px, dz=p.z-pz;
     /* Camara en tercera persona detras de Kat, mirando hacia -Z.
        La inclinacion es descendente y sigue la altura de la protagonista. */
@@ -125,7 +126,8 @@ static void box(uint8_t *fb,float x,float y,float z,float sx,float sy,float sz,C
 }
 
 static void ellipsoid(uint8_t *fb,float cx,float cy,float cz,float rx,float ry,float rz,Color col){
-    const int rings=5, sides=8;
+    /* Malla low-poly optimizada para el rasterizador por software de 3DS. */
+    const int rings=3, sides=6;
     for(int j=0;j<rings;j++){
         float a0=-1.5707963f+PI*(float)j/(float)rings;
         float a1=-1.5707963f+PI*(float)(j+1)/(float)rings;
@@ -148,7 +150,7 @@ static void ellipsoid(uint8_t *fb,float cx,float cy,float cz,float rx,float ry,f
    delante respecto a la camara, como en una camara de seguimiento. */
 static void kat_point(float x,float z,float *wx,float *wz){
     float dx=x-px, dz=z-pz;
-    float cs=cosf(yaw), sn=sinf(yaw);
+    float cs=yaw_cos, sn=yaw_sin;
     *wx=px+dx*cs+dz*sn;
     *wz=pz-dx*sn+dz*cs;
 }
@@ -652,6 +654,8 @@ int main(void){
                 mission=3; dialogue=true; line=5;
             }
         }
+        /* Calcular seno/coseno de camara una vez por frame, no por vertice. */
+        yaw_sin=sinf(yaw); yaw_cos=cosf(yaw);
         float slider=osGet3DSliderState();
         float iod=slider*0.11f;
         gfxSet3D(slider>0.01f);
