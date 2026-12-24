@@ -1058,7 +1058,7 @@ int main(void){
                     px=0;pz=0;player_y=0;vy=0;vx=0;vz=0;yaw=0;gravity=false;
                     chapter_stage=0;mission=0;navi_hp=3;crystal_count=0;house_fall_progress=0;house_resist=0;
                     child_x=5.6f;child_z=-7.4f;for(int i=0;i<3;i++)crystals[i]=false;
-                    dialogue=false;line=0;camera_y=2.4f;cinematic_focal=190.0f;
+                    dialogue=false;line=0;camera_y=2.4f;camera_pitch=0.28f;cinematic_focal=190.0f;
                 }
             }
         }
@@ -1091,7 +1091,7 @@ int main(void){
                     cinematic_focal=186.0f+7.0f*t; yaw=-0.045f+0.055f*t;
                 }
                 if(cinematic_frame>=330){
-                    cinematic=false; opening_stage=2; camera_y=2.4f;
+                    cinematic=false; opening_stage=2; camera_y=2.4f; camera_pitch=0.28f;
                     cinematic_focal=190.0f; yaw=0.0f; start_dialogue(0,5,1);
                 }
             } else if(cinematic_frame<100){
@@ -1155,6 +1155,13 @@ int main(void){
         if(!title_screen && !cinematic && !paused && (down&KEY_A)){if(dialogue)advance_dialogue();else if(chapter_stage==10){float dx=px-5.0f,dz=pz+6.2f;if(dx*dx+dz*dz<5.0f && navi_hp>0){navi_hp--;attack_flash=0.18f;if(navi_hp<=0)start_dialogue(15,15,12);}}}
         if(!title_screen && !cinematic && !paused && held&KEY_L)yaw+=(invert_camera?1.0f:-1.0f)*(0.0125f*(float)camera_sensitivity);
         if(!title_screen && !cinematic && !paused && held&KEY_R)yaw+=(invert_camera?-1.0f:1.0f)*(0.0125f*(float)camera_sensitivity);
+        /* En 2DS original, L + cruceta arriba/abajo inclina la camara. */
+        if(!title_screen && !cinematic && !paused && (held&KEY_L)){
+            if(held&KEY_UP)camera_pitch+=0.006f*(float)camera_sensitivity;
+            if(held&KEY_DOWN)camera_pitch-=0.006f*(float)camera_sensitivity;
+            if(camera_pitch<0.12f)camera_pitch=0.12f;
+            if(camera_pitch>0.58f)camera_pitch=0.58f;
+        }
         /* C-stick: control independiente de la orientacion vertical de la camara.
            En modelos sin C-stick el control L/R sigue disponible. */
         if(!title_screen && !cinematic && !paused){
@@ -1173,8 +1180,8 @@ int main(void){
             float mz=-(rawy/156.0f)*0.085f;
             if(held&KEY_LEFT)mx-=0.085f;
             if(held&KEY_RIGHT)mx+=0.085f;
-            if(held&KEY_UP)mz+=0.085f;
-            if(held&KEY_DOWN)mz-=0.085f;
+            if(!(held&KEY_L) && (held&KEY_UP))mz+=0.085f;
+            if(!(held&KEY_L) && (held&KEY_DOWN))mz-=0.085f;
             float move_len=sqrtf(mx*mx+mz*mz);
             if(move_len>0.085f){mx*=0.085f/move_len;mz*=0.085f/move_len;}
             move_amount=fminf(1.0f,move_len/0.085f);
@@ -1365,7 +1372,7 @@ int main(void){
                     draw_text_any(tf,tw,th,28,83,"CIRCLE PAD / CRUCETA: MOVER",rgb(255,239,205),1,330);
                     draw_text_any(tf,tw,th,28,108,"B: SALTAR",rgb(220,205,180),1,200);
                     draw_text_any(tf,tw,th,28,133,"X + PANTALLA TACTIL: GRAVEDAD",rgb(220,205,180),1,340);
-                    draw_text_any(tf,tw,th,28,158,"L / R: GIRAR CAMARA",rgb(220,205,180),1,250);
+                    draw_text_any(tf,tw,th,28,158,"L / R: GIRAR  L+ARR/ABA: INCLINAR",rgb(220,205,180),1,250);
                     draw_text_any(tf,tw,th,28,183,"A: ACCION / DIALOGO",rgb(220,205,180),1,250);
                     draw_text_any(tf,tw,th,28,207,"A o B: VOLVER",rgb(188,211,215),1,160);
                 }
