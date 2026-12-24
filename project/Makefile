@@ -15,9 +15,9 @@ DATA := data
 INCLUDES := include
 GRAPHICS := gfx
 
-APP_TITLE := GravityRush3DS Prototype
-APP_DESCRIPTION := Original gravity-movement homebrew prototype
-APP_AUTHOR := Homebrew Prototype
+APP_TITLE := Gravity Rush 3D
+APP_DESCRIPTION := A gravity adventure prototype for Nintendo 3DS
+APP_AUTHOR := Gravity Rush 3D Team
 
 ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 CFLAGS := -g -Wall -O2 -mword-relocations -ffunction-sections -fdata-sections $(ARCH)
