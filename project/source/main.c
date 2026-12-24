@@ -49,8 +49,9 @@ static const char *talk[]={
  "KAT: Ya esta a salvo. Tengo que encontrar al hijo del anciano.",
  "NAVI: criatura derrotada.",
  "HIJO: Gracias por ayudarme. Volvamos con mi padre.",
- "HIJO: Padre! Kat me ha salvado.",
- "ANCIANO: Gracias por traerlo de vuelta. Nunca lo olvidare."
+ "HIJO: Nuestra casa... Que ha pasado aqui?",
+ "HIJO: Nos salvaste, pero lo has destruido todo! No te acerques.",
+ "ANCIANO: Mi hogar... Despues de todo, esto tambien es culpa tuya, Kat."
 };
 static const char *objectives[]={
  "OBJETIVO: Explora la plaza.",
@@ -237,6 +238,14 @@ static void draw_child(uint8_t *fb){
     ellipsoid(fb,x,0.91f,z,0.13f,0.15f,0.12f,rgb(225,185,157));
     ellipsoid(fb,x,1.02f,z+0.015f,0.14f,0.08f,0.13f,rgb(111,77,56));
 }
+static void draw_ruined_home(uint8_t *fb){
+    if(chapter_stage<14)return;
+    box(fb,3.55f,0.42f,-2.75f,0.72f,0.42f,0.10f,rgb(105,91,83));
+    box(fb,4.18f,0.24f,-2.35f,0.42f,0.22f,0.12f,rgb(126,105,91));
+    box(fb,3.10f,0.18f,-2.18f,0.34f,0.16f,0.16f,rgb(91,82,79));
+    box(fb,3.78f,0.12f,-2.05f,0.22f,0.11f,0.20f,rgb(139,119,99));
+    box(fb,3.25f,0.62f,-2.62f,0.08f,0.62f,0.08f,rgb(73,62,57));
+}
 static void draw_navi(uint8_t *fb){
     if(chapter_stage<10 || chapter_stage>=11)return;
     float x=5.0f,z=-6.2f,bob=0.16f*sinf(anim_time*2.8f);
@@ -414,8 +423,9 @@ static void scene(uint8_t *fb,float eye){
     } else {
         plaza_scene(fb);
         draw_npcs(fb);
-        if(chapter_stage<15)draw_old_man(fb);
+        if(chapter_stage<16)draw_old_man(fb);
         if(chapter_stage>=12)draw_child(fb);
+         draw_ruined_home(fb);
         draw_navi(fb);
     }
     if(!cinematic){
