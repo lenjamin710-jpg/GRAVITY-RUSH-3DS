@@ -384,12 +384,59 @@ static void hud(uint8_t *fb,const char *s){
     /* HUD textual se dibuja en pantalla inferior con consola */
     (void)s;
 }
+
+static void map_pixel(uint8_t *fb,int w,int h,int x,int y,Color c){
+    if(x<0||x>=w||y<0||y>=h)return;
+    int i=(x*h+y)*3; fb[i]=c.b; fb[i+1]=c.g; fb[i+2]=c.r;
+}
+static void map_rect(uint8_t *fb,int w,int h,int x,int y,int rw,int rh,Color c){
+    for(int xx=x;xx<x+rw;xx++)for(int yy=y;yy<y+rh;yy++)map_pixel(fb,w,h,xx,yy,c);
+}
+static void map_disc(uint8_t *fb,int w,int h,int cx,int cy,int r,Color c){
+    for(int x=-r;x<=r;x++)for(int y=-r;y<=r;y++)if(x*x+y*y<=r*r)map_pixel(fb,w,h,cx+x,cy+y,c);
+}
+static void draw_map(void){
+    u16 w=0,h=0; uint8_t *fb=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&w,&h);
+    if(!fb)return;
+    map_rect(fb,w,h,0,0,w,h,rgb(31,38,51));
+    /* Calles y manzanas de Hekseville vistas desde arriba. */
+    for(int x=12;x<(int)w;x+=42)map_rect(fb,w,h,x,8,5,h-16,rgb(91,83,83));
+    for(int y=12;y<(int)h;y+=38)map_rect(fb,w,h,8,y,w-16,5,rgb(91,83,83));
+    map_rect(fb,w,h,30,36,260,166,rgb(137,112,91));
+    /* Plaza central, senderos y fuente. */
+    map_rect(fb,w,h,72,48,176,142,rgb(177,145,111));
+    map_rect(fb,w,h,155,48,8,142,rgb(204,177,139));
+    map_rect(fb,w,h,72,115,176,7,rgb(204,177,139));
+    map_disc(fb,w,h,160,119,23,rgb(104,133,132));
+    map_disc(fb,w,h,160,119,15,rgb(77,160,153));
+    /* Canal del lado oeste. */
+    map_rect(fb,w,h,22,38,13,166,rgb(47,107,128));
+    /* Posiciones de cristales que aun no se han recogido. */
+    for(int i=0;i<3;i++)if(!crystals[i]){
+        int cx=(int)(160.0f+(-3.0f+(float)i*3.0f)*8.0f);
+        int cy=(int)(120.0f-(-4.8f)*8.0f);
+        map_disc(fb,w,h,cx,cy,4,rgb(105,229,238));
+    }
+    /* Objetivo actual: la torre al norte de la plaza. */
+    if(mission>=1)map_disc(fb,w,h,160,42,6,rgb(246,194,91));
+    /* Kat: punto luminoso y flecha que indica su orientacion. */
+    int kx=(int)(160.0f+px*8.0f), ky=(int)(120.0f-pz*8.0f);
+    map_disc(fb,w,h,kx,ky,7,rgb(245,226,176));
+    float dx=sinf(yaw), dy=-cosf(yaw);
+    for(int n=1;n<=12;n++)map_pixel(fb,w,h,kx+(int)(dx*n),ky+(int)(dy*n),rgb(255,255,245));
+    /* Marco y puntos de referencia en las esquinas. */
+    map_rect(fb,w,h,4,4,w-8,2,rgb(218,192,153));
+    map_rect(fb,w,h,4,h-6,w-8,2,rgb(218,192,153));
+    map_rect(fb,w,h,4,4,2,h-8,rgb(218,192,153));
+    map_rect(fb,w,h,w-6,4,2,h-8,rgb(218,192,153));
+}
+
 static void draw_eye(gfx3dSide_t side,float eye){
     u16 w=0,h=0; uint8_t *fb=gfxGetFramebuffer(GFX_TOP,side,&w,&h);
     if(fb){scene(fb,eye);hud(fb,gravity?"GRAVEDAD ALTERADA":"HEKSEVILLE");}
 }
 int main(void){
-    gfxInitDefault(); gfxSet3D(false); consoleInit(GFX_BOTTOM,NULL);
+    gfxInitDefault(); gfxSet3D(false);
     while(aptMainLoop()){
         hidScanInput(); u32 down=hidKeysDown(),held=hidKeysHeld();
         circlePosition pad; hidCircleRead(&pad);
@@ -514,19 +561,7 @@ int main(void){
         gfxSet3D(slider>0.01f);
         draw_eye(GFX_LEFT,-iod);
         if(slider>0.01f) draw_eye(GFX_RIGHT,iod);
-        consoleClear();
-        printf("GRAVITY RUSH 3DS - PROTOTIPO 3D\n");
-        if(cinematic)printf("CINEMATICA DE APERTURA\nLa manzana cae sobre la ciudad flotante...\n\n"); else printf("Hekseville | Kat: modelo provisional\n\n");
-        if(!cinematic)printf("Circle Pad: mover   L/R: girar camara\n");
-        if(!cinematic)printf("X: cambiar gravedad\n");
-        if(!cinematic)printf("Toca pantalla: orientar gravedad\n");
-        if(!cinematic)printf("A: dialogo | START: sin accion durante el juego\n");
-        if(!cinematic)printf("HOME: abrir menu HOME de la consola\n\n");
-        if(!cinematic)printf("Estado: %s\n",gravity?"GRAVEDAD ALTERADA":"NORMAL");
-        if(!cinematic)printf("%s\n",objectives[mission]);
-        if(!cinematic)printf("Cristales: %d/3   Altura: %.1f\n",crystal_count,player_y);
-        if(!cinematic)printf("Posicion: %.1f, %.1f\n",px,pz);
-        if(dialogue)printf("\n%s\n",talk[line]);
+        draw_map();
         gfxFlushBuffers();gfxSwapBuffers();gspWaitForVBlank();
     }
     gfxExit();return 0;
