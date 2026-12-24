@@ -42,8 +42,11 @@ jobs:
             Logo: Homebrew
 
           TitleInfo:
-            UniqueId: 0x475253
+            UniqueId: 0x04753
             Category: Application
+
+          SystemControlInfo:
+            StackSize: 0x4000
 
           Option:
             UseOnSD: true
