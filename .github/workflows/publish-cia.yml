@@ -2,6 +2,9 @@ name: Publish Gravity Rush CIA
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/publish-cia.yml'
 
 permissions:
   actions: read
