@@ -704,6 +704,8 @@ static void scene(uint8_t *fb,float eye){
     if(cinematic){for(int y=0;y<10;y++)for(int x=0;x<W;x++)put(fb,x,y,rgb(13,12,20));for(int y=230;y<H;y++)for(int x=0;x<W;x++)put(fb,x,y,rgb(13,12,20));}
 }
 static void map_disc(uint8_t *fb,int w,int h,int cx,int cy,int r,Color c);
+static void draw_text_any(uint8_t *fb,int w,int h,int x,int y,const char *s,Color c,int scale,int maxw);
+static void pixel_any(uint8_t *fb,int w,int h,int x,int y,Color c);
 static void hud(uint8_t *fb,const char *s){
     /* HUD compacto: objetivo, gravedad, cristales y altura. */
     for(int y=194;y<240;y++)for(int x=8;x<392;x++){
