@@ -899,8 +899,18 @@ static void draw_map(void){
         int cy=(int)(120.0f-(-4.8f)*8.0f);
         map_disc(fb,w,h,cx,cy,4,rgb(105,229,238));
     }
-    /* Objetivo actual: la torre al norte de la plaza. */
-    if(mission>=1)map_disc(fb,w,h,160,42,6,rgb(246,194,91));
+    /* Marcador de objetivo cambia segun el momento del capitulo. */
+    if(chapter_stage>=12 && chapter_stage<=13){
+        int ex=(int)(160.0f+child_x*8.0f), ey=(int)(120.0f-child_z*8.0f);
+        map_disc(fb,w,h,ex,ey,7,rgb(246,194,91));
+    }else if(chapter_stage>=14 && chapter_stage<=15 && house_fall_progress<1.0f){
+        int hx=(int)(160.0f+4.15f*8.0f), hy=(int)(120.0f+2.72f*8.0f);
+        map_disc(fb,w,h,hx,hy,7,rgb(246,194,91));
+    }else if(chapter_stage>=17){
+        map_disc(fb,w,h,218,190,7,rgb(174,137,235));
+    }else if(mission>=1){
+        map_disc(fb,w,h,160,42,6,rgb(246,194,91));
+    }
     /* Kat: punto luminoso y flecha que indica su orientacion. */
     int kx=(int)(160.0f+px*8.0f), ky=(int)(120.0f-pz*8.0f);
     map_disc(fb,w,h,kx,ky,7,rgb(245,226,176));
