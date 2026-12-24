@@ -292,7 +292,11 @@ static void scene(uint8_t *fb,float eye){
        El pelo y la bufanda reaccionan al movimiento para dar silueta dinamica. */
     float x=px, z=pz;
     float gait=anim_time*10.0f;
-    float stride=sinf(gait)*0.25f*move_amount;
+    float legA=sinf(gait)*0.22f*move_amount;
+    float legB=-legA;
+    float liftA=fmaxf(0.0f,cosf(gait))*0.11f*move_amount;
+    float liftB=fmaxf(0.0f,-cosf(gait))*0.11f*move_amount;
+    float armA=-legA*0.72f, armB=-legB*0.72f;
     float bob=(0.5f-0.5f*cosf(gait*2.0f))*0.055f*move_amount;
     float ky=player_y+bob;
     float wind=sinf(anim_time*2.2f)*0.12f;
@@ -300,12 +304,12 @@ static void scene(uint8_t *fb,float eye){
     Color suit=rgb(37,31,48), suitlight=rgb(68,48,65);
     Color red=rgb(170,38,58), gold=rgb(208,157,75);
     /* Piernas, botas altas y detalles dorados. */
-    ellipsoid(fb,x-0.145f,ky+0.30f+stride,z,0.095f,0.29f,0.105f,rgb(42,35,48));
-    ellipsoid(fb,x+0.145f,ky+0.30f-stride,z,0.095f,0.29f,0.105f,rgb(42,35,48));
-    box(fb,x-0.145f,ky+0.045f+stride,z-0.025f,0.19f,0.12f,0.27f,suit);
-    box(fb,x+0.145f,ky+0.045f-stride,z-0.025f,0.19f,0.12f,0.27f,suit);
-    box(fb,x-0.145f,ky+0.39f+stride,z-0.015f,0.19f,0.055f,0.22f,gold);
-    box(fb,x+0.145f,ky+0.39f-stride,z-0.015f,0.19f,0.055f,0.22f,gold);
+    ellipsoid(fb,x-0.145f,ky+0.30f+liftA,z+legA,0.095f,0.29f,0.105f,rgb(42,35,48));
+    ellipsoid(fb,x+0.145f,ky+0.30f+liftB,z+legB,0.095f,0.29f,0.105f,rgb(42,35,48));
+    box(fb,x-0.145f,ky+0.045f+liftA,z-0.025f+legA,0.19f,0.12f,0.27f,suit);
+    box(fb,x+0.145f,ky+0.045f+liftB,z-0.025f+legB,0.19f,0.12f,0.27f,suit);
+    box(fb,x-0.145f,ky+0.39f+liftA,z-0.015f+legA,0.19f,0.055f,0.22f,gold);
+    box(fb,x+0.145f,ky+0.39f+liftB,z-0.015f+legB,0.19f,0.055f,0.22f,gold);
     /* Cadera, traje negro ajustado, panel frontal y cinturones. */
     ellipsoid(fb,x,ky+0.58f,z,0.255f,0.22f,0.19f,suit);
     box(fb,x,ky+0.70f,z-0.015f,0.43f,0.075f,0.34f,red);
@@ -314,14 +318,14 @@ static void scene(uint8_t *fb,float eye){
     box(fb,x,ky+0.91f,z-0.17f,0.25f,0.22f,0.035f,suitlight);
     box(fb,x,ky+0.84f,z-0.205f,0.12f,0.06f,0.025f,gold);
     /* Hombros, brazos y guantes oscuros con brazaletes. */
-    ellipsoid(fb,x-0.30f,ky+0.94f-stride*0.5f,z,0.105f,0.13f,0.11f,red);
-    ellipsoid(fb,x+0.30f,ky+0.94f+stride*0.5f,z,0.105f,0.13f,0.11f,red);
-    ellipsoid(fb,x-0.34f,ky+0.72f-stride*0.6f,z,0.085f,0.25f,0.09f,rgb(224,177,145));
-    ellipsoid(fb,x+0.34f,ky+0.72f+stride*0.6f,z,0.085f,0.25f,0.09f,rgb(224,177,145));
-    ellipsoid(fb,x-0.35f,ky+0.49f-stride*0.6f,z,0.095f,0.11f,0.10f,suit);
-    ellipsoid(fb,x+0.35f,ky+0.49f+stride*0.6f,z,0.095f,0.11f,0.10f,suit);
-    box(fb,x-0.35f,ky+0.58f-stride*0.6f,z,0.19f,0.045f,0.18f,gold);
-    box(fb,x+0.35f,ky+0.58f+stride*0.6f,z,0.19f,0.045f,0.18f,gold);
+    ellipsoid(fb,x-0.30f,ky+0.94f,z+armA*0.45f,0.105f,0.13f,0.11f,red);
+    ellipsoid(fb,x+0.30f,ky+0.94f,z+armB*0.45f,0.105f,0.13f,0.11f,red);
+    ellipsoid(fb,x-0.34f,ky+0.72f,z+armA,0.085f,0.25f,0.09f,rgb(224,177,145));
+    ellipsoid(fb,x+0.34f,ky+0.72f,z+armB,0.085f,0.25f,0.09f,rgb(224,177,145));
+    ellipsoid(fb,x-0.35f,ky+0.49f,z+armA*1.35f,0.095f,0.11f,0.10f,suit);
+    ellipsoid(fb,x+0.35f,ky+0.49f,z+armB*1.35f,0.095f,0.11f,0.10f,suit);
+    box(fb,x-0.35f,ky+0.58f,z+armA*1.35f,0.19f,0.045f,0.18f,gold);
+    box(fb,x+0.35f,ky+0.58f,z+armB*1.35f,0.19f,0.045f,0.18f,gold);
     /* Cuello alto y bufanda negra flotando hacia atras. */
     ellipsoid(fb,x,ky+1.14f,z,0.10f,0.13f,0.10f,rgb(222,171,143));
     box(fb,x,ky+1.10f,z+0.11f,0.34f,0.13f,0.25f,rgb(27,25,39));
