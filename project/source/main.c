@@ -1023,7 +1023,7 @@ static void scan_slots(void){
     }
     /* Importacion unica del guardado antiguo a la ranura 1. */
     if(!save_exists && valid_save_file("sdmc:/3ds/GravityRush3DS/save.dat")){
-        FILE *src=fopen(SAVE_PATH,"rb");
+        FILE *src=fopen("sdmc:/3ds/GravityRush3DS/save.dat","rb");
         FILE *dst=fopen(slot_file(0),"wb");
         if(src && dst){
             char buffer[256]; size_t n; bool ok=true;
@@ -1042,7 +1042,6 @@ static void scan_slots(void){
 static int pause_page=0, pause_selection=0;
 static int camera_sensitivity=2;
 static bool invert_camera=false;
-static const char *SAVE_PATH="sdmc:/3ds/GravityRush3DS/save.dat";
 static bool save_game(void){
     mkdir("sdmc:/3ds",0777);
     mkdir("sdmc:/3ds/GravityRush3DS",0777);
