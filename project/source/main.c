@@ -58,7 +58,7 @@ static bool project(V3 p,float eye,float *x,float *y,float *z){
 }
 static void put(uint8_t *fb,int x,int y,Color c){
     if(x<0||x>=W||y<0||y>=H)return;
-    int i=(x+y*W)*3;
+    int i=(x*H+y)*3;
     fb[i]=c.b; fb[i+1]=c.g; fb[i+2]=c.r;
 }
 static float edge(float ax,float ay,float bx,float by,float x,float y){
@@ -126,7 +126,7 @@ static void scene(uint8_t *fb,float eye){
     for(int i=0;i<W*H;i++)depthbuf[i]=9999.0f;
     /* cielo */
     for(int y=0;y<H;y++)for(int x=0;x<W;x++){
-        int i=(x+y*W)*3; fb[i]=150+(y/8); fb[i+1]=105+(y/10); fb[i+2]=65+(y/12);
+        int i=(x*H+y)*3; fb[i]=150+(y/8); fb[i+1]=105+(y/10); fb[i+2]=65+(y/12);
     }
     if(cinematic){
         /* Manzana de apertura: volumen redondeado con tallo y hoja. */
@@ -170,7 +170,7 @@ static void scene(uint8_t *fb,float eye){
 static void hud(uint8_t *fb,const char *s){
     /* panel inferior simple */
     for(int y=194;y<239;y++)for(int x=8;x<392;x++){
-        int i=(x+y*W)*3; fb[i]=24;fb[i+1]=19;fb[i+2]=32;
+        int i=(x*H+y)*3; fb[i]=24;fb[i+1]=19;fb[i+2]=32;
     }
     /* HUD textual se dibuja en pantalla inferior con consola */
     (void)s;
@@ -180,7 +180,7 @@ static void draw_eye(gfx3dSide_t side,float eye){
     if(w==W&&h==H){scene(fb,eye);hud(fb,gravity?"GRAVEDAD ALTERADA":"HEKSEVILLE");}
 }
 int main(void){
-    gfxInitDefault(); gfxSet3D(true); consoleInit(GFX_BOTTOM,NULL);
+    gfxInitDefault(); gfxSet3D(false); consoleInit(GFX_BOTTOM,NULL);
     while(aptMainLoop()){
         hidScanInput(); u32 down=hidKeysDown(),held=hidKeysHeld();
         circlePosition pad; hidCircleRead(&pad);
@@ -215,8 +215,7 @@ int main(void){
         if(!cinematic){if(gravity){vy+=0.0014f;if(vy>0.035f)vy=0.035f;}else{vy-=0.0024f;if(vy< -0.045f)vy=-0.045f;}}
         /* gravedad de prueba sobre el personaje */
         if(!cinematic){player_y+=vy; if(player_y<0){player_y=0;vy=0;} if(player_y>7.0f){player_y=7.0f;vy=0;}} 
-        draw_eye(GFX_LEFT,-2.0f);
-        draw_eye(GFX_RIGHT,2.0f);
+        draw_eye(GFX_LEFT,0.0f);
         consoleClear();
         printf("GRAVITY RUSH 3DS - PROTOTIPO 3D\n");
         if(cinematic)printf("CINEMATICA DE APERTURA\nLa manzana cae sobre la ciudad flotante...\n\n"); else printf("Hekseville | Kat: modelo provisional\n\n");
