@@ -120,6 +120,85 @@ static void ellipsoid(uint8_t *fb,float cx,float cy,float cz,float rx,float ry,f
     }
 }
 
+
+static void bench(uint8_t *fb,float x,float z){
+    Color wood=rgb(105,61,48), iron=rgb(54,48,49);
+    box(fb,x,0.48f,z,1.35f,0.12f,0.42f,wood);
+    box(fb,x,0.88f,z-0.17f,1.35f,0.48f,0.12f,wood);
+    box(fb,x-0.52f,0.05f,z,0.10f,0.48f,0.10f,iron);
+    box(fb,x+0.52f,0.05f,z,0.10f,0.48f,0.10f,iron);
+}
+static void lamp(uint8_t *fb,float x,float z){
+    box(fb,x,0.0f,z,0.12f,2.5f,0.12f,rgb(61,52,48));
+    box(fb,x,2.45f,z,0.42f,0.22f,0.42f,rgb(83,65,53));
+    ellipsoid(fb,x,2.78f,z,0.22f,0.28f,0.22f,rgb(238,196,123));
+}
+static void market_stall(uint8_t *fb,float x,float z,Color roof){
+    box(fb,x,0.0f,z,2.45f,0.95f,1.25f,rgb(105,66,48));
+    box(fb,x,0.95f,z,2.55f,0.10f,1.35f,rgb(177,126,83));
+    box(fb,x,1.72f,z,2.85f,0.16f,1.65f,roof);
+    box(fb,x-1.05f,1.0f,z,0.10f,0.85f,0.10f,rgb(74,55,48));
+    box(fb,x+1.05f,1.0f,z,0.10f,0.85f,0.10f,rgb(74,55,48));
+    box(fb,x,1.22f,z-0.70f,2.35f,0.34f,0.06f,rgb(218,184,132));
+}
+static void plaza_scene(uint8_t *fb){
+    /* Plaza de piedra y losas visibles, con canal a un costado. */
+    box(fb,0.0f,-0.12f,-1.0f,22.0f,0.22f,19.0f,rgb(157,119,88));
+    for(int i=-4;i<=4;i++){
+        box(fb,(float)i*2.25f,0.012f,2.0f,0.035f,0.012f,8.0f,rgb(190,151,111));
+        box(fb,(float)i*2.25f,0.014f,-5.0f,0.035f,0.012f,4.0f,rgb(190,151,111));
+    }
+    for(int z=-7;z<=5;z+=3)
+        for(int x=-8;x<=8;x+=4)
+            box(fb,(float)x,0.018f,(float)z,3.7f,0.012f,0.035f,rgb(185,143,104));
+    /* Canal y muelle de piedra a la izquierda. */
+    box(fb,-11.35f,-0.25f,-1.0f,2.0f,0.12f,20.0f,rgb(35,62,69));
+    box(fb,-10.25f,0.12f,-1.0f,0.28f,0.42f,20.0f,rgb(91,66,55));
+    for(int z=-9;z<=7;z+=2)
+        box(fb,-9.95f,0.62f,(float)z,0.12f,0.95f,0.12f,rgb(67,52,45));
+    /* Fuente circular central con agua y obelisco de piedra. */
+    ellipsoid(fb,0.0f,0.24f,-3.0f,2.55f,0.34f,2.25f,rgb(105,77,63));
+    ellipsoid(fb,0.0f,0.43f,-3.0f,2.12f,0.16f,1.86f,rgb(66,111,112));
+    ellipsoid(fb,0.0f,0.55f,-3.0f,1.72f,0.08f,1.48f,rgb(91,145,139));
+    box(fb,0.0f,0.55f,-3.0f,0.72f,0.30f,0.72f,rgb(143,111,83));
+    box(fb,0.0f,0.85f,-3.0f,0.48f,1.85f,0.48f,rgb(181,157,126));
+    box(fb,0.0f,2.68f,-3.0f,0.34f,0.55f,0.34f,rgb(194,170,139));
+    box(fb,0.0f,3.22f,-3.0f,0.18f,0.55f,0.18f,rgb(205,183,148));
+    /* Escalinatas curvas aproximadas alrededor de la plaza. */
+    for(int i=0;i<5;i++){
+        float w=5.0f+(float)i*0.65f;
+        box(fb,0.0f,0.04f+(float)i*0.10f,-5.8f,w,0.12f,0.48f,rgb(174,132,96));
+    }
+    /* Bancos, faroles y puestos de mercado. */
+    bench(fb,-4.2f,-1.0f); bench(fb,4.3f,-1.0f);
+    bench(fb,-3.7f,3.5f); bench(fb,4.0f,3.5f);
+    lamp(fb,-5.8f,-3.0f); lamp(fb,5.8f,-3.0f);
+    market_stall(fb,-7.2f,-1.8f,rgb(145,72,62));
+    market_stall(fb,7.0f,-1.4f,rgb(119,69,58));
+    /* Kiosco abovedado a la izquierda. */
+    box(fb,-7.0f,0.0f,-5.2f,2.4f,1.55f,2.1f,rgb(119,83,69));
+    ellipsoid(fb,-7.0f,1.72f,-5.2f,1.28f,0.92f,1.15f,rgb(111,82,81));
+    ellipsoid(fb,-7.0f,2.55f,-5.2f,0.18f,0.22f,0.18f,rgb(188,157,120));
+    for(int i=-1;i<=1;i++){
+        box(fb,-7.0f+(float)i*0.68f,0.25f,-4.12f,0.14f,1.2f,0.14f,rgb(202,171,135));
+    }
+    /* Fachadas del fondo, ventanas y pasarelas elevadas. */
+    for(int i=0;i<7;i++){
+        float x=-9.0f+(float)i*3.0f;
+        float h=5.0f+(float)((i*3)%4)*0.75f;
+        box(fb,x,0.0f,-10.0f,2.75f,h,1.8f,rgb(113,91,88));
+        for(int j=0;j<2;j++)
+            box(fb,x-0.62f+(float)j*1.24f,1.8f,-8.98f,0.48f,1.05f,0.08f,rgb(85,113,112));
+        box(fb,x,h,-10.0f,2.95f,0.18f,2.0f,rgb(82,65,60));
+    }
+    box(fb,0.0f,4.0f,-8.8f,18.0f,0.22f,0.28f,rgb(88,69,58));
+    /* Barandas y postes del paseo. */
+    for(int x=-8;x<=8;x+=2){
+        box(fb,(float)x,0.0f,6.8f,0.12f,0.82f,0.12f,rgb(76,57,47));
+    }
+    box(fb,0.0f,0.78f,6.8f,17.0f,0.12f,0.12f,rgb(91,66,52));
+}
+
 static void scene(uint8_t *fb,float eye){
     if(!fb)return;
     stereo_eye=eye;
@@ -168,15 +247,19 @@ static void scene(uint8_t *fb,float eye){
             box(fb,sx,sy,sz,0.045f,0.045f,0.045f,rgb(255,218,151));
         }
     }
-    /* plataformas y edificios flotantes */
-    box(fb,0,-0.45f,0,24,0.7f,24,rgb(83,91,111));
-    for(int i=-3;i<=3;i++){
-        box(fb,(float)i*4,0.0f,-8,2.8f,4.5f,2.8f,rgb(111,119,143));
-        box(fb,(float)i*4+1.1f,4.5f,-8,0.45f,0.25f,0.45f,rgb(211,180,111));
+    if(cinematic){
+        /* Silueta simple de la ciudad durante la cinematica de la manzana. */
+        box(fb,0,-0.45f,0,24,0.7f,24,rgb(83,91,111));
+        for(int i=-3;i<=3;i++){
+            box(fb,(float)i*4,0.0f,-8,2.8f,4.5f,2.8f,rgb(111,119,143));
+            box(fb,(float)i*4+1.1f,4.5f,-8,0.45f,0.25f,0.45f,rgb(211,180,111));
+        }
+        box(fb,-7,0,-2,3,6,3,rgb(120,106,137));
+        box(fb,7,0,-4,3,7,3,rgb(104,119,146));
+        box(fb,-10,0,5,3,3,3,rgb(132,116,142));
+    } else {
+        plaza_scene(fb);
     }
-    box(fb,-7,0,-2,3,6,3,rgb(120,106,137));
-    box(fb,7,0,-4,3,7,3,rgb(104,119,146));
-    box(fb,-10,0,5,3,3,3,rgb(132,116,142));
     if(!cinematic){
     /* Kat provisional de baja poligonizacion: ropa roja, cabello oscuro y botas.
        Sustituir por el modelo riggeado original cuando se aporte el ZIP. */
