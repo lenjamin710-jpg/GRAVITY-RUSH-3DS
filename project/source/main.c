@@ -257,11 +257,22 @@ static void wake_scene(uint8_t *fb){
     box(fb,2.0f,0.02f,2.5f,0.65f,0.03f,0.42f,rgb(154,151,143));
     box(fb,4.8f,0.02f,0.8f,0.75f,0.025f,0.50f,rgb(185,164,137));
     float rise=fminf(1.0f,(float)cinematic_frame/190.0f);
+    /* Kat pasa gradualmente de estar tendida a incorporarse al despertar. */
     float bodyY=0.20f+rise*0.42f;
-    ellipsoid(fb,-0.65f,bodyY,1.2f,0.28f,0.16f,0.62f,rgb(38,31,49));
-    ellipsoid(fb,-0.65f,bodyY+0.04f,0.72f,0.19f,0.19f,0.19f,rgb(237,190,160));
-    ellipsoid(fb,-0.80f,bodyY+0.20f,0.70f,0.19f,0.08f,0.19f,rgb(230,177,73));
-    ellipsoid(fb,-0.85f,bodyY-0.08f,1.65f,0.10f,0.09f,0.42f,rgb(230,177,73));
+    float torsoRise=rise*0.30f;
+    ellipsoid(fb,-0.65f,bodyY+torsoRise,1.20f,
+              0.28f,0.16f+rise*0.12f,0.62f-rise*0.20f,rgb(38,31,49));
+    /* Brazos apoyados en el suelo al principio; se levantan con el torso. */
+    ellipsoid(fb,-0.91f,bodyY-0.02f+rise*0.23f,1.02f-rise*0.10f,
+              0.09f,0.10f,0.43f,rgb(38,31,49));
+    ellipsoid(fb,-0.39f,bodyY-0.02f+rise*0.23f,1.02f-rise*0.10f,
+              0.09f,0.10f,0.43f,rgb(38,31,49));
+    float headY=bodyY+0.04f+rise*0.35f;
+    float headZ=0.72f+rise*0.16f;
+    ellipsoid(fb,-0.65f,headY,headZ,0.19f,0.19f,0.19f,rgb(237,190,160));
+    ellipsoid(fb,-0.80f,headY+0.16f,headZ-0.02f,0.19f,0.08f,0.19f,rgb(230,177,73));
+    ellipsoid(fb,-0.85f,bodyY-0.08f+rise*0.10f,1.65f-rise*0.20f,
+              0.10f,0.09f,0.42f,rgb(230,177,73));
     float approach=fminf(1.0f,(float)cinematic_frame/250.0f);
     float catX=2.5f-1.7f*approach, catZ=0.25f+0.45f*approach;
     float catBob=0.06f*sinf((float)cinematic_frame*0.06f);
