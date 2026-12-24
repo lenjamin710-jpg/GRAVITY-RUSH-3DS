@@ -64,10 +64,12 @@ static float dot(V3 a,V3 b){ return a.x*b.x+a.y*b.y+a.z*b.z; }
 static bool project(V3 p,float eye,float *x,float *y,float *z){
     float sn=sinf(yaw), cs=cosf(yaw);
     float dx=p.x-px, dz=p.z-pz;
+    /* Camara en tercera persona detras de Kat, mirando hacia -Z.
+       La inclinacion es descendente y sigue la altura de la protagonista. */
     float rx=dx*cs-dz*sn;
     float rz=dx*sn+dz*cs;
-    float camz=7.0f-rz;
-    float camy=(p.y-camera_y)*0.94f+(rz-7.0f)*0.34f;
+    float camz=7.0f+rz;
+    float camy=(p.y-camera_y)*0.94f-(rz-7.0f)*0.34f;
     float depth=camz-0.25f*camy;
     if(depth<0.25f) return false;
     const float focal=cinematic_focal;
