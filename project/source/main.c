@@ -19,6 +19,7 @@ static bool cinematic=true;
 static int cinematic_frame=0;
 static float apple_y=5.8f;
 static float camera_y=2.4f;
+static float cinematic_focal=190.0f;
 static int line=0, mission=0;
 static const char *talk[]={
  "KAT: ¿Donde estoy? ¿Que es este lugar?",
@@ -50,7 +51,7 @@ static bool project(V3 p,float eye,float *x,float *y,float *z){
     float camy=(p.y-camera_y)*0.94f-(rz-7.0f)*0.34f;
     float depth=camz-0.25f*camy;
     if(depth<0.25f) return false;
-    const float focal=190.0f;
+    const float focal=cinematic_focal;
     *x=W*0.5f+stereo_eye+eye+rx*focal/depth;
     *y=H*0.53f-camy*focal/depth;
     *z=depth;
@@ -187,16 +188,29 @@ int main(void){
         if(down&KEY_START)break;
         if(cinematic){
             cinematic_frame++;
-            if(cinematic_frame<300){
-                apple_y-=0.012f;
-                if(apple_y<0.65f)apple_y=0.65f;
-                camera_y=2.2f+(5.8f-apple_y)*0.13f;
-                yaw=sinf((float)cinematic_frame*0.012f)*0.10f;
-            } else if(cinematic_frame<390){
-                camera_y=3.0f;
-                yaw+=0.0015f;
+            if(cinematic_frame<90){
+                cinematic_focal=176.0f+(float)cinematic_frame*0.16f;
+                camera_y=2.15f+sinf((float)cinematic_frame*0.018f)*0.08f;
+                yaw=sinf((float)cinematic_frame*0.009f)*0.075f;
+            } else if(cinematic_frame<285){
+                float t=(float)(cinematic_frame-90)/195.0f;
+                cinematic_focal=190.0f+38.0f*t;
+                apple_y-=0.026f;
+                if(apple_y<0.78f)apple_y=0.78f;
+                camera_y=2.25f+(5.8f-apple_y)*0.105f;
+                yaw=sinf((float)cinematic_frame*0.012f)*0.055f;
+            } else if(cinematic_frame<345){
+                float t=(float)(cinematic_frame-285)/60.0f;
+                apple_y=0.78f+fabsf(sinf(t*PI))*0.19f*(1.0f-t);
+                cinematic_focal=228.0f+7.0f*sinf(t*PI);
+                camera_y=2.78f; yaw=0.025f-sinf(t*PI)*0.025f;
+            } else if(cinematic_frame<435){
+                float t=(float)(cinematic_frame-345)/90.0f;
+                cinematic_focal=235.0f-45.0f*t;
+                camera_y=2.78f-0.38f*t; yaw=0.025f*(1.0f-t);
             } else {
-                cinematic=false; camera_y=2.4f; yaw=0.0f; dialogue=true; line=0;
+                cinematic=false; camera_y=2.4f; cinematic_focal=190.0f;
+                yaw=0.0f; dialogue=true; line=0;
             }
         }
         if(!cinematic && (down&KEY_X))gravity=!gravity;
