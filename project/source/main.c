@@ -18,6 +18,7 @@ static float gravity_dir_yaw=0.0f, gravity_dir_pitch=1.5707963f;
 static bool gravity=false, dialogue=false;
 static bool cinematic=true;
 static int cinematic_frame=0;
+static int opening_stage=0; /* 0: manzana, 1: despertar con Dusty, 2: juego */
 static float apple_y=5.8f;
 static float camera_y=2.4f;
 static float cinematic_focal=190.0f;
@@ -242,6 +243,34 @@ static void plaza_scene(uint8_t *fb){
     box(fb,0.0f,0.78f,6.8f,17.0f,0.12f,0.12f,rgb(91,66,52));
 }
 
+static void wake_scene(uint8_t *fb){
+    box(fb,0.0f,-0.18f,-1.0f,15.0f,0.25f,17.0f,rgb(76,73,79));
+    box(fb,-7.0f,0.0f,-2.0f,1.0f,5.5f,18.0f,rgb(100,83,91));
+    box(fb,7.0f,0.0f,-2.0f,1.0f,5.5f,18.0f,rgb(104,86,91));
+    box(fb,0.0f,4.9f,-8.0f,14.0f,0.45f,1.0f,rgb(82,72,82));
+    box(fb,-3.7f,0.0f,-3.0f,1.5f,1.1f,1.2f,rgb(111,75,53));
+    box(fb,-3.2f,1.1f,-3.1f,1.1f,1.0f,1.0f,rgb(133,91,61));
+    box(fb,4.0f,0.0f,-5.0f,1.6f,1.4f,1.4f,rgb(92,88,83));
+    ellipsoid(fb,3.0f,0.35f,-1.7f,0.48f,0.38f,0.42f,rgb(93,119,91));
+    ellipsoid(fb,3.4f,0.30f,-1.3f,0.40f,0.32f,0.36f,rgb(117,139,103));
+    box(fb,-1.8f,0.015f,1.8f,0.9f,0.025f,0.55f,rgb(194,178,150));
+    box(fb,2.0f,0.02f,2.5f,0.65f,0.03f,0.42f,rgb(154,151,143));
+    box(fb,4.8f,0.02f,0.8f,0.75f,0.025f,0.50f,rgb(185,164,137));
+    float rise=fminf(1.0f,(float)cinematic_frame/190.0f);
+    float bodyY=0.20f+rise*0.42f;
+    ellipsoid(fb,-0.65f,bodyY,1.2f,0.28f,0.16f,0.62f,rgb(38,31,49));
+    ellipsoid(fb,-0.65f,bodyY+0.04f,0.72f,0.19f,0.19f,0.19f,rgb(237,190,160));
+    ellipsoid(fb,-0.80f,bodyY+0.20f,0.70f,0.19f,0.08f,0.19f,rgb(230,177,73));
+    ellipsoid(fb,-0.85f,bodyY-0.08f,1.65f,0.10f,0.09f,0.42f,rgb(230,177,73));
+    float approach=fminf(1.0f,(float)cinematic_frame/250.0f);
+    float catX=2.5f-1.7f*approach, catZ=0.25f+0.45f*approach;
+    float catBob=0.06f*sinf((float)cinematic_frame*0.06f);
+    ellipsoid(fb,catX,0.48f+catBob,catZ,0.28f,0.18f,0.25f,rgb(39,34,59));
+    ellipsoid(fb,catX,0.68f+catBob,catZ-0.06f,0.17f,0.16f,0.16f,rgb(55,48,78));
+    ellipsoid(fb,catX-0.12f,0.86f+catBob,catZ-0.07f,0.06f,0.17f,0.06f,rgb(47,39,68));
+    ellipsoid(fb,catX+0.12f,0.86f+catBob,catZ-0.07f,0.06f,0.17f,0.06f,rgb(47,39,68));
+    ellipsoid(fb,catX+0.27f,0.50f+catBob,catZ+0.20f,0.22f,0.055f,0.06f,rgb(54,45,76));
+}
 static void scene(uint8_t *fb,float eye){
     if(!fb)return;
     stereo_eye=eye;
@@ -271,7 +300,7 @@ static void scene(uint8_t *fb,float eye){
         box(fb,bx,0.0f,-15.5f,2.5f,bh,2.0f,rgb(120,105,135));
         box(fb,bx, bh,-15.5f,0.35f,0.8f,0.35f,rgb(185,151,132));
     }
-    if(cinematic){
+    if(cinematic && opening_stage==0){
         /* Plataforma flotante bajo la manzana, vista durante la caida. */
         box(fb,-0.25f,-0.12f,1.2f,3.2f,0.18f,2.8f,rgb(102,91,120));
         /* Halo suave, cuerpo, brillo, tallo y hoja. */
@@ -290,7 +319,7 @@ static void scene(uint8_t *fb,float eye){
             box(fb,sx,sy,sz,0.045f,0.045f,0.045f,rgb(255,218,151));
         }
     }
-    if(cinematic){
+    if(cinematic && opening_stage==0){
         /* Silueta simple de la ciudad durante la cinematica de la manzana. */
         box(fb,0,-0.45f,0,24,0.7f,24,rgb(83,91,111));
         for(int i=-3;i<=3;i++){
@@ -300,6 +329,8 @@ static void scene(uint8_t *fb,float eye){
         box(fb,-7,0,-2,3,6,3,rgb(120,106,137));
         box(fb,7,0,-4,3,7,3,rgb(104,119,146));
         box(fb,-10,0,5,3,3,3,rgb(132,116,142));
+    } else if(cinematic && opening_stage==1){
+        wake_scene(fb);
     } else {
         plaza_scene(fb);
         draw_npcs(fb);
@@ -465,15 +496,26 @@ int main(void){
         hidScanInput(); u32 down=hidKeysDown(),held=hidKeysHeld();
         circlePosition pad; hidCircleRead(&pad);
         if(cinematic && (down&KEY_START)){
-            /* START permite saltar la cinematica de la manzana.
-               Durante el juego START no cierra la aplicacion. */
-            cinematic=false; cinematic_frame=510; apple_y=0.85f;
-            camera_y=2.4f; cinematic_focal=190.0f; yaw=0.0f;
-            dialogue=true; line=0;
+            /* START salta la escena actual; no cierra la aplicacion. */
+            if(opening_stage==0){
+                opening_stage=1; cinematic_frame=0;
+                camera_y=1.85f; cinematic_focal=205.0f; yaw=0.0f;
+            }else{
+                cinematic=false; opening_stage=2; cinematic_frame=0;
+                camera_y=2.4f; cinematic_focal=190.0f; yaw=0.0f;
+                dialogue=true; line=0;
+            }
         }
         if(cinematic){
             cinematic_frame++;
-            if(cinematic_frame<100){
+            if(opening_stage==1){
+                camera_y=1.85f+0.10f*sinf((float)cinematic_frame*0.025f);
+                cinematic_focal=205.0f+8.0f*sinf((float)cinematic_frame*0.012f);
+                if(cinematic_frame>=330){
+                    cinematic=false; opening_stage=2; camera_y=2.4f;
+                    cinematic_focal=190.0f; yaw=0.0f; dialogue=true; line=0;
+                }
+            } else if(cinematic_frame<100){
                 float t=(float)cinematic_frame/100.0f;
                 cinematic_focal=166.0f+26.0f*t;
                 camera_y=2.05f+sinf((float)cinematic_frame*0.014f)*0.10f;
@@ -496,8 +538,8 @@ int main(void){
                 camera_y=2.78f-0.42f*t;
                 yaw=0.035f*(1.0f-t);
             } else {
-                cinematic=false; camera_y=2.4f; cinematic_focal=190.0f;
-                yaw=0.0f; dialogue=true; line=0;
+                opening_stage=1; cinematic_frame=0;
+                camera_y=1.85f; cinematic_focal=205.0f; yaw=0.0f;
             }
         }
         if(!cinematic && (down&KEY_X))gravity=!gravity;
