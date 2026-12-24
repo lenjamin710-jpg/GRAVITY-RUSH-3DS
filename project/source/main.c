@@ -703,7 +703,79 @@ static void scene(uint8_t *fb,float eye){
     for(int i=-2;i<=2;i++)box(fb,(float)i*1.8f,0.0f,3.0f,0.07f,0.015f,2.0f,rgb(204,191,168));
     if(cinematic){for(int y=0;y<10;y++)for(int x=0;x<W;x++)put(fb,x,y,rgb(13,12,20));for(int y=230;y<H;y++)for(int x=0;x<W;x++)put(fb,x,y,rgb(13,12,20));}
 }
-static void draw_text_any(uint8_t *fb,int w,int h,int x,int y,const char *s,Color c,int scale,int maxw);
+static void map_disc(uint8_t *fb,int w,int h,int cx,int cy,int r,Color c);
+static void hud(uint8_t *fb,const char *s){
+    /* HUD compacto: objetivo, gravedad, cristales y altura. */
+    for(int y=194;y<240;y++)for(int x=8;x<392;x++){
+        int i=(x*H+y)*3; fb[i]=24;fb[i+1]=19;fb[i+2]=32;
+    }
+    for(int x=8;x<392;x++)put(fb,x,194,rgb(218,192,153));
+    const char *goal="EXPLORE PLAZA";
+    if(chapter_stage<=2)goal="EXPLORE PLAZA";
+    else if(chapter_stage<=5)goal="FIND AUJEAN";
+    else if(chapter_stage<=8)goal="LEARN GRAVITY";
+    else if(chapter_stage<=11)goal="STOP THE NEVI";
+    else if(chapter_stage<=12)goal="RESCUE EUGIE";
+    else if(chapter_stage==15)goal="HOLD THE HOUSE WITH GRAVITY";
+    else if(chapter_stage<=15)goal="RETURN TO AUJEAN";
+    else if(chapter_stage<=17)goal="FIND THE MYSTERIOUS DOOR";
+    else goal="CHAPTER COMPLETE";
+    draw_text_any(fb,W,H,16,201,"HEKSEVILLE",rgb(255,225,183),1,100);
+    draw_text_any(fb,W,H,130,201,goal,rgb(255,245,224),1,235);
+    draw_text_any(fb,W,H,16,216,gravity?"GRAVITY: ACTIVE":"GRAVITY: NORMAL",
+                  gravity?rgb(111,220,238):rgb(205,194,177),1,130);
+    draw_text_any(fb,W,H,178,216,"CRYSTALS",rgb(205,231,234),1,58);
+    for(int i=0;i<3;i++)map_disc(fb,W,H,244+i*13,220,3,
+                  i<crystal_count?rgb(105,229,238):rgb(73,79,91));
+    draw_text_any(fb,W,H,294,216,"ALT",rgb(220,205,180),1,22);
+    int bar=(int)(fminf(7.0f,player_y)/7.0f*48.0f);
+    for(int i=0;i<50;i++)put(fb,323+i,220,(i<bar)?rgb(111,220,238):rgb(65,66,78));
+    (void)s;
+}
+
+
+static uint8_t glyph_row(char ch,int row){
+    static const uint8_t g[26][5]={
+      {2,5,7,5,5},{6,5,6,5,6},{3,4,4,4,3},{6,5,5,5,6},{7,4,6,4,7},
+      {7,4,6,4,4},{3,4,5,5,3},{5,5,7,5,5},{7,2,2,2,7},{1,1,1,5,2},
+      {5,5,6,5,5},{4,4,4,4,7},{5,7,7,5,5},{5,7,7,7,5},{2,5,5,5,2},
+      {6,5,6,4,4},{2,5,5,3,1},{6,5,6,5,5},{3,4,2,1,6},{7,2,2,2,2},
+      {5,5,5,5,7},{5,5,5,5,2},{5,5,7,7,5},{5,5,2,5,5},{5,5,2,2,2},{7,1,2,4,7}
+    };
+    if(ch>='a'&&ch<='z')ch=(char)(ch-'a'+'A');
+    if(ch>='A'&&ch<='Z')return (uint8_t)(g[ch-'A'][row]);
+    switch(ch){
+      case ' ': return 0; case ':': return row==1||row==3?2:0;
+      case '.': return row==4?2:0; case ',': return row==4?2:(row==3?1:0);
+      case '?': {static const uint8_t q[5]={6,1,2,0,2};return q[row];}
+      case '!': return row==0||row==1||row==2||row==4?2:0;
+      case '-': return row==2?7:0;
+      case '0': {static const uint8_t a[5]={7,5,5,5,7};return a[row];}
+      case '1': {static const uint8_t a[5]={2,6,2,2,7};return a[row];}
+      case '2': {static const uint8_t a[5]={6,1,2,4,7};return a[row];}
+      case '3': {static const uint8_t a[5]={6,1,2,1,6};return a[row];}
+      default:return 0;
+    }
+}
+static void pixel_any(uint8_t *fb,int w,int h,int x,int y,Color c){
+    if(x<0||x>=w||y<0||y>=h)return;
+    int i=(x*h+(h-1-y))*3; fb[i]=c.b;fb[i+1]=c.g;fb[i+2]=c.r;
+}
+static void draw_text_any(uint8_t *fb,int w,int h,int x,int y,const char *s,Color c,int scale,int maxw){
+    int ox=x;
+    while(*s){
+        if(*s==' '){x+=4*scale;s++;continue;}
+        if(x-ox+4*scale>maxw){x=ox;y+=7*scale;}
+        for(int ry=0;ry<5;ry++){
+            uint8_t bits=glyph_row(*s,ry);
+            for(int rx=0;rx<3;rx++)if(bits&(1<<(2-rx)))
+                for(int sy=0;sy<scale;sy++)for(int sx=0;sx<scale;sx++)
+                    pixel_any(fb,w,h,x+rx*scale+sx,y+ry*scale+sy,c);
+        }
+        x+=4*scale;s++;
+    }
+}
+static void map_disc(uint8_t *fb,int w,int h,int cx,int cy,int r,Color c);
 /* Dialogue portrait panel intentionally stays clean until real PNG assets
    and a tested image-decoding path are integrated. Never draw pixel-art
    stand-ins for the supplied character illustrations. */
