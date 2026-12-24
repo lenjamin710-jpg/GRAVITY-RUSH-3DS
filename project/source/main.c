@@ -81,7 +81,7 @@ static bool project(V3 p,float eye,float *x,float *y,float *z){
 }
 static void put(uint8_t *fb,int x,int y,Color c){
     if(x<0||x>=W||y<0||y>=H)return;
-    int i=(x*H+y)*3;
+    int i=(x*H+(H-1-y))*3;
     fb[i]=c.b; fb[i+1]=c.g; fb[i+2]=c.r;
 }
 static float edge(float ax,float ay,float bx,float by,float x,float y){
@@ -472,9 +472,58 @@ static void hud(uint8_t *fb,const char *s){
     (void)s;
 }
 
+
+static uint8_t glyph_row(char ch,int row){
+    static const uint8_t g[26][5]={
+      {2,5,7,5,5},{6,5,6,5,6},{3,4,4,4,3},{6,5,5,5,6},{7,4,6,4,7},
+      {7,4,6,4,4},{3,4,5,5,3},{5,5,7,5,5},{7,2,2,2,7},{1,1,1,5,2},
+      {5,5,6,5,5},{4,4,4,4,7},{5,7,7,5,5},{5,7,7,7,5},{2,5,5,5,2},
+      {6,5,6,4,4},{2,5,5,3,1},{6,5,6,5,5},{3,4,2,1,6},{7,2,2,2,2},
+      {5,5,5,5,7},{5,5,5,5,2},{5,5,7,7,5},{5,5,2,5,5},{5,5,2,2,2},{7,1,2,4,7}
+    };
+    if(ch>='a'&&ch<='z')ch=(char)(ch-'a'+'A');
+    if(ch>='A'&&ch<='Z')return (uint8_t)(g[ch-'A'][row]);
+    switch(ch){
+      case ' ': return 0; case ':': return row==1||row==3?2:0;
+      case '.': return row==4?2:0; case ',': return row==4?2:(row==3?1:0);
+      case '?': {static const uint8_t q[5]={6,1,2,0,2};return q[row];}
+      case '!': return row==0||row==1||row==2||row==4?2:0;
+      case '-': return row==2?7:0;
+      case '0': {static const uint8_t a[5]={7,5,5,5,7};return a[row];}
+      case '1': {static const uint8_t a[5]={2,6,2,2,7};return a[row];}
+      case '2': {static const uint8_t a[5]={6,1,2,4,7};return a[row];}
+      case '3': {static const uint8_t a[5]={6,1,2,1,6};return a[row];}
+      default:return 0;
+    }
+}
+static void pixel_any(uint8_t *fb,int w,int h,int x,int y,Color c){
+    if(x<0||x>=w||y<0||y>=h)return;
+    int i=(x*h+(h-1-y))*3; fb[i]=c.b;fb[i+1]=c.g;fb[i+2]=c.r;
+}
+static void draw_text_any(uint8_t *fb,int w,int h,int x,int y,const char *s,Color c,int scale,int maxw){
+    int ox=x;
+    while(*s){
+        if(*s==' '){x+=4*scale;s++;continue;}
+        if(x-ox+4*scale>maxw){x=ox;y+=7*scale;}
+        for(int ry=0;ry<5;ry++){
+            uint8_t bits=glyph_row(*s,ry);
+            for(int rx=0;rx<3;rx++)if(bits&(1<<(2-rx)))
+                for(int sy=0;sy<scale;sy++)for(int sx=0;sx<scale;sx++)
+                    pixel_any(fb,w,h,x+rx*scale+sx,y+ry*scale+sy,c);
+        }
+        x+=4*scale;s++;
+    }
+}
+static void draw_dialogue_top(uint8_t *fb){
+    if(!dialogue)return;
+    for(int y=187;y<239;y++)for(int x=7;x<393;x++)pixel_any(fb,W,H,x,y,rgb(24,19,32));
+    for(int x=7;x<393;x++){pixel_any(fb,W,H,x,187,rgb(218,192,153));pixel_any(fb,W,H,x,188,rgb(218,192,153));}
+    draw_text_any(fb,W,H,18,198,talk[line],rgb(255,245,224),2,354);
+}
+
 static void map_pixel(uint8_t *fb,int w,int h,int x,int y,Color c){
     if(x<0||x>=w||y<0||y>=h)return;
-    int i=(x*h+y)*3; fb[i]=c.b; fb[i+1]=c.g; fb[i+2]=c.r;
+    int i=(x*h+(h-1-y))*3; fb[i]=c.b; fb[i+1]=c.g; fb[i+2]=c.r;
 }
 static void map_rect(uint8_t *fb,int w,int h,int x,int y,int rw,int rh,Color c){
     for(int xx=x;xx<x+rw;xx++)for(int yy=y;yy<y+rh;yy++)map_pixel(fb,w,h,xx,yy,c);
@@ -520,7 +569,7 @@ static void draw_map(void){
 
 static void draw_eye(gfx3dSide_t side,float eye){
     u16 w=0,h=0; uint8_t *fb=gfxGetFramebuffer(GFX_TOP,side,&w,&h);
-    if(fb){scene(fb,eye);hud(fb,gravity?"GRAVEDAD ALTERADA":"HEKSEVILLE");}
+    if(fb){scene(fb,eye);hud(fb,gravity?"GRAVEDAD ALTERADA":"HEKSEVILLE");draw_dialogue_top(fb);}
 }
 int main(void){
     gfxInitDefault(); gfxSet3D(false);
@@ -577,7 +626,7 @@ int main(void){
         if(!cinematic && (down&KEY_X))gravity=!gravity;
         if(!cinematic && down&KEY_B && player_y<=0.02f){vy=0.055f;}
         if(!cinematic && down&KEY_Y){dialogue=!dialogue;}
-        if(!cinematic && (down&KEY_A)){dialogue=true;line=(line+1)%6;}
+        if(!cinematic && (down&KEY_A)){if(!dialogue){dialogue=true;line=0;}else if(line<5)line++;else dialogue=false;}
         if(!cinematic && held&KEY_L)yaw-=0.025f;
         if(!cinematic && held&KEY_R)yaw+=0.025f;
         if(!cinematic){
@@ -609,8 +658,15 @@ int main(void){
                 }
             }
         }
+        if(!cinematic && (down&KEY_TOUCH)){
+            touchPosition t;hidTouchRead(&t);
+            if(t.px>=74 && t.px<=246 && t.py>=192 && t.py<=228){
+                if(!dialogue){dialogue=true;line=0;}else if(line<5)line++;else dialogue=false;
+            }
+        }
         if(!cinematic && (held&KEY_TOUCH)){
             touchPosition t;hidTouchRead(&t);
+            if(t.px>=74 && t.px<=246 && t.py>=192 && t.py<=228){gravity=false;} else {
             /* La pantalla tactil apunta el impulso gravitatorio:
                izquierda/derecha orienta el rumbo; arriba/abajo inclina el impulso. */
             gravity_dir_yaw=((float)t.px/320.0f-0.5f)*PI;
@@ -618,6 +674,7 @@ int main(void){
             if(gravity_dir_pitch>1.45f)gravity_dir_pitch=1.45f;
             if(gravity_dir_pitch< -1.45f)gravity_dir_pitch=-1.45f;
             gravity=true;
+            }
         }
         if(!cinematic){
             if(gravity){
@@ -662,6 +719,8 @@ int main(void){
         draw_eye(GFX_LEFT,-iod);
         if(slider>0.01f) draw_eye(GFX_RIGHT,iod);
         draw_map();
+        {u16 bw=0,bh=0;uint8_t *bf=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&bw,&bh);
+         if(bf){map_rect(bf,bw,bh,74,192,172,36,rgb(40,31,48));map_rect(bf,bw,bh,76,194,168,32,rgb(179,126,87));draw_text_any(bf,bw,bh,111,205,"SIGUIENTE",rgb(255,247,225),2,150);}}
         gfxFlushBuffers();gfxSwapBuffers();gspWaitForVBlank();
     }
     gfxExit();return 0;
