@@ -38,6 +38,19 @@ static const char *objectives[]={
 
 static V3 v3(float x,float y,float z){ V3 v={x,y,z}; return v; }
 static Color rgb(int r,int g,int b){ Color c={(uint8_t)r,(uint8_t)g,(uint8_t)b}; return c; }
+static Color lit(Color c,float light){
+    /* Iluminacion por bandas: sombra ambiental, tono medio y luz calida. */
+    float r=(float)c.r*light*1.045f;
+    float g=(float)c.g*light*1.015f;
+    float b=(float)c.b*light*0.965f;
+    Color out={(uint8_t)fminf(255.0f,r),(uint8_t)fminf(255.0f,g),(uint8_t)fminf(255.0f,b)};
+    return out;
+}
+static Color toon_band(Color c,int band){
+    static const float levels[6]={0.60f,0.82f,0.94f,0.70f,1.08f,0.52f};
+    return lit(c,levels[band%6]);
+}
+
 static V3 sub(V3 a,V3 b){ return v3(a.x-b.x,a.y-b.y,a.z-b.z); }
 static V3 cross(V3 a,V3 b){ return v3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x); }
 static float dot(V3 a,V3 b){ return a.x*b.x+a.y*b.y+a.z*b.z; }
@@ -97,13 +110,13 @@ static void box(uint8_t *fb,float x,float y,float z,float sx,float sy,float sz,C
       {x-sx/2,y,z+sz/2},{x+sx/2,y,z+sz/2},{x+sx/2,y+sy,z+sz/2},{x-sx/2,y+sy,z+sz/2}};
     int faces[6][4]={{0,1,2,3},{5,4,7,6},{4,0,3,7},{1,5,6,2},{3,2,6,7},{4,5,1,0}};
     for(int i=0;i<6;i++){
-        Vertex a={p[faces[i][0]],c},b={p[faces[i][1]],c},d={p[faces[i][2]],c},e={p[faces[i][3]],c};
+        Color fc=toon_band(c,i);\n        Vertex a={p[faces[i][0]],fc},b={p[faces[i][1]],fc},d={p[faces[i][2]],fc},e={p[faces[i][3]],fc};
         tri(fb,a,b,d,0);tri(fb,a,d,e,0);
     }
 }
 
 static void ellipsoid(uint8_t *fb,float cx,float cy,float cz,float rx,float ry,float rz,Color col){
-    const int rings=8, sides=12;
+    const int rings=5, sides=8;
     for(int j=0;j<rings;j++){
         float a0=-1.5707963f+PI*(float)j/(float)rings;
         float a1=-1.5707963f+PI*(float)(j+1)/(float)rings;
@@ -114,7 +127,7 @@ static void ellipsoid(uint8_t *fb,float cx,float cy,float cz,float rx,float ry,f
             V3 p1=v3(cx+rx*cosf(a0)*cosf(b1),cy+ry*sinf(a0),cz+rz*cosf(a0)*sinf(b1));
             V3 p2=v3(cx+rx*cosf(a1)*cosf(b1),cy+ry*sinf(a1),cz+rz*cosf(a1)*sinf(b1));
             V3 p3=v3(cx+rx*cosf(a1)*cosf(b0),cy+ry*sinf(a1),cz+rz*cosf(a1)*sinf(b0));
-            Vertex A={p0,col},B={p1,col},C={p2,col},D={p3,col};
+            Color band=toon_band(col,j<2?0:(j<4?2:4));\n            Vertex A={p0,band},B={p1,band},C={p2,band},D={p3,band};
             tri(fb,A,B,C,0); tri(fb,A,C,D,0);
         }
     }
