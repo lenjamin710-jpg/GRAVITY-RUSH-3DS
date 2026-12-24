@@ -22,6 +22,8 @@ static float camera_y=2.4f;
 static float cinematic_focal=190.0f;
 static int line=0, mission=0;
 static float anim_time=0.0f;
+static bool crystals[3]={false,false,false};
+static int crystal_count=0;
 static const char *talk[]={
  "KAT: ¿Donde estoy? ¿Que es este lugar?",
  "DUSTY: Miau.",
@@ -278,13 +280,11 @@ static void scene(uint8_t *fb,float eye){
     }
     if(!cinematic){
     /* Cristales flotantes que marcan el punto de interés de la plaza. */
-    if(mission<=1){
-        for(int i=0;i<3;i++){
-            float sx=-3.0f+(float)i*3.0f;
-            float bob=0.18f*sinf(anim_time*2.0f+(float)i);
-            ellipsoid(fb,sx,1.15f+bob,-4.8f,0.22f,0.32f,0.22f,rgb(103,211,226));
-            ellipsoid(fb,sx,1.15f+bob,-4.8f,0.10f,0.24f,0.10f,rgb(215,249,244));
-        }
+    for(int i=0;i<3;i++)if(!crystals[i]){
+        float sx=-3.0f+(float)i*3.0f;
+        float bob=0.18f*sinf(anim_time*2.0f+(float)i);
+        ellipsoid(fb,sx,1.15f+bob,-4.8f,0.22f,0.32f,0.22f,rgb(103,211,226));
+        ellipsoid(fb,sx,1.15f+bob,-4.8f,0.10f,0.24f,0.10f,rgb(215,249,244));
     }
     /* Kat provisional de baja poligonizacion: ropa roja, cabello oscuro y botas.
        Sustituir por el modelo riggeado original cuando se aporte el ZIP. */
@@ -372,6 +372,13 @@ int main(void){
             if(pz < -11.0f) pz=-11.0f;
             if(pz > 6.0f) pz=6.0f;
             anim_time+=0.045f;
+            for(int i=0;i<3;i++)if(!crystals[i]){
+                float cx=-3.0f+(float)i*3.0f;
+                float dx=px-cx, dz=pz+4.8f;
+                if(dx*dx+dz*dz<0.72f && fabsf(player_y-0.35f)<1.25f){
+                    crystals[i]=true; crystal_count++; dialogue=true; line=2;
+                }
+            }
         }
         if(!cinematic && (held&KEY_TOUCH)){
             touchPosition t;hidTouchRead(&t);
@@ -403,6 +410,8 @@ int main(void){
         if(!cinematic)printf("Toca pantalla: orientar gravedad\n");
         if(!cinematic)printf("A: dialogo | START: salir\n\n");
         if(!cinematic)printf("Estado: %s\n",gravity?"GRAVEDAD ALTERADA":"NORMAL");
+        if(!cinematic)printf("%s\n",objectives[mission]);
+        if(!cinematic)printf("Cristales: %d/3   Altura: %.1f\n",crystal_count,player_y);
         if(!cinematic)printf("Posicion: %.1f, %.1f\n",px,pz);
         if(dialogue)printf("\n%s\n",talk[line]);
         gfxFlushBuffers();gfxSwapBuffers();gspWaitForVBlank();
