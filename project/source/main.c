@@ -1128,383 +1128,62 @@ int main(void){
         circlePosition pad; hidCircleRead(&pad);
         circlePosition cpad; hidCstickRead(&cpad);
         if(title_screen){
-            if(down&KEY_UP)selected_slot=(selected_slot+2)%3;
-            if(down&KEY_DOWN)selected_slot=(selected_slot+1)%3;
-            if(down&KEY_A){
-                if(slot_exists[selected_slot]){
-                    if(load_game())title_screen=false;
-                }else{
-                    title_screen=false;cinematic=true;cinematic_frame=0;opening_stage=0;apple_y=5.8f;
-                    px=0;pz=0;player_y=0;vy=0;vx=0;vz=0;yaw=0;gravity=false;
-                    chapter_stage=0;mission=0;navi_hp=3;crystal_count=0;house_fall_progress=0;house_resist=0;
-                    child_x=5.6f;child_z=-7.4f;for(int i=0;i<3;i++)crystals[i]=false;
-                    dialogue=false;line=0;camera_y=2.4f;camera_pitch=0.28f;cinematic_focal=190.0f;
-                }
-            }
-        }
-        if(!title_screen && cinematic && (down&KEY_START)){
-            /* START salta la escena actual; no cierra la aplicacion. */
-            if(opening_stage==0){
-                opening_stage=1; cinematic_frame=0;
-                camera_y=1.85f; cinematic_focal=205.0f; yaw=0.0f;
-            }else{
-                cinematic=false; opening_stage=2; cinematic_frame=0;
-                camera_y=2.4f; cinematic_focal=190.0f; yaw=0.0f;
-                start_dialogue(0,5,1);
-            }
-        }
-        if(!title_screen && cinematic){
-            cinematic_frame++;
-            if(opening_stage==1){
-                /* Tres encuadres: Kat despierta, descubre a Dusty y ambos quedan en plano. */
-                if(cinematic_frame<90){
-                    float t=(float)cinematic_frame/90.0f;
-                    camera_y=1.55f+0.12f*sinf((float)cinematic_frame*0.035f);
-                    cinematic_focal=224.0f-10.0f*t; yaw=-0.035f+0.025f*t;
-                }else if(cinematic_frame<205){
-                    float t=(float)(cinematic_frame-90)/115.0f;
-                    camera_y=1.62f+0.42f*(t*t*(3.0f-2.0f*t));
-                    cinematic_focal=214.0f-28.0f*t; yaw=-0.01f-0.035f*t;
-                }else{
-                    float t=fminf(1.0f,(float)(cinematic_frame-205)/125.0f);
-                    camera_y=2.04f+0.06f*sinf((float)cinematic_frame*0.022f);
-                    cinematic_focal=186.0f+7.0f*t; yaw=-0.045f+0.055f*t;
-                }
-                if(cinematic_frame>=330){
-                    cinematic=false; opening_stage=2; camera_y=2.4f; camera_pitch=0.28f;
-                    cinematic_focal=190.0f; yaw=0.0f; start_dialogue(0,5,1);
-                }
-            } else if(cinematic_frame<100){
-                float t=(float)cinematic_frame/100.0f;
-                cinematic_focal=166.0f+26.0f*t;
-                camera_y=2.05f+sinf((float)cinematic_frame*0.014f)*0.10f;
-                yaw=sinf((float)cinematic_frame*0.008f)*0.095f;
-            } else if(cinematic_frame<310){
-                float t=(float)(cinematic_frame-100)/210.0f;
-                cinematic_focal=192.0f+48.0f*t;
-                apple_y=5.8f-4.95f*(t*t*(3.0f-2.0f*t));
-                camera_y=2.12f+(5.8f-apple_y)*0.12f;
-                yaw=sinf((float)cinematic_frame*0.010f)*0.065f;
-            } else if(cinematic_frame<385){
-                float t=(float)(cinematic_frame-310)/75.0f;
-                apple_y=0.85f+fabsf(sinf(t*PI))*0.22f*(1.0f-t);
-                cinematic_focal=240.0f+10.0f*sinf(t*PI);
-                camera_y=2.78f+sinf(t*PI)*0.06f;
-                yaw=0.035f-sinf(t*PI)*0.035f;
-            } else if(cinematic_frame<510){
-                float t=(float)(cinematic_frame-385)/125.0f;
-                cinematic_focal=250.0f-60.0f*(t*t*(3.0f-2.0f*t));
-                camera_y=2.78f-0.42f*t;
-                yaw=0.035f*(1.0f-t);
-            } else {
-                opening_stage=1; cinematic_frame=0;
-                camera_y=1.85f; cinematic_focal=205.0f; yaw=0.0f;
-            }
-        }
-        if(!title_screen && dialogue && !paused && !cinematic)dialogue_ticks++;
-        if(!title_screen && !cinematic && (down&KEY_START)){paused=!paused;pause_page=0;pause_selection=0;}
-        if(paused){
-            if(pause_page==0){
-                if(down&KEY_UP)pause_selection=(pause_selection+5)%6;
-                if(down&KEY_DOWN)pause_selection=(pause_selection+1)%6;
-                if(down&KEY_B){paused=false;save_notice=0;}
-                if(down&KEY_A){
-                    if(pause_selection==0){paused=false;save_notice=0;}
-                    else if(pause_selection==1)pause_page=1;
-                    else if(pause_selection==2)pause_page=2;
-                    else if(pause_selection==3){pause_page=3;pause_selection=0;}
-                    else if(pause_selection==4)pause_page=4;
-                    else if(pause_selection==5){title_screen=true;paused=false;pause_page=0;dialogue=false;cinematic=false;gravity=false;}
-                }
-            }else if(pause_page==3){
-                if(down&KEY_UP)pause_selection=(pause_selection+2)%3;
-                if(down&KEY_DOWN)pause_selection=(pause_selection+1)%3;
-                if(pause_selection==0){
-                    if(down&KEY_L)camera_sensitivity--;
-                    if(down&KEY_R)camera_sensitivity++;
-                    if(camera_sensitivity<1)camera_sensitivity=1;
-                    if(camera_sensitivity>4)camera_sensitivity=4;
-                }else if(pause_selection==1 && (down&KEY_A)){
-                    invert_camera=!invert_camera;
-                }
-                if(down&KEY_B){pause_page=0;pause_selection=3;}
-            }else{
-                if(down&KEY_B || down&KEY_A){pause_page=0;pause_selection=0;}
-            }
-        }
-
-        if(!title_screen && !cinematic && !paused && (down&KEY_X))gravity=!gravity;
-        if(!title_screen && !cinematic && !paused && down&KEY_B && player_y<=0.02f){vy=0.055f;}
-        if(!title_screen && !cinematic && !paused && down&KEY_Y){dialogue=!dialogue;}
-        if(!title_screen && !cinematic && !paused && (down&KEY_A)){if(dialogue)advance_dialogue();else if(chapter_stage==10){float dx=px-5.0f,dz=pz+6.2f;if(dx*dx+dz*dz<5.0f && navi_hp>0){navi_hp--;attack_flash=0.18f;if(navi_hp<=0)start_dialogue(15,15,12);}}}
-        if(!title_screen && !cinematic && !paused && held&KEY_L)yaw+=(invert_camera?1.0f:-1.0f)*(0.0125f*(float)camera_sensitivity);
-        if(!title_screen && !cinematic && !paused && held&KEY_R)yaw+=(invert_camera?-1.0f:1.0f)*(0.0125f*(float)camera_sensitivity);
-        /* En 2DS original, L + cruceta arriba/abajo inclina la camara. */
-        if(!title_screen && !cinematic && !paused && (held&KEY_L)){
-            if(held&KEY_UP)camera_pitch+=0.006f*(float)camera_sensitivity;
-            if(held&KEY_DOWN)camera_pitch-=0.006f*(float)camera_sensitivity;
-            if(camera_pitch<0.12f)camera_pitch=0.12f;
-            if(camera_pitch>0.58f)camera_pitch=0.58f;
-        }
-        /* C-stick: control independiente de la orientacion vertical de la camara.
-           En modelos sin C-stick el control L/R sigue disponible. */
-        if(!title_screen && !cinematic && !paused){
-            float cx=(float)cpad.dx, cy=(float)cpad.dy;
-            if(fabsf(cx)>24.0f)yaw+=(invert_camera?-1.0f:1.0f)*(cx/156.0f)*0.035f*(float)camera_sensitivity;
-            if(fabsf(cy)>24.0f){camera_pitch-=(cy/156.0f)*0.012f*(float)camera_sensitivity;
-                if(camera_pitch<0.12f)camera_pitch=0.12f;
-                if(camera_pitch>0.58f)camera_pitch=0.58f;}
-        }
-        if(!title_screen && !cinematic && !paused){
-            /* Movimiento robusto: Circle Pad con zona muerta y cruceta como respaldo. */
-            float rawx=(float)pad.dx, rawy=(float)pad.dy;
-            if(fabsf(rawx)<18.0f)rawx=0.0f;
-            if(fabsf(rawy)<18.0f)rawy=0.0f;
-            float mx=(rawx/156.0f)*0.085f;
-            float mz=-(rawy/156.0f)*0.085f;
-            if(held&KEY_LEFT)mx-=0.085f;
-            if(held&KEY_RIGHT)mx+=0.085f;
-            if(!(held&KEY_L) && (held&KEY_UP))mz+=0.085f;
-            if(!(held&KEY_L) && (held&KEY_DOWN))mz-=0.085f;
-            float move_len=sqrtf(mx*mx+mz*mz);
-            if(move_len>0.085f){mx*=0.085f/move_len;mz*=0.085f/move_len;}
-            move_amount=fminf(1.0f,move_len/0.085f);
-            px+=mx*cosf(yaw)+mz*sinf(yaw);
-            pz+=mz*cosf(yaw)-mx*sinf(yaw);
-            if(px < -9.0f) px=-9.0f;
-            if(px > 9.0f) px=9.0f;
-            if(pz < -11.0f) pz=-11.0f;
-            if(pz > 6.0f) pz=6.0f;
-            anim_time+=0.060f;
-            for(int i=0;i<3;i++)if(chapter_stage>=13 && !crystals[i]){
-                float cx=-3.0f+(float)i*3.0f;
-                float dx=px-cx, dz=pz+4.8f;
-                if(dx*dx+dz*dz<0.72f && fabsf(player_y-0.35f)<1.25f){
-                    crystals[i]=true; crystal_count++; dialogue=true; line=2;
-                }
-            }
-        }
-        if(!title_screen && !cinematic && !paused && (down&KEY_TOUCH)){
-            touchPosition t;hidTouchRead(&t);
-            if(dialogue && t.px>=74 && t.px<=246 && t.py>=184 && t.py<=220){
-                advance_dialogue();
-            }
-        }
-        if(!title_screen && !cinematic && !paused && held&KEY_TOUCH && !dialogue){
-            touchPosition t;hidTouchRead(&t);
-            /* La pantalla tactil apunta el impulso gravitatorio:
-               izquierda/derecha orienta el rumbo; arriba/abajo inclina el impulso. */
-            gravity_dir_yaw=((float)t.px/320.0f-0.5f)*PI;
-            gravity_dir_pitch=(0.5f-(float)t.py/240.0f)*PI;
-            if(gravity_dir_pitch>1.45f)gravity_dir_pitch=1.45f;
-            if(gravity_dir_pitch< -1.45f)gravity_dir_pitch=-1.45f;
-            gravity=true;
-        }
-        if(!cinematic && !paused){
-            if(gravity){
-                float cp=cosf(gravity_dir_pitch);
-                vx+=sinf(gravity_dir_yaw)*cp*0.0014f;
-                vy+=sinf(gravity_dir_pitch)*0.0014f;
-                vz+=cosf(gravity_dir_yaw)*cp*0.0014f;
-                if(vx>0.035f)vx=0.035f;if(vx< -0.035f)vx=-0.035f;
-                if(vy>0.035f)vy=0.035f;if(vy< -0.035f)vy=-0.035f;
-                if(vz>0.035f)vz=0.035f;if(vz< -0.035f)vz=-0.035f;
-            }else{
-                vy-=0.0024f;if(vy< -0.045f)vy=-0.045f;
-                vx*=0.94f;vz*=0.94f;
-            }
-        }
-        if(!cinematic && !paused){
-            if(attack_flash>0.0f)attack_flash-=0.06f;
-            if(chapter_stage==1 && !dialogue){float dx=px-2.7f,dz=pz+1.8f;if(dx*dx+dz*dz<2.0f)start_dialogue(6,8,3);}
-            if(chapter_stage==3 && !dialogue)start_dialogue(9,9,4);
-            if(chapter_stage==4 && move_amount>0.15f)start_dialogue(10,10,6);
-            if(chapter_stage==6 && !dialogue && (down&KEY_B))start_dialogue(11,11,8);
-            if(chapter_stage==8 && gravity && player_y>0.7f)start_dialogue(12,14,10);
-            if(chapter_stage==12 && !dialogue){float dx=px-child_x,dz=pz-child_z;if(dx*dx+dz*dz<2.2f)start_dialogue(16,16,13);}
-            if(chapter_stage==16 && !dialogue)start_dialogue(21,22,17);
-            if(chapter_stage==17 && !dialogue){float dx=px-7.2f,dz=pz+8.8f;if(dx*dx+dz*dz<2.0f)start_dialogue(23,25,18);}
-            if(chapter_stage>=13 && chapter_stage<16){
-                /* La casa se desliza y cae mientras Kat intenta ponerla a salvo. */
-                if(chapter_stage==15 && house_fall_progress<1.0f){
-                    /* Kat puede frenar la caída acercándose y apuntando la gravedad hacia arriba. */
-                    float hx=px-4.15f, hz=pz+2.72f;
-                    bool helping=(hx*hx+hz*hz<11.5f && gravity && gravity_dir_pitch>0.25f);
-                    house_resist=helping?1.0f:0.0f;
-                    house_fall_progress+=helping?0.00042f:0.0016f;
-                    if(house_fall_progress>=1.0f){
-                        house_fall_progress=1.0f;
-                        start_dialogue(19,20,16);
-                    }
-                }
-                /* El hijo sigue a Kat a una distancia corta durante el regreso. */
-                float tx=px-sinf(yaw)*0.95f, tz=pz+cosf(yaw)*0.95f;
-                float fx=tx-child_x, fz=tz-child_z;
-                float fd=sqrtf(fx*fx+fz*fz);
-                if(fd>0.42f){float step=fminf(0.045f,fd-0.42f);child_x+=fx/fd*step;child_z+=fz/fd*step;}
-                float ex=px-2.7f, ez=pz+1.8f;
-                if(chapter_stage==13 && ex*ex+ez*ez<3.2f){
-                    chapter_stage=14;
-                    start_dialogue(17,18,15);
-                }
-            }
-        }
-        /* La mision de rescate reemplaza temporalmente los objetivos de prueba. */
-        if(!cinematic && !paused){
-            player_y+=vy;
-            px+=vx;pz+=vz;
-            if(player_y<0){player_y=0;vy=0;}
-            if(player_y>7.0f){player_y=7.0f;vy=0;}
-            if(px < -9.0f){px=-9.0f;vx=0;} if(px > 9.0f){px=9.0f;vx=0;}
-            if(pz < -11.0f){pz=-11.0f;vz=0;} if(pz > 6.0f){pz=6.0f;vz=0;}
-            /* La camara acompana la altura de Kat sin saltos bruscos. */
-            float camera_target=2.25f+player_y*0.58f;
-            camera_y+=(camera_target-camera_y)*0.12f;
-            if(camera_y<1.75f)camera_y=1.75f;
-            if(camera_y>6.5f)camera_y=6.5f;
-            if(chapter_stage>=13){
-                if(mission==0 && (fabsf(px)>2.2f || fabsf(pz)>2.2f))mission=1;
-                if(mission==1 && gravity && player_y>1.5f)mission=2;
-                if(mission==2 && pz < -7.2f)mission=3;
-            }
-        }
-        /* Calcular seno/coseno de camara una vez por frame, no por vertice. */
-        yaw_sin=sinf(yaw); yaw_cos=cosf(yaw);
-        float slider=osGet3DSliderState();
-        float iod=slider*0.11f;
-        gfxSet3D(slider>0.01f);
-        draw_eye(GFX_LEFT,-iod);
-        if(slider>0.01f) draw_eye(GFX_RIGHT,iod);
-        draw_map();
-        {u16 bw=0,bh=0;uint8_t *bf=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&bw,&bh);
-         if(bf){
-             /* Cabecera del mapa: estilo de interfaz de aventura. */
-             map_rect(bf,bw,bh,0,0,bw,22,rgb(24,23,34));
-             map_rect(bf,bw,bh,0,21,bw,2,rgb(218,192,153));
-             draw_text_any(bf,bw,bh,12,7,"HEKSEVILLE",rgb(255,239,205),1,110);
-             draw_text_any(bf,bw,bh,205,7,"MAPA",rgb(188,211,215),1,70);
-             /* Objetivo y leyenda de controles, siempre visibles. */
-             draw_text_any(bf,bw,bh,10,26,"OBJ:",rgb(255,225,183),1,28);
-             const char *map_goal="EXPLORE PLAZA";
-             if(chapter_stage<=2)map_goal="EXPLORA LA PLAZA";
-             else if(chapter_stage<=5)map_goal="ENCUENTRA A AUJEAN";
-             else if(chapter_stage<=8)map_goal="APRENDE LA GRAVEDAD";
-             else if(chapter_stage<=11)map_goal="DETEN A LOS NEVI";
-             else if(chapter_stage<=12)map_goal="RESCATA A EUGIE";
-             else if(chapter_stage<=15)map_goal="VUELVE CON AUJEAN";
-             else if(chapter_stage<=17)map_goal="BUSCA LA PUERTA";
-             else map_goal="CAPITULO COMPLETADO";
-             draw_text_any(bf,bw,bh,43,26,map_goal,rgb(255,245,224),1,260);
-             map_rect(bf,bw,bh,8,220,304,16,rgb(24,23,34));
-             draw_text_any(bf,bw,bh,12,225,"PAD MOVE  B JUMP  X GRAVITY",rgb(220,205,180),1,170);
-             draw_text_any(bf,bw,bh,226,225,"A ACTION",rgb(255,225,183),1,72);
-             if(dialogue){
-                 map_rect(bf,bw,bh,74,184,172,36,rgb(40,31,48));
-                 map_rect(bf,bw,bh,76,186,168,32,rgb(179,126,87));
-                 draw_text_any(bf,bw,bh,111,197,"SIGUIENTE",rgb(255,247,225),2,150);
-             }else{
-                 draw_text_any(bf,bw,bh,188,207,"TOCA PARA",rgb(220,205,180),1,65);
-                 draw_text_any(bf,bw,bh,188,216,"DIRIGIR",rgb(220,205,180),1,65);
-             }
-         }}
-        if(paused){
-            u16 tw=0,th=0; uint8_t *tf=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,&tw,&th);
-            if(tf){
-                map_rect(tf,tw,th,0,0,tw,th,rgb(24,23,34));
-                map_rect(tf,tw,th,0,0,tw,24,rgb(43,35,53));
-                map_rect(tf,tw,th,0,23,tw,2,rgb(218,192,153));
-                draw_text_any(tf,tw,th,16,7,"GRAVITY RUSH",rgb(255,239,205),2,180);
-                if(pause_page==0){
-                    const char *items[6]={"CONTINUAR","MISIONES","MAPA","AJUSTES","CONTROLES","VOLVER AL TITULO"};
-                    draw_text_any(tf,tw,th,24,42,"MENU DE PAUSA",rgb(230,164,111),2,190);
-                    for(int i=0;i<6;i++){
-                        int yy=72+i*25;
-                        if(i==pause_selection)map_rect(tf,tw,th,18,yy-4,220,21,rgb(82,61,72));
-                        draw_text_any(tf,tw,th,30,yy,items[i],i==pause_selection?rgb(255,247,225):rgb(208,195,184),1,200);
-                    }
-                    draw_text_any(tf,tw,th,258,78,"A: ELEGIR",rgb(255,239,205),1,125);
-                    draw_text_any(tf,tw,th,258,101,"B: VOLVER",rgb(220,205,180),1,125);
-                    draw_text_any(tf,tw,th,258,140,"GUARDADO",rgb(230,164,111),1,120);
-                    draw_text_any(tf,tw,th,258,157,"AL FINAL",rgb(230,164,111),1,120);
-                    draw_text_any(tf,tw,th,258,185,save_exists?"HAY PARTIDA":"SIN PARTIDA",rgb(208,195,184),1,130);
-                }else if(pause_page==1){
-                    draw_text_any(tf,tw,th,24,48,"MISIONES",rgb(230,164,111),2,180);
-                    const char *goal=chapter_stage<=2?"Explora la plaza":chapter_stage<=5?"Encuentra a Aujean":chapter_stage<=8?"Aprende a usar la gravedad":chapter_stage<=11?"Deten a los Nevi":chapter_stage<=13?"Rescata a Eugie":chapter_stage<=15?"Regresa con Aujean":chapter_stage<=17?"Busca la puerta misteriosa":"Capitulo 1 completado";
-                    draw_text_any(tf,tw,th,28,94,"OBJETIVO ACTUAL:",rgb(255,239,205),1,220);
-                    draw_text_any(tf,tw,th,28,119,goal,rgb(220,205,180),1,320);
-                    draw_text_any(tf,tw,th,28,165,"CRISTALES:",rgb(255,239,205),1,120);
-                    draw_text_any(tf,tw,th,145,165,crystal_count==3?"3 / 3":crystal_count==2?"2 / 3":crystal_count==1?"1 / 3":"0 / 3",rgb(220,205,180),1,90);
-                    draw_text_any(tf,tw,th,28,207,"A o B: VOLVER",rgb(188,211,215),1,160);
-                }else if(pause_page==2){
-                    draw_text_any(tf,tw,th,24,48,"MAPA DE HEKSEVILLE",rgb(230,164,111),2,240);
-                    draw_text_any(tf,tw,th,28,94,"PANTALLA INFERIOR",rgb(255,239,205),1,220);
-                    draw_text_any(tf,tw,th,28,120,"Muestra tu posicion y el objetivo.",rgb(220,205,180),1,330);
-                    draw_text_any(tf,tw,th,28,207,"A o B: VOLVER",rgb(188,211,215),1,160);
-                }else if(pause_page==3){
-                    draw_text_any(tf,tw,th,24,48,"AJUSTES",rgb(230,164,111),2,180);
-                    const char *sens=camera_sensitivity==1?"BAJA":camera_sensitivity==2?"NORMAL":camera_sensitivity==3?"ALTA":"MAXIMA";
-                    if(pause_selection==0)map_rect(tf,tw,th,20,82,350,45,rgb(65,51,65));
-                    draw_text_any(tf,tw,th,28,91,"SENSIBILIDAD CAMARA",rgb(255,239,205),1,250);
-                    draw_text_any(tf,tw,th,28,114,sens,rgb(220,205,180),1,150);
-                    if(pause_selection==1)map_rect(tf,tw,th,20,138,350,22,rgb(65,51,65));
-                    draw_text_any(tf,tw,th,28,147,"INVERTIR CAMARA",rgb(255,239,205),1,220);
-                    draw_text_any(tf,tw,th,250,147,invert_camera?"SI":"NO",rgb(220,205,180),1,50);
-                    draw_text_any(tf,tw,th,28,178,"AUDIO: PROXIMAMENTE",rgb(188,211,215),1,220);
-                    draw_text_any(tf,tw,th,28,207,"ARRIBA/ABAJO: ELEGIR  L/R: CAMBIAR",rgb(188,211,215),1,330);
-                }else{
-                    draw_text_any(tf,tw,th,24,48,"CONTROLES",rgb(230,164,111),2,180);
-                    draw_text_any(tf,tw,th,28,83,"CIRCLE PAD / CRUCETA: MOVER",rgb(255,239,205),1,330);
-                    draw_text_any(tf,tw,th,28,108,"B: SALTAR",rgb(220,205,180),1,200);
-                    draw_text_any(tf,tw,th,28,133,"X + PANTALLA TACTIL: GRAVEDAD",rgb(220,205,180),1,340);
-                    draw_text_any(tf,tw,th,28,158,"L / R: GIRAR  L+ARR/ABA: INCLINAR",rgb(220,205,180),1,250);
-                    draw_text_any(tf,tw,th,28,183,"A: ACCION / DIALOGO",rgb(220,205,180),1,250);
-                    draw_text_any(tf,tw,th,28,207,"A o B: VOLVER",rgb(188,211,215),1,160);
-                }
-            }
-            u16 bw2=0,bh2=0;uint8_t *bf2=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&bw2,&bh2);
-            if(bf2 && pause_page!=2){
-                map_rect(bf2,bw2,bh2,0,0,bw2,bh2,rgb(24,23,34));
-                map_rect(bf2,bw2,bh2,0,0,bw2,22,rgb(43,35,53));
-                draw_text_any(bf2,bw2,bh2,12,7,"PAUSA",rgb(255,239,205),1,90);
-                draw_text_any(bf2,bw2,bh2,18,58,pause_page==0?"USA ARRIBA Y ABAJO":pause_page==3?"AJUSTES DE CAMARA":"INFORMACION",rgb(230,164,111),1,230);
-                draw_text_any(bf2,bw2,bh2,18,91,"A: SELECCIONAR",rgb(220,205,180),1,180);
-                draw_text_any(bf2,bw2,bh2,18,117,"B: VOLVER",rgb(220,205,180),1,150);
-                draw_text_any(bf2,bw2,bh2,18,174,"PROGRESO DEL CAPITULO",rgb(255,239,205),1,230);
-                draw_text_any(bf2,bw2,bh2,18,198,save_exists?"GUARDADO DISPONIBLE":"SE GUARDA AL COMPLETAR",rgb(188,211,215),1,260);
-            }else if(bf2){
-                map_rect(bf2,bw2,bh2,0,0,bw2,22,rgb(43,35,53));
-                draw_text_any(bf2,bw2,bh2,12,7,"MAPA - B PARA VOLVER",rgb(255,239,205),1,240);
-            }
-        }
-        if(title_screen){
             u16 tw=0,th=0;uint8_t *tf=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,&tw,&th);
-            if(tf){
-                map_rect(tf,tw,th,0,0,tw,th,rgb(17,18,32));
-                map_rect(tf,tw,th,0,0,tw,8,rgb(218,192,153));
-                map_rect(tf,tw,th,0,174,tw,66,rgb(37,31,53));
-                /* Siluetas decorativas originales de Kat y Dusty para la portada provisional. */
-                map_disc(tf,tw,th,202,94,37,rgb(174,92,105));
-                map_disc(tf,tw,th,202,79,22,rgb(231,187,157));
-                map_disc(tf,tw,th,237,119,12,rgb(37,34,48));
-                map_disc(tf,tw,th,250,112,7,rgb(222,184,115));
-                draw_text_any(tf,tw,th,65,27,"GRAVITY RUSH",rgb(246,224,183),4,280);
-                draw_text_any(tf,tw,th,139,143,"3DS",rgb(230,164,111),3,120);
-                draw_text_any(tf,tw,th,89,190,"UNA AVENTURA DE GRAVEDAD",rgb(206,194,184),1,230);
+            if(tf && tw>0 && th>0){
+                /* Portada sobria: cielo nocturno, ciudad en silueta y titulo centrado.
+                   Se conservan las formas actuales de Kat; no se modifica su modelo. */
+                map_rect(tf,tw,th,0,0,tw,th,rgb(18,20,37));
+                for(int i=0;i<24;i++){
+                    int sx=(i*73+19)%(int)tw, sy=(i*41+13)%(int)th;
+                    map_disc(tf,tw,th,sx,sy,1,rgb(190,180,165));
+                }
+                map_rect(tf,tw,th,0,(int)(th*0.70f),tw,(int)(th*0.30f),rgb(36,31,52));
+                for(int x=0;x<(int)tw;x+=28){
+                    int bh=18+(x*17%38);
+                    map_rect(tf,tw,th,x,(int)(th*0.70f)-bh,18,bh,rgb(29,29,47));
+                    map_rect(tf,tw,th,x+5,(int)(th*0.70f)-bh+7,3,3,rgb(184,145,111));
+                }
+                int cx=(int)tw/2, cy=(int)(th*0.43f);
+                map_disc(tf,tw,th,cx,cy,39,rgb(174,92,105));
+                map_disc(tf,tw,th,cx,cy-15,23,rgb(231,187,157));
+                map_disc(tf,tw,th,cx+34,cy+25,13,rgb(37,34,48));
+                map_disc(tf,tw,th,cx+46,cy+18,7,rgb(222,184,115));
+                map_rect(tf,tw,th,(int)(tw*0.12f),(int)(th*0.08f),(int)(tw*0.76f),2,rgb(218,192,153));
+                draw_text_any(tf,tw,th,(int)(tw*0.18f),(int)(th*0.10f),"GRAVITY RUSH",rgb(246,224,183),3,(int)(tw*0.64f));
+                draw_text_any(tf,tw,th,(int)(tw*0.43f),(int)(th*0.59f),"3DS",rgb(230,164,111),2,(int)(tw*0.18f));
+                draw_text_any(tf,tw,th,(int)(tw*0.20f),(int)(th*0.89f),"UNA AVENTURA DE GRAVEDAD",rgb(220,207,190),1,(int)(tw*0.60f));
+                map_rect(tf,tw,th,(int)(tw*0.12f),(int)(th*0.95f),(int)(tw*0.76f),2,rgb(218,192,153));
             }
             u16 bw=0,bh=0;uint8_t *bf=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&bw,&bh);
-            if(bf){
-                map_rect(bf,bw,bh,0,0,bw,bh,rgb(23,24,39));
-                map_rect(bf,bw,bh,0,0,bw,24,rgb(43,35,53));
-                draw_text_any(bf,bw,bh,18,7,"SELECCION DE PARTIDA",rgb(246,224,183),1,270);
+            if(bf && bw>0 && bh>0){
+                map_rect(bf,bw,bh,0,0,bw,bh,rgb(20,22,36));
+                map_rect(bf,bw,bh,0,0,bw,(int)(bh*0.13f),rgb(43,35,53));
+                draw_text_any(bf,bw,bh,(int)(bw*0.06f),(int)(bh*0.035f),"SELECCION DE PARTIDA",rgb(246,224,183),1,(int)(bw*0.88f));
                 for(int i=0;i<3;i++){
-                    int yy=43+i*54;
-                    if(i==selected_slot)map_rect(bf,bw,bh,10,yy-5,bw-20,45,rgb(75,57,72));
-                    draw_text_any(bf,bw,bh,22,yy,"ESPACIO",rgb(230,164,111),1,100);
-                    draw_text_any(bf,bw,bh,130,yy,i==0?"1":i==1?"2":"3",rgb(255,242,214),1,30);
-                    draw_text_any(bf,bw,bh,22,yy+20,slot_exists[i]?"PARTIDA GUARDADA":"NUEVA PARTIDA",rgb(206,194,184),1,200);
-                    if(slot_exists[i])draw_text_any(bf,bw,bh,250,yy+20,"CONTINUAR",rgb(188,211,215),1,90);
+                    int yy=(int)(bh*(0.19f+(float)i*0.245f));
+                    int cardh=(int)(bh*0.205f);
+                    if(i==selected_slot){
+                        map_rect(bf,bw,bh,6,yy-3,bw-12,cardh+6,rgb(111,83,79));
+                        map_rect(bf,bw,bh,9,yy,bw-18,cardh,rgb(48,42,57));
+                        map_rect(bf,bw,bh,9,yy,3,cardh,rgb(235,190,126));
+                    }else{
+                        map_rect(bf,bw,bh,9,yy,bw-18,cardh,rgb(31,33,49));
+                        map_rect(bf,bw,bh,9,yy,bw-18,1,rgb(91,83,83));
+                    }
+                    char slotlabel[24];
+                    snprintf(slotlabel,sizeof(slotlabel),"ESPACIO %d",i+1);
+                    draw_text_any(bf,bw,bh,(int)(bw*0.09f),yy+(int)(cardh*0.16f),slotlabel,
+                                  i==selected_slot?rgb(255,224,177):rgb(220,207,190),1,(int)(bw*0.42f));
+                    draw_text_any(bf,bw,bh,(int)(bw*0.09f),yy+(int)(cardh*0.57f),
+                                  slot_exists[i]?"PARTIDA GUARDADA":"NUEVA PARTIDA",
+                                  slot_exists[i]?rgb(177,218,207):rgb(184,178,174),1,(int)(bw*0.60f));
+                    draw_text_any(bf,bw,bh,(int)(bw*0.70f),yy+(int)(cardh*0.34f),
+                                  slot_exists[i]?"CONTINUAR":"INICIAR",
+                                  rgb(246,224,183),1,(int)(bw*0.24f));
                 }
-                draw_text_any(bf,bw,bh,18,211,"ARRIBA/ABAJO: ELEGIR   A: ABRIR",rgb(255,242,214),1,300);
+                map_rect(bf,bw,bh,6,(int)(bh*0.965f),bw-12,1,rgb(116,96,91));
+                draw_text_any(bf,bw,bh,(int)(bw*0.05f),(int)(bh*0.925f),"ARRIBA/ABAJO: ELEGIR   A: ABRIR",
+                              rgb(206,194,184),1,(int)(bw*0.90f));
             }
         }
         if(save_notice>0)save_notice--; else if(save_notice<0)save_notice++;
