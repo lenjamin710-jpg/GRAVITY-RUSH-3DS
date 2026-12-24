@@ -440,6 +440,17 @@ static void wake_scene(uint8_t *fb){
     ellipsoid(fb,catX-0.12f,0.86f+catBob,catZ-0.07f,0.06f,0.17f,0.06f,rgb(47,39,68));
     ellipsoid(fb,catX+0.12f,0.86f+catBob,catZ-0.07f,0.06f,0.17f,0.06f,rgb(47,39,68));
     ellipsoid(fb,catX+0.27f,0.50f+catBob,catZ+0.20f,0.22f,0.055f,0.06f,rgb(54,45,76));
+    /* Dusty comienza a emitir luz cuando se acerca a Kat. */
+    if(cinematic_frame>175){
+        float glow=0.5f+0.5f*sinf((float)cinematic_frame*0.075f);
+        Color aura=rgb(45+(int)(22*glow),48+(int)(30*glow),76+(int)(48*glow));
+        ellipsoid(fb,catX,0.60f+catBob,catZ,0.43f+0.08f*glow,0.30f+0.05f*glow,0.40f,aura);
+        for(int i=0;i<6;i++){
+            float a=(float)i*1.0472f+(float)cinematic_frame*0.025f;
+            float rr=0.48f+0.08f*sinf((float)cinematic_frame*0.04f+i);
+            ellipsoid(fb,catX+cosf(a)*rr,0.72f+catBob+sinf(a)*0.36f,catZ+sinf(a)*rr,0.035f,0.045f,0.035f,rgb(132,183,222));
+        }
+    }
 }
 static void scene(uint8_t *fb,float eye){
     if(!fb)return;
@@ -944,8 +955,20 @@ int main(void){
         if(cinematic){
             cinematic_frame++;
             if(opening_stage==1){
-                camera_y=1.85f+0.10f*sinf((float)cinematic_frame*0.025f);
-                cinematic_focal=205.0f+8.0f*sinf((float)cinematic_frame*0.012f);
+                /* Tres encuadres: Kat despierta, descubre a Dusty y ambos quedan en plano. */
+                if(cinematic_frame<90){
+                    float t=(float)cinematic_frame/90.0f;
+                    camera_y=1.55f+0.12f*sinf((float)cinematic_frame*0.035f);
+                    cinematic_focal=224.0f-10.0f*t; yaw=-0.035f+0.025f*t;
+                }else if(cinematic_frame<205){
+                    float t=(float)(cinematic_frame-90)/115.0f;
+                    camera_y=1.62f+0.42f*(t*t*(3.0f-2.0f*t));
+                    cinematic_focal=214.0f-28.0f*t; yaw=-0.01f-0.035f*t;
+                }else{
+                    float t=fminf(1.0f,(float)(cinematic_frame-205)/125.0f);
+                    camera_y=2.04f+0.06f*sinf((float)cinematic_frame*0.022f);
+                    cinematic_focal=186.0f+7.0f*t; yaw=-0.045f+0.055f*t;
+                }
                 if(cinematic_frame>=330){
                     cinematic=false; opening_stage=2; camera_y=2.4f;
                     cinematic_focal=190.0f; yaw=0.0f; start_dialogue(0,5,1);
