@@ -952,6 +952,21 @@ typedef struct {
 } SaveData;
 static bool paused=false,save_exists=false,title_screen=true;
 static int save_notice=0;
+static int selected_slot=0;
+static bool slot_exists[3]={false,false,false};
+static char slot_path[64];
+static const char *slot_file(int slot){
+    snprintf(slot_path,sizeof(slot_path),"sdmc:/3ds/GravityRush3DS/slot%d.dat",slot+1);
+    return slot_path;
+}
+static void scan_slots(void){
+    save_exists=false;
+    for(int i=0;i<3;i++){
+        FILE *fp=fopen(slot_file(i),"rb");
+        slot_exists[i]=(fp!=NULL);
+        if(fp){fclose(fp);save_exists=true;}
+    }
+}
 static int pause_page=0, pause_selection=0;
 static int camera_sensitivity=2;
 static bool invert_camera=false;
@@ -966,15 +981,16 @@ static bool save_game(void){
     d.px=px; d.pz=pz; d.player_y=player_y; d.vy=vy; d.vx=vx; d.vz=vz; d.yaw=yaw;
     d.house_fall_progress=house_fall_progress; d.child_x=child_x; d.child_z=child_z;
     for(int i=0;i<3;i++)d.crystals[i]=(uint8_t)crystals[i];
-    FILE *fp=fopen(SAVE_PATH,"wb");
+    FILE *fp=fopen(slot_file(selected_slot),"wb");
     if(!fp)return false;
     bool ok=fwrite(&d,sizeof(d),1,fp)==1;
     if(fclose(fp)!=0)ok=false;
-    save_exists=ok;
+    slot_exists[selected_slot]=ok;
+    save_exists=slot_exists[0]||slot_exists[1]||slot_exists[2];
     return ok;
 }
 static bool load_game(void){
-    FILE *fp=fopen(SAVE_PATH,"rb");
+    FILE *fp=fopen(slot_file(selected_slot),"rb");
     if(!fp)return false;
     SaveData d={0};
     bool ok=fread(&d,sizeof(d),1,fp)==1;
@@ -988,16 +1004,31 @@ static bool load_game(void){
     for(int i=0;i<3;i++)crystals[i]=d.crystals[i]!=0;
     cinematic=false; opening_stage=2; dialogue=false; gravity=false;
     camera_y=2.4f; cinematic_focal=190.0f;
+    slot_exists[selected_slot]=true;
     save_exists=true;
     return true;
 }
 int main(void){
     gfxInitDefault(); gfxSet3D(false);
-    { FILE *sf=fopen(SAVE_PATH,"rb"); save_exists=(sf!=NULL); if(sf)fclose(sf); }
+    scan_slots();
     while(aptMainLoop()){
         hidScanInput(); u32 down=hidKeysDown(),held=hidKeysHeld();
         circlePosition pad; hidCircleRead(&pad);
-        if(title_screen){if(down&KEY_A){title_screen=false;cinematic=true;cinematic_frame=0;opening_stage=0;apple_y=5.8f;px=0;pz=0;player_y=0;vy=0;vx=0;vz=0;yaw=0;gravity=false;chapter_stage=0;mission=0;navi_hp=3;crystal_count=0;house_fall_progress=0;house_resist=0;child_x=5.6f;child_z=-7.4f;for(int i=0;i<3;i++)crystals[i]=false;dialogue=false;line=0;camera_y=2.4f;cinematic_focal=190.0f;}else if((down&KEY_B)&&save_exists){if(load_game())title_screen=false;}}
+        if(title_screen){
+            if(down&KEY_UP)selected_slot=(selected_slot+2)%3;
+            if(down&KEY_DOWN)selected_slot=(selected_slot+1)%3;
+            if(down&KEY_A){
+                if(slot_exists[selected_slot]){
+                    if(load_game())title_screen=false;
+                }else{
+                    title_screen=false;cinematic=true;cinematic_frame=0;opening_stage=0;apple_y=5.8f;
+                    px=0;pz=0;player_y=0;vy=0;vx=0;vz=0;yaw=0;gravity=false;
+                    chapter_stage=0;mission=0;navi_hp=3;crystal_count=0;house_fall_progress=0;house_resist=0;
+                    child_x=5.6f;child_z=-7.4f;for(int i=0;i<3;i++)crystals[i]=false;
+                    dialogue=false;line=0;camera_y=2.4f;cinematic_focal=190.0f;
+                }
+            }
+        }
         if(!title_screen && cinematic && (down&KEY_START)){
             /* START salta la escena actual; no cierra la aplicacion. */
             if(opening_stage==0){
@@ -1312,14 +1343,34 @@ int main(void){
         }
         if(title_screen){
             u16 tw=0,th=0;uint8_t *tf=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,&tw,&th);
-            if(tf){map_rect(tf,tw,th,0,0,tw,th,rgb(17,18,32));map_rect(tf,tw,th,0,174,tw,66,rgb(37,31,53));
-                draw_text_any(tf,tw,th,65,68,"GRAVITY RUSH",rgb(246,224,183),4,280);
-                draw_text_any(tf,tw,th,139,111,"3DS",rgb(230,164,111),3,120);
-                draw_text_any(tf,tw,th,89,151,"UNA AVENTURA DE GRAVEDAD",rgb(206,194,184),1,230);
-                draw_text_any(tf,tw,th,112,199,"A  NUEVA PARTIDA",rgb(255,242,214),1,190);
-                if(save_exists)draw_text_any(tf,tw,th,112,216,"B  CONTINUAR",rgb(255,242,214),1,190);}
+            if(tf){
+                map_rect(tf,tw,th,0,0,tw,th,rgb(17,18,32));
+                map_rect(tf,tw,th,0,0,tw,8,rgb(218,192,153));
+                map_rect(tf,tw,th,0,174,tw,66,rgb(37,31,53));
+                /* Siluetas decorativas originales de Kat y Dusty para la portada provisional. */
+                map_disc(tf,tw,th,202,94,37,rgb(174,92,105));
+                map_disc(tf,tw,th,202,79,22,rgb(231,187,157));
+                map_disc(tf,tw,th,237,119,12,rgb(37,34,48));
+                map_disc(tf,tw,th,250,112,7,rgb(222,184,115));
+                draw_text_any(tf,tw,th,65,27,"GRAVITY RUSH",rgb(246,224,183),4,280);
+                draw_text_any(tf,tw,th,139,143,"3DS",rgb(230,164,111),3,120);
+                draw_text_any(tf,tw,th,89,190,"UNA AVENTURA DE GRAVEDAD",rgb(206,194,184),1,230);
+            }
             u16 bw=0,bh=0;uint8_t *bf=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&bw,&bh);
-            if(bf){map_rect(bf,bw,bh,0,0,bw,bh,rgb(23,24,39));draw_text_any(bf,bw,bh,78,76,"GRAVITY RUSH 3DS",rgb(246,224,183),2,190);draw_text_any(bf,bw,bh,67,125,"PULSA A PARA COMENZAR",rgb(255,242,214),1,190);if(save_exists)draw_text_any(bf,bw,bh,78,151,"B: CONTINUAR CAPITULO",rgb(206,194,184),1,190);}
+            if(bf){
+                map_rect(bf,bw,bh,0,0,bw,bh,rgb(23,24,39));
+                map_rect(bf,bw,bh,0,0,bw,24,rgb(43,35,53));
+                draw_text_any(bf,bw,bh,18,7,"SELECCION DE PARTIDA",rgb(246,224,183),1,270);
+                for(int i=0;i<3;i++){
+                    int yy=43+i*54;
+                    if(i==selected_slot)map_rect(bf,bw,bh,10,yy-5,bw-20,45,rgb(75,57,72));
+                    draw_text_any(bf,bw,bh,22,yy,"ESPACIO",rgb(230,164,111),1,100);
+                    draw_text_any(bf,bw,bh,130,yy,i==0?"1":i==1?"2":"3",rgb(255,242,214),1,30);
+                    draw_text_any(bf,bw,bh,22,yy+20,slot_exists[i]?"PARTIDA GUARDADA":"NUEVA PARTIDA",rgb(206,194,184),1,200);
+                    if(slot_exists[i])draw_text_any(bf,bw,bh,250,yy+20,"CONTINUAR",rgb(188,211,215),1,90);
+                }
+                draw_text_any(bf,bw,bh,18,211,"ARRIBA/ABAJO: ELEGIR   A: ABRIR",rgb(255,242,214),1,300);
+            }
         }
         if(save_notice>0)save_notice--; else if(save_notice<0)save_notice++;
         gfxFlushBuffers();gfxSwapBuffers();gspWaitForVBlank();
