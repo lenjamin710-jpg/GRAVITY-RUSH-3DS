@@ -378,12 +378,11 @@ int main(void){
         hidScanInput(); u32 down=hidKeysDown(),held=hidKeysHeld();
         circlePosition pad; hidCircleRead(&pad);
         if(cinematic && (down&KEY_START)){
-            /* START permite saltar la cinematica de la manzana. */
+            /* START permite saltar la cinematica de la manzana.
+               Durante el juego START no cierra la aplicacion. */
             cinematic=false; cinematic_frame=510; apple_y=0.85f;
             camera_y=2.4f; cinematic_focal=190.0f; yaw=0.0f;
             dialogue=true; line=0;
-        } else if(!cinematic && (down&KEY_START)){
-            break;
         }
         if(cinematic){
             cinematic_frame++;
