@@ -161,6 +161,29 @@ static void market_stall(uint8_t *fb,float x,float z,Color roof){
     box(fb,x+1.05f,1.0f,z,0.10f,0.85f,0.10f,rgb(74,55,48));
     box(fb,x,1.22f,z-0.70f,2.35f,0.34f,0.06f,rgb(218,184,132));
 }
+static void draw_npc(uint8_t *fb,float x,float z,float phase,Color coat,Color hair){
+    /* Habitante low-poly: cabeza, cabello, torso, brazos y piernas animadas. */
+    float walk=sinf(anim_time*3.2f+phase)*0.13f;
+    float lift=fmaxf(0.0f,cosf(anim_time*3.2f+phase))*0.055f;
+    ellipsoid(fb,x-0.075f,0.30f+lift,z+walk,0.065f,0.27f,0.07f,rgb(57,48,54));
+    ellipsoid(fb,x+0.075f,0.30f-lift,z-walk,0.065f,0.27f,0.07f,rgb(57,48,54));
+    ellipsoid(fb,x,0.69f,z,0.19f,0.24f,0.15f,coat);
+    ellipsoid(fb,x-0.22f,0.67f,z+walk*0.5f,0.065f,0.22f,0.07f,rgb(218,169,139));
+    ellipsoid(fb,x+0.22f,0.67f,z-walk*0.5f,0.065f,0.22f,0.07f,rgb(218,169,139));
+    ellipsoid(fb,x,1.08f,z,0.145f,0.17f,0.13f,rgb(229,184,153));
+    ellipsoid(fb,x,1.20f,z+0.015f,0.16f,0.09f,0.145f,hair);
+    ellipsoid(fb,x-0.13f,1.08f,z+0.015f,0.045f,0.18f,0.06f,hair);
+    /* ojos sencillos orientados hacia la plaza */
+    box(fb,x-0.052f,1.095f,z-0.126f,0.025f,0.035f,0.012f,rgb(54,42,43));
+    box(fb,x+0.052f,1.095f,z-0.126f,0.025f,0.035f,0.012f,rgb(54,42,43));
+}
+static void draw_npcs(uint8_t *fb){
+    draw_npc(fb,-5.2f,1.1f,0.0f,rgb(73,105,145),rgb(91,57,48));
+    draw_npc(fb,5.1f,1.8f,1.7f,rgb(151,83,76),rgb(220,179,91));
+    draw_npc(fb,-5.8f,-7.0f,3.1f,rgb(87,132,104),rgb(65,49,43));
+    draw_npc(fb,5.8f,-7.2f,4.4f,rgb(132,91,145),rgb(54,47,62));
+    draw_npc(fb,2.8f,5.0f,5.2f,rgb(181,132,76),rgb(120,75,48));
+}
 static void plaza_scene(uint8_t *fb){
     /* Plaza de piedra y losas visibles, con canal a un costado. */
     box(fb,0.0f,-0.12f,-1.0f,22.0f,0.22f,19.0f,rgb(157,119,88));
@@ -279,6 +302,7 @@ static void scene(uint8_t *fb,float eye){
         box(fb,-10,0,5,3,3,3,rgb(132,116,142));
     } else {
         plaza_scene(fb);
+        draw_npcs(fb);
     }
     if(!cinematic){
     /* Cristales flotantes que marcan el punto de interés de la plaza. */
