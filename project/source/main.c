@@ -473,15 +473,18 @@ static void scene(uint8_t *fb,float eye){
     if(!fb)return;
     stereo_eye=eye;
     memset(fb,0,W*H*3);
-    for(int i=0;i<W*H;i++)depthbuf[i]=9999.0f;
-    /* Cielo cinematografico con degradado calido y horizonte luminoso. */
-    for(int y=0;y<H;y++)for(int x=0;x<W;x++){
+    /* 0x7f llena cada profundidad con FLT_MAX sin un bucle de 96.000 escrituras. */
+    memset(depthbuf,0x7f,sizeof(depthbuf));
+    /* Cielo por filas: calcular el color una sola vez por linea, no por pixel. */
+    for(int y=0;y<H;y++){
         float horizon=1.0f-(float)y/(float)H;
-        int i=(x*H+y)*3;
-        int r=cinematic? (int)(190.0f+35.0f*horizon):(int)(150.0f+20.0f*horizon);
-        int g=cinematic? (int)(112.0f+42.0f*horizon):(int)(105.0f+24.0f*horizon);
-        int b=cinematic? (int)(91.0f+48.0f*horizon):(int)(65.0f+30.0f*horizon);
-        fb[i]=(uint8_t)fminf(255,b); fb[i+1]=(uint8_t)fminf(255,g); fb[i+2]=(uint8_t)fminf(255,r);
+        uint8_t r=(uint8_t)(cinematic?190.0f+35.0f*horizon:150.0f+20.0f*horizon);
+        uint8_t g=(uint8_t)(cinematic?112.0f+42.0f*horizon:105.0f+24.0f*horizon);
+        uint8_t b=(uint8_t)(cinematic?91.0f+48.0f*horizon:65.0f+30.0f*horizon);
+        for(int x=0;x<W;x++){
+            int i=(x*H+y)*3;
+            fb[i]=b; fb[i+1]=g; fb[i+2]=r;
+        }
     }
     /* Sol bajo y nubes escalonadas para dar profundidad al horizonte. */
     ellipsoid(fb,5.8f,8.0f,-18.0f,2.4f,2.4f,0.35f,rgb(246,190,132));
