@@ -100,6 +100,25 @@ static void box(uint8_t *fb,float x,float y,float z,float sx,float sy,float sz,C
         tri(fb,a,b,d,0);tri(fb,a,d,e,0);
     }
 }
+
+static void ellipsoid(uint8_t *fb,float cx,float cy,float cz,float rx,float ry,float rz,Color col){
+    const int rings=8, sides=12;
+    for(int j=0;j<rings;j++){
+        float a0=-1.5707963f+PI*(float)j/(float)rings;
+        float a1=-1.5707963f+PI*(float)(j+1)/(float)rings;
+        for(int i=0;i<sides;i++){
+            float b0=2.0f*PI*(float)i/(float)sides;
+            float b1=2.0f*PI*(float)(i+1)/(float)sides;
+            V3 p0=v3(cx+rx*cosf(a0)*cosf(b0),cy+ry*sinf(a0),cz+rz*cosf(a0)*sinf(b0));
+            V3 p1=v3(cx+rx*cosf(a0)*cosf(b1),cy+ry*sinf(a0),cz+rz*cosf(a0)*sinf(b1));
+            V3 p2=v3(cx+rx*cosf(a1)*cosf(b1),cy+ry*sinf(a1),cz+rz*cosf(a1)*sinf(b1));
+            V3 p3=v3(cx+rx*cosf(a1)*cosf(b0),cy+ry*sinf(a1),cz+rz*cosf(a1)*sinf(b0));
+            Vertex A={p0,col},B={p1,col},C={p2,col},D={p3,col};
+            tri(fb,A,B,C,0); tri(fb,A,C,D,0);
+        }
+    }
+}
+
 static void scene(uint8_t *fb,float eye){
     if(!fb)return;
     stereo_eye=eye;
@@ -110,9 +129,10 @@ static void scene(uint8_t *fb,float eye){
         int i=(x+y*W)*3; fb[i]=150+(y/8); fb[i+1]=105+(y/10); fb[i+2]=65+(y/12);
     }
     if(cinematic){
-        box(fb,-0.25f,apple_y,1.2f,0.42f,0.48f,0.40f,rgb(205,35,48));
-        box(fb,-0.25f,apple_y+0.25f,1.2f,0.10f,0.13f,0.10f,rgb(125,75,35));
-        box(fb,-0.12f,apple_y+0.30f,1.2f,0.18f,0.06f,0.11f,rgb(83,160,75));
+        /* Manzana de apertura: volumen redondeado con tallo y hoja. */
+        ellipsoid(fb,-0.25f,apple_y,1.2f,0.34f,0.39f,0.32f,rgb(205,35,48));
+        box(fb,-0.25f,apple_y+0.39f,1.2f,0.055f,0.15f,0.055f,rgb(125,75,35));
+        box(fb,-0.10f,apple_y+0.43f,1.2f,0.20f,0.045f,0.10f,rgb(83,160,75));
     }
     /* plataformas y edificios flotantes */
     box(fb,0,-0.45f,0,24,0.7f,24,rgb(83,91,111));
@@ -165,7 +185,20 @@ int main(void){
         hidScanInput(); u32 down=hidKeysDown(),held=hidKeysHeld();
         circlePosition pad; hidCircleRead(&pad);
         if(down&KEY_START)break;
-        if(cinematic){ cinematic_frame++; if(cinematic_frame<150){apple_y-=0.025f;if(apple_y<0.55f)apple_y=0.55f;camera_y=2.4f+(5.8f-apple_y)*0.18f;} else if(cinematic_frame<210){camera_y=3.0f;} else {cinematic=false;camera_y=2.4f;dialogue=true;line=0;} }
+        if(cinematic){
+            cinematic_frame++;
+            if(cinematic_frame<300){
+                apple_y-=0.012f;
+                if(apple_y<0.65f)apple_y=0.65f;
+                camera_y=2.2f+(5.8f-apple_y)*0.13f;
+                yaw=sinf((float)cinematic_frame*0.012f)*0.10f;
+            } else if(cinematic_frame<390){
+                camera_y=3.0f;
+                yaw+=0.0015f;
+            } else {
+                cinematic=false; camera_y=2.4f; yaw=0.0f; dialogue=true; line=0;
+            }
+        }
         if(!cinematic && (down&KEY_X))gravity=!gravity;
         if(!cinematic && down&KEY_B && player_y<=0.02f){vy=0.055f;}
         if(!cinematic && down&KEY_Y && mission<3){mission++;dialogue=true;line=(line+1)%6;}
@@ -186,7 +219,7 @@ int main(void){
         draw_eye(GFX_RIGHT,2.0f);
         consoleClear();
         printf("GRAVITY RUSH 3DS - PROTOTIPO 3D\n");
-        if(cinematic)printf("CINEMATICA: LA MANZANA\nObserva como cae...\n\n"); else printf("Hekseville | Kat: modelo provisional\n\n");
+        if(cinematic)printf("CINEMATICA DE APERTURA\nLa manzana cae sobre la ciudad flotante...\n\n"); else printf("Hekseville | Kat: modelo provisional\n\n");
         if(!cinematic)printf("Circle Pad: mover   L/R: girar camara\n");
         if(!cinematic)printf("X: cambiar gravedad\n");
         if(!cinematic)printf("Toca pantalla: orientar gravedad\n");
