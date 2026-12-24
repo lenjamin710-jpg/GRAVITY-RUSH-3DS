@@ -22,6 +22,7 @@ static float camera_y=2.4f;
 static float cinematic_focal=190.0f;
 static int line=0, mission=0;
 static float anim_time=0.0f;
+static float move_amount=0.0f;
 static bool crystals[3]={false,false,false};
 static int crystal_count=0;
 static const char *talk[]={
@@ -286,25 +287,51 @@ static void scene(uint8_t *fb,float eye){
         ellipsoid(fb,sx,1.15f+bob,-4.8f,0.22f,0.32f,0.22f,rgb(103,211,226));
         ellipsoid(fb,sx,1.15f+bob,-4.8f,0.10f,0.24f,0.10f,rgb(215,249,244));
     }
-    /* Kat provisional de baja poligonizacion: ropa roja, cabello oscuro y botas.
-       Sustituir por el modelo riggeado original cuando se aporte el ZIP. */
+    /* Kat: silueta provisional mas organica, con cabello rubio y ropa roja.
+       Las extremidades se balancean segun la velocidad de desplazamiento. */
     float x=px, z=pz;
-    box(fb,x,player_y+0.12f,z,0.48f,0.24f,0.34f,rgb(42,28,42));
-    box(fb,x,player_y+0.43f,z,0.42f,0.48f,0.30f,rgb(151,36,66));
-    box(fb,x,player_y+0.78f,z,0.58f,0.22f,0.38f,rgb(180,44,74));
-    box(fb,x,player_y+1.04f,z,0.34f,0.34f,0.30f,rgb(224,174,143));
-    box(fb,x,player_y+1.24f,z,0.40f,0.18f,0.38f,rgb(54,29,47));
-    box(fb,x-0.19f,player_y+1.18f,z-0.02f,0.13f,0.34f,0.15f,rgb(54,29,47));
-    box(fb,x+0.19f,player_y+1.18f,z-0.02f,0.13f,0.34f,0.15f,rgb(54,29,47));
-    box(fb,x-0.31f,player_y+0.48f,z,0.13f,0.52f,0.14f,rgb(224,174,143));
-    box(fb,x+0.31f,player_y+0.48f,z,0.13f,0.52f,0.14f,rgb(224,174,143));
-    box(fb,x-0.14f,player_y-0.02f,z,0.15f,0.25f,0.18f,rgb(39,30,49));
-    box(fb,x+0.14f,player_y-0.02f,z,0.15f,0.25f,0.18f,rgb(39,30,49));
-    /* Dusty, companero provisional con cuerpo oscuro y ojos claros */
-    box(fb,x+0.72f,player_y+0.22f,z+0.35f,0.42f,0.28f,0.28f,rgb(40,36,58));
-    box(fb,x+0.72f,player_y+0.43f,z+0.35f,0.27f,0.22f,0.25f,rgb(54,48,74));
-    box(fb,x+0.62f,player_y+0.55f,z+0.35f,0.08f,0.12f,0.08f,rgb(220,214,190));
-    box(fb,x+0.82f,player_y+0.55f,z+0.35f,0.08f,0.12f,0.08f,rgb(220,214,190));
+    float stride=sinf(anim_time*8.0f)*0.20f*move_amount;
+    float bob=fabsf(sinf(anim_time*8.0f))*0.045f*move_amount;
+    float ky=player_y+bob;
+    Color hair=rgb(226,174,75), hairlight=rgb(247,207,112);
+    Color suit=rgb(157,34,59), suitlight=rgb(196,52,76);
+    /* botas, piernas y falda/tunica */
+    ellipsoid(fb,x-0.15f,ky+0.13f+stride,z,0.105f,0.20f,0.12f,rgb(43,34,48));
+    ellipsoid(fb,x+0.15f,ky+0.13f-stride,z,0.105f,0.20f,0.12f,rgb(43,34,48));
+    box(fb,x,ky+0.39f,z,0.53f,0.32f,0.38f,suit);
+    box(fb,x,ky+0.53f,z-0.015f,0.48f,0.10f,0.40f,suitlight);
+    box(fb,x,ky+0.69f,z,0.34f,0.30f,0.29f,rgb(66,43,54));
+    /* brazos alternados */
+    ellipsoid(fb,x-0.32f,ky+0.49f-stride*0.55f,z,0.095f,0.27f,0.10f,rgb(224,174,143));
+    ellipsoid(fb,x+0.32f,ky+0.49f+stride*0.55f,z,0.095f,0.27f,0.10f,rgb(224,174,143));
+    box(fb,x-0.32f,ky+0.70f-stride*0.55f,z,0.16f,0.16f,0.17f,suit);
+    box(fb,x+0.32f,ky+0.70f+stride*0.55f,z,0.16f,0.16f,0.17f,suit);
+    /* cabeza, flequillo y mechones rubios */
+    ellipsoid(fb,x,ky+1.00f,z,0.22f,0.25f,0.20f,rgb(231,184,151));
+    ellipsoid(fb,x,ky+1.18f,z+0.015f,0.25f,0.15f,0.23f,hair);
+    ellipsoid(fb,x-0.19f,ky+1.04f,z+0.01f,0.09f,0.29f,0.10f,hair);
+    ellipsoid(fb,x+0.19f,ky+1.04f,z+0.01f,0.09f,0.29f,0.10f,hair);
+    ellipsoid(fb,x-0.12f,ky+1.26f,z-0.015f,0.10f,0.13f,0.11f,hairlight);
+    ellipsoid(fb,x+0.12f,ky+1.25f,z-0.015f,0.10f,0.13f,0.11f,hairlight);
+    /* ojos visibles desde el frente aproximado */
+    box(fb,x-0.075f,ky+1.01f,z-0.188f,0.035f,0.045f,0.018f,rgb(75,48,55));
+    box(fb,x+0.075f,ky+1.01f,z-0.188f,0.035f,0.045f,0.018f,rgb(75,48,55));
+    /* Dusty: pequeño familiar oscuro, con orejas y cola que flotan */
+    float dy=ky+0.24f+0.07f*sinf(anim_time*3.0f);
+    ellipsoid(fb,x+0.72f,dy,z+0.35f,0.23f,0.17f,0.22f,rgb(39,34,59));
+    ellipsoid(fb,x+0.72f,dy+0.17f,z+0.34f,0.15f,0.15f,0.15f,rgb(55,48,78));
+    ellipsoid(fb,x+0.61f,dy+0.29f,z+0.34f,0.055f,0.17f,0.055f,rgb(47,39,68));
+    ellipsoid(fb,x+0.83f,dy+0.29f,z+0.34f,0.055f,0.17f,0.055f,rgb(47,39,68));
+    ellipsoid(fb,x+0.66f,dy+0.18f,z+0.205f,0.035f,0.045f,0.025f,rgb(229,224,203));
+    ellipsoid(fb,x+0.78f,dy+0.18f,z+0.205f,0.035f,0.045f,0.025f,rgb(229,224,203));
+    ellipsoid(fb,x+0.96f,dy+0.02f,z+0.43f,0.19f,0.055f,0.06f,rgb(54,45,76));
+    /* particulas de gravedad alrededor de Kat al activar el poder */
+    if(gravity)for(int i=0;i<8;i++){
+        float a=anim_time*2.2f+(float)i*0.785398f;
+        float rr=0.52f+0.08f*sinf(anim_time*3.0f+(float)i);
+        ellipsoid(fb,x+cosf(a)*rr,ky+0.65f+sinf(a*1.3f)*0.52f,z+sinf(a)*0.42f,
+                  0.035f,0.045f,0.035f,rgb(111,220,238));
+    }
     }
     /* camino y marcas */
     for(int i=-2;i<=2;i++)box(fb,(float)i*1.8f,0.0f,3.0f,0.07f,0.015f,2.0f,rgb(204,191,168));
@@ -365,6 +392,7 @@ int main(void){
         if(!cinematic){
             float mx=((float)pad.dx/156.0f)*0.055f;
             float mz=-((float)pad.dy/156.0f)*0.055f;
+            move_amount=fminf(1.0f,sqrtf(mx*mx+mz*mz)/0.055f);
             px+=mx*cosf(yaw)+mz*sinf(yaw);
             pz+=mz*cosf(yaw)-mx*sinf(yaw);
             if(px < -9.0f) px=-9.0f;
