@@ -930,13 +930,12 @@ int main(void){
         }
         if(!cinematic && (down&KEY_TOUCH)){
             touchPosition t;hidTouchRead(&t);
-            if(t.px>=74 && t.px<=246 && t.py>=192 && t.py<=228){
+            if(dialogue && t.px>=74 && t.px<=246 && t.py>=192 && t.py<=228){
                 advance_dialogue();
             }
         }
-        if(!cinematic && (held&KEY_TOUCH)){
+        if(!cinematic && held&KEY_TOUCH && !dialogue){
             touchPosition t;hidTouchRead(&t);
-            if(t.px>=74 && t.px<=246 && t.py>=192 && t.py<=228){gravity=false;} else {
             /* La pantalla tactil apunta el impulso gravitatorio:
                izquierda/derecha orienta el rumbo; arriba/abajo inclina el impulso. */
             gravity_dir_yaw=((float)t.px/320.0f-0.5f)*PI;
@@ -944,7 +943,6 @@ int main(void){
             if(gravity_dir_pitch>1.45f)gravity_dir_pitch=1.45f;
             if(gravity_dir_pitch< -1.45f)gravity_dir_pitch=-1.45f;
             gravity=true;
-            }
         }
         if(!cinematic){
             if(gravity){
@@ -1017,7 +1015,26 @@ int main(void){
         if(slider>0.01f) draw_eye(GFX_RIGHT,iod);
         draw_map();
         {u16 bw=0,bh=0;uint8_t *bf=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&bw,&bh);
-         if(bf){map_rect(bf,bw,bh,74,192,172,36,rgb(40,31,48));map_rect(bf,bw,bh,76,194,168,32,rgb(179,126,87));draw_text_any(bf,bw,bh,111,205,"SIGUIENTE",rgb(255,247,225),2,150);}}
+         if(bf){
+             /* Cabecera del mapa: estilo de interfaz de aventura. */
+             map_rect(bf,bw,bh,0,0,bw,22,rgb(24,23,34));
+             map_rect(bf,bw,bh,0,21,bw,2,rgb(218,192,153));
+             draw_text_any(bf,bw,bh,12,7,"HEKSEVILLE",rgb(255,239,205),1,110);
+             draw_text_any(bf,bw,bh,205,7,"MAPA",rgb(188,211,215),1,70);
+             /* Leyenda inferior discreta, sin tapar la zona central. */
+             map_rect(bf,bw,bh,8,218,304,14,rgb(24,23,34));
+             map_disc(bf,bw,bh,18,225,3,rgb(245,226,176));
+             draw_text_any(bf,bw,bh,26,221,"KAT",rgb(255,245,224),1,36);
+             map_disc(bf,bw,bh,82,225,3,rgb(105,229,238));
+             draw_text_any(bf,bw,bh,90,221,"CRISTALES",rgb(205,231,234),1,82);
+             if(dialogue){
+                 map_rect(bf,bw,bh,74,192,172,36,rgb(40,31,48));
+                 map_rect(bf,bw,bh,76,194,168,32,rgb(179,126,87));
+                 draw_text_any(bf,bw,bh,111,205,"SIGUIENTE",rgb(255,247,225),2,150);
+             }else{
+                 draw_text_any(bf,bw,bh,184,221,"TACTIL: GRAVEDAD",rgb(220,205,180),1,125);
+             }
+         }}
         gfxFlushBuffers();gfxSwapBuffers();gspWaitForVBlank();
     }
     gfxExit();return 0;
