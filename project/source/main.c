@@ -93,13 +93,14 @@ static float dot(V3 a,V3 b){ return a.x*b.x+a.y*b.y+a.z*b.z; }
 static bool project(V3 p,float eye,float *x,float *y,float *z){
     float sn=yaw_sin, cs=yaw_cos;
     float dx=p.x-px, dz=p.z-pz;
-    /* Camara en tercera persona detras de Kat, mirando hacia -Z.
-       La inclinacion es descendente y sigue la altura de la protagonista. */
+    /* Camara tercera persona: fija detras de Kat (+Z), mirando hacia delante (-Z).
+       El objetivo queda centrado en Kat; la inclinacion no introduce un gran
+       desplazamiento vertical artificial al inicio. */
     float rx=dx*cs-dz*sn;
     float rz=dx*sn+dz*cs;
-    float camz=7.0f+rz;
-    float camy=(p.y-camera_y)*0.94f-(rz-7.0f)*camera_pitch;
-    float depth=camz-0.25f*camy;
+    float camz=8.0f+rz;
+    float camy=(p.y-camera_y)*0.94f-rz*camera_pitch;
+    float depth=camz-0.18f*camy;
     if(depth<0.25f) return false;
     const float focal=cinematic_focal;
     *x=W*0.5f+(rx-stereo_eye)*focal/depth;
@@ -1022,7 +1023,7 @@ static bool load_game(void){
     house_fall_progress=d.house_fall_progress; child_x=d.child_x; child_z=d.child_z;
     for(int i=0;i<3;i++)crystals[i]=d.crystals[i]!=0;
     cinematic=false; opening_stage=2; dialogue=false; gravity=false;
-    camera_y=2.4f; camera_pitch=0.28f; cinematic_focal=190.0f;
+    camera_y=1.95f; camera_pitch=0.22f; cinematic_focal=178.0f;
     slot_exists[selected_slot]=true;
     save_exists=true;
     return true;
@@ -1045,7 +1046,7 @@ int main(void){
                     px=0;pz=0;player_y=0;vy=0;vx=0;vz=0;yaw=0;gravity=false;
                     chapter_stage=0;mission=0;navi_hp=3;crystal_count=0;house_fall_progress=0;house_resist=0;
                     child_x=5.6f;child_z=-7.4f;for(int i=0;i<3;i++)crystals[i]=false;
-                    dialogue=false;line=0;camera_y=2.4f;camera_pitch=0.28f;cinematic_focal=190.0f;
+                    dialogue=false;line=0;camera_y=1.95f;camera_pitch=0.22f;cinematic_focal=178.0f;
                 }
             }
         }
@@ -1078,8 +1079,8 @@ int main(void){
                     cinematic_focal=186.0f+7.0f*t; yaw=-0.045f+0.055f*t;
                 }
                 if(cinematic_frame>=330){
-                    cinematic=false; opening_stage=2; camera_y=2.4f; camera_pitch=0.28f;
-                    cinematic_focal=190.0f; yaw=0.0f; start_dialogue(0,5,1);
+                    cinematic=false; opening_stage=2; camera_y=1.95f; camera_pitch=0.22f;
+                    cinematic_focal=178.0f; yaw=0.0f; start_dialogue(0,5,1);
                 }
             } else if(cinematic_frame<100){
                 float t=(float)cinematic_frame/100.0f;
@@ -1167,15 +1168,15 @@ int main(void){
             float rawx=(float)pad.dx, rawy=(float)pad.dy;
             if(fabsf(rawx)<18.0f)rawx=0.0f;
             if(fabsf(rawy)<18.0f)rawy=0.0f;
-            float mx=(rawx/156.0f)*0.085f;
-            float mz=-(rawy/156.0f)*0.085f;
-            if(held&KEY_LEFT)mx-=0.085f;
-            if(held&KEY_RIGHT)mx+=0.085f;
-            if(!(held&KEY_L) && (held&KEY_UP))mz+=0.085f;
-            if(!(held&KEY_L) && (held&KEY_DOWN))mz-=0.085f;
+            float mx=(rawx/156.0f)*0.105f;
+            float mz=-(rawy/156.0f)*0.105f;
+            if(held&KEY_LEFT)mx-=0.105f;
+            if(held&KEY_RIGHT)mx+=0.105f;
+            if(!(held&KEY_L) && (held&KEY_UP))mz+=0.105f;
+            if(!(held&KEY_L) && (held&KEY_DOWN))mz-=0.105f;
             float move_len=sqrtf(mx*mx+mz*mz);
-            if(move_len>0.085f){mx*=0.085f/move_len;mz*=0.085f/move_len;}
-            move_amount=fminf(1.0f,move_len/0.085f);
+            if(move_len>0.105f){mx*=0.105f/move_len;mz*=0.105f/move_len;}
+            move_amount=fminf(1.0f,move_len/0.105f);
             px+=mx*cosf(yaw)+mz*sinf(yaw);
             pz+=mz*cosf(yaw)-mx*sinf(yaw);
             if(px < -9.0f) px=-9.0f;
@@ -1265,10 +1266,12 @@ int main(void){
             if(px < -9.0f){px=-9.0f;vx=0;} if(px > 9.0f){px=9.0f;vx=0;}
             if(pz < -11.0f){pz=-11.0f;vz=0;} if(pz > 6.0f){pz=6.0f;vz=0;}
             /* La camara acompana la altura de Kat sin saltos bruscos. */
-            float camera_target=2.25f+player_y*0.58f;
-            camera_y+=(camera_target-camera_y)*0.12f;
+            /* Seguimiento vertical estable: centra a Kat sin que la camara
+               caiga hacia el suelo cuando vuelve a altura cero. */
+            float camera_target=1.95f+player_y*0.48f;
+            camera_y+=(camera_target-camera_y)*0.10f;
             if(camera_y<1.75f)camera_y=1.75f;
-            if(camera_y>6.5f)camera_y=6.5f;
+            if(camera_y>5.2f)camera_y=5.2f;
             if(chapter_stage>=13){
                 if(mission==0 && (fabsf(px)>2.2f || fabsf(pz)>2.2f))mission=1;
                 if(mission==1 && gravity && player_y>1.5f)mission=2;
