@@ -688,11 +688,38 @@ static void draw_text_any(uint8_t *fb,int w,int h,int x,int y,const char *s,Colo
         x+=4*scale;s++;
     }
 }
+static void draw_dialogue_portrait(uint8_t *fb,int who){
+    Color skin=rgb(235,190,161),hair=rgb(231,177,73),coat=rgb(40,33,49);
+    if(who==1){ /* Dusty */
+        map_disc(fb,W,H,48,214,12,rgb(42,35,62));
+        map_disc(fb,W,H,40,204,5,rgb(55,47,78));
+        map_disc(fb,W,H,56,204,5,rgb(55,47,78));
+        map_disc(fb,W,H,44,213,2,rgb(235,220,181));
+        map_disc(fb,W,H,53,213,2,rgb(235,220,181));
+        return;
+    }
+    if(who==2){skin=rgb(190,145,119);hair=rgb(220,218,203);coat=rgb(103,111,124);}
+    if(who==3){skin=rgb(239,194,166);hair=rgb(75,57,48);coat=rgb(57,78,104);}
+    if(who==4){skin=rgb(75,60,98);hair=rgb(95,72,128);coat=rgb(44,34,68);}
+    map_disc(fb,W,H,48,229,13,coat);
+    map_disc(fb,W,H,48,211,10,skin);
+    map_disc(fb,W,H,48,203,11,hair);
+    map_disc(fb,W,H,41,212,2,rgb(48,39,43));
+    map_disc(fb,W,H,55,212,2,rgb(48,39,43));
+    if(who==2)map_disc(fb,W,H,48,220,7,hair);
+}
 static void draw_dialogue_top(uint8_t *fb){
     if(!dialogue)return;
     for(int y=187;y<239;y++)for(int x=7;x<393;x++)pixel_any(fb,W,H,x,y,rgb(24,19,32));
     for(int x=7;x<393;x++){pixel_any(fb,W,H,x,187,rgb(218,192,153));pixel_any(fb,W,H,x,188,rgb(218,192,153));}
-    draw_text_any(fb,W,H,18,198,talk[line],rgb(255,245,224),2,354);
+    int who=0;
+    if(line==1 || line==24)who=1;
+    else if(line==6 || line==8 || line==20)who=2;
+    else if(line==16 || line==17 || line==19)who=3;
+    else if(line==15)who=4;
+    for(int y=194;y<234;y++)for(int x=18;x<78;x++)pixel_any(fb,W,H,x,y,rgb(58,48,58));
+    draw_dialogue_portrait(fb,who);
+    draw_text_any(fb,W,H,91,198,talk[line],rgb(255,245,224),2,292);
 }
 
 static void start_dialogue(int first,int last,int after_stage){dialogue=true;line=first;dialogue_end=last;dialogue_after_stage=after_stage;}
