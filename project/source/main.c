@@ -418,6 +418,40 @@ static void plaza_scene(uint8_t *fb){
         box(fb,(float)x,0.0f,6.8f,0.12f,0.82f,0.12f,rgb(76,57,47));
     }
     box(fb,0.0f,0.78f,6.8f,17.0f,0.12f,0.12f,rgb(91,66,52));
+
+    /* Molduras, ventanas y balcones para dar escala a Hekseville. */
+    for(int i=0;i<7;i++){
+        float bx=-9.0f+(float)i*3.0f;
+        float bh=5.0f+(float)((i*3)%4)*0.75f;
+        Color trim=(i%2)?rgb(190,157,126):rgb(174,142,120);
+        box(fb,bx,0.12f,-8.94f,2.82f,0.10f,0.12f,trim);
+        box(fb,bx,bh*0.56f,-8.91f,2.80f,0.08f,0.12f,trim);
+        for(int row=0;row<2;row++){
+            float wy=1.05f+(float)row*1.72f;
+            for(int col=0;col<2;col++){
+                float wx=bx-0.62f+(float)col*1.24f;
+                box(fb,wx,wy,-8.90f,0.58f,0.08f,0.14f,rgb(207,174,139));
+                box(fb,wx,wy+0.52f,-8.90f,0.58f,0.08f,0.14f,rgb(207,174,139));
+                box(fb,wx-0.25f,wy+0.26f,-8.90f,0.07f,0.52f,0.14f,rgb(207,174,139));
+                box(fb,wx+0.25f,wy+0.26f,-8.90f,0.07f,0.52f,0.14f,rgb(207,174,139));
+            }
+        }
+        box(fb,bx,3.15f,-8.72f,2.25f,0.10f,0.48f,rgb(105,75,65));
+        for(int post=-2;post<=2;post++)
+            box(fb,bx+(float)post*0.48f,3.36f,-8.54f,0.055f,0.34f,0.055f,rgb(190,157,126));
+    }
+
+    /* Pasarela elevada y pilares laterales de piedra. */
+    box(fb,-9.35f,3.45f,-2.0f,0.42f,6.9f,0.62f,rgb(117,91,83));
+    box(fb,9.35f,3.45f,-2.0f,0.42f,6.9f,0.62f,rgb(117,91,83));
+    box(fb,0.0f,6.75f,-2.0f,18.8f,0.34f,0.62f,rgb(133,101,88));
+    box(fb,0.0f,6.95f,-2.0f,18.2f,0.08f,0.72f,rgb(190,151,111));
+
+    /* Reflejos del canal: geometria minima, sin efectos costosos. */
+    for(int z=-8;z<=6;z+=2){
+        box(fb,-11.25f,-0.175f,(float)z,1.10f,0.018f,0.055f,rgb(92,151,153));
+        box(fb,-10.92f,-0.165f,(float)z+0.55f,0.42f,0.014f,0.035f,rgb(135,174,164));
+    }
 }
 
 static void wake_scene(uint8_t *fb){
@@ -479,9 +513,10 @@ static void scene(uint8_t *fb,float eye){
     /* Cielo por filas: calcular el color una sola vez por linea, no por pixel. */
     for(int y=0;y<H;y++){
         float horizon=1.0f-(float)y/(float)H;
-        uint8_t r=(uint8_t)(cinematic?190.0f+35.0f*horizon:150.0f+20.0f*horizon);
-        uint8_t g=(uint8_t)(cinematic?112.0f+42.0f*horizon:105.0f+24.0f*horizon);
-        uint8_t b=(uint8_t)(cinematic?91.0f+48.0f*horizon:65.0f+30.0f*horizon);
+        int storm=(!cinematic && chapter_stage>=10);
+        uint8_t r=(uint8_t)(cinematic?190.0f+35.0f*horizon:(storm?62.0f+15.0f*horizon:150.0f+20.0f*horizon));
+        uint8_t g=(uint8_t)(cinematic?112.0f+42.0f*horizon:(storm?68.0f+17.0f*horizon:105.0f+24.0f*horizon));
+        uint8_t b=(uint8_t)(cinematic?91.0f+48.0f*horizon:(storm?91.0f+24.0f*horizon:65.0f+30.0f*horizon));
         for(int x=0;x<W;x++){
             int i=(x*H+y)*3;
             fb[i]=b; fb[i+1]=g; fb[i+2]=r;
