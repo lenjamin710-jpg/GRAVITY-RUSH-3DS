@@ -6,7 +6,7 @@ renderizada por software sobre el framebuffer de Nintendo 3DS.
 LO QUE INCLUYE
 - Escenario 3D de prueba con suelo, plataformas y edificios flotantes.
 - Personaje humanoide 3D provisional construido con geometria simple.
-- Camara en tercera persona que sigue al personaje.
+- Camara en tercera persona que sigue al personaje y acompana su altura al alterar la gravedad.
 - Movimiento con Circle Pad.
 - Movimiento vertical de prueba con gravedad normal/alterada.
 - Vista estereoscopica experimental en la pantalla superior de 3DS.
@@ -23,8 +23,10 @@ CONTROLES
 - L / R: girar la camara.
 - X: alternar gravedad de prueba.
 - Tocar la pantalla inferior: orientar la camara y activar gravedad.
-- A: mostrar/avanzar dialogo.
-- START: salir.
+- A: avanzar al siguiente dialogo.
+- Y: mostrar/ocultar dialogo.
+- START: saltar la cinematica de apertura; durante el juego no cierra la aplicacion.
+- HOME: abrir el menu HOME normal de la consola.
 
 COMPILACION
 El workflow de GitHub Actions compila el proyecto con devkitARM/libctru,
