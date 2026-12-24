@@ -808,6 +808,27 @@ static void draw_dialogue_portrait(uint8_t *fb,int who){
     portrait_rect(fb,39,229,18,5,rgb(158,38,58));
     portrait_rect(fb,46,228,5,3,rgb(220,174,91));
 }
+static void draw_portrait_expression(uint8_t *fb,int who,int n){
+    Color brow=rgb(70,43,49),mouth=rgb(150,73,79);
+    bool worried=(n<=5 || n==17 || n==18 || n==19 || n==21 || n==22);
+    bool angry=(n==20);
+    bool sad=(n==19 || n==21 || n==22);
+    if(who==0){
+        if(worried || sad){
+            portrait_rect(fb,39,207,6,1,brow); portrait_rect(fb,52,207,6,1,brow);
+            portrait_rect(fb,46,219,5,1,mouth);
+        }else if(n>=7 && n<=14){
+            portrait_rect(fb,40,208,6,1,brow); portrait_rect(fb,52,208,6,1,brow);
+            portrait_rect(fb,46,218,5,2,mouth);
+        }
+    }else if(who==2){
+        if(angry){portrait_rect(fb,39,204,7,2,brow);portrait_rect(fb,51,204,7,2,brow);}
+        else if(worried){portrait_rect(fb,39,203,6,1,brow);portrait_rect(fb,52,203,6,1,brow);}
+    }else if(who==3){
+        if(sad){portrait_rect(fb,40,205,5,1,brow);portrait_rect(fb,51,205,5,1,brow);portrait_rect(fb,46,218,5,2,mouth);}
+        else if(n==16){portrait_rect(fb,45,216,7,2,rgb(178,83,83));}
+    }
+}
 static const char *dialogue_body(const char *s){const char *p=strchr(s,':');return p?(p[1]==' '?p+2:p+1):s;}
 static const char *dialogue_name(int n){
     if(n==1)return "DUSTY"; if(n==2)return "AUJEAN"; if(n==3)return "EUGIE";
@@ -828,7 +849,7 @@ static void draw_dialogue_top(uint8_t *fb){
     for(int x=7;x<393;x++){pixel_any(fb,W,H,x,187,rgb(218,192,153));pixel_any(fb,W,H,x,188,rgb(218,192,153));}
     int who=dialogue_speaker(line);
     for(int y=194;y<234;y++)for(int x=18;x<78;x++)pixel_any(fb,W,H,x,y,rgb(58,48,58));
-    draw_dialogue_portrait(fb,who==5?0:who);
+    draw_dialogue_portrait(fb,who==5?0:who);\n    draw_portrait_expression(fb,who==5?0:who,line);
     draw_text_any(fb,W,H,91,192,dialogue_name(who),rgb(218,192,153),1,250);
     const char *body=dialogue_body(talk[line]); size_t len=strlen(body);
     size_t shown=(size_t)(dialogue_ticks/2); if(shown>len)shown=len;
