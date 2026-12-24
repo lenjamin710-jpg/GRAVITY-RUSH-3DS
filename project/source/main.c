@@ -416,7 +416,7 @@ int main(void){
         if(!cinematic && (down&KEY_X))gravity=!gravity;
         if(!cinematic && down&KEY_B && player_y<=0.02f){vy=0.055f;}
         if(!cinematic && down&KEY_Y){dialogue=!dialogue;}
-        if(!cinematic && down&KEY_A){dialogue=!dialogue;line=(line+1)%6;}
+        if(!cinematic && (down&KEY_A)){dialogue=true;line=(line+1)%6;}
         if(!cinematic && held&KEY_LEFT)yaw-=0.025f;
         if(!cinematic && held&KEY_RIGHT)yaw+=0.025f;
         if(!cinematic){
@@ -449,6 +449,9 @@ int main(void){
             player_y+=vy;
             if(player_y<0){player_y=0;vy=0;}
             if(player_y>7.0f){player_y=7.0f;vy=0;}
+            /* La camara acompana la altura de Kat sin saltos bruscos. */
+            float camera_target=2.4f+player_y*0.62f;
+            camera_y+=(camera_target-camera_y)*0.085f;
             if(mission==0 && (fabsf(px)>2.2f || fabsf(pz)>2.2f)){
                 mission=1; dialogue=true; line=2;
             }
