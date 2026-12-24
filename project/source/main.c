@@ -287,35 +287,59 @@ static void scene(uint8_t *fb,float eye){
         ellipsoid(fb,sx,1.15f+bob,-4.8f,0.22f,0.32f,0.22f,rgb(103,211,226));
         ellipsoid(fb,sx,1.15f+bob,-4.8f,0.10f,0.24f,0.10f,rgb(215,249,244));
     }
-    /* Kat: silueta provisional mas organica, con cabello rubio y ropa roja.
-       Las extremidades se balancean segun la velocidad de desplazamiento. */
+    /* Kat: modelo low-poly mas definido, inspirado en su atuendo original.
+       El pelo y la bufanda reaccionan al movimiento para dar silueta dinamica. */
     float x=px, z=pz;
-    float stride=sinf(anim_time*8.0f)*0.20f*move_amount;
+    float stride=sinf(anim_time*8.0f)*0.22f*move_amount;
     float bob=fabsf(sinf(anim_time*8.0f))*0.045f*move_amount;
     float ky=player_y+bob;
-    Color hair=rgb(226,174,75), hairlight=rgb(247,207,112);
-    Color suit=rgb(157,34,59), suitlight=rgb(196,52,76);
-    /* botas, piernas y falda/tunica */
-    ellipsoid(fb,x-0.15f,ky+0.13f+stride,z,0.105f,0.20f,0.12f,rgb(43,34,48));
-    ellipsoid(fb,x+0.15f,ky+0.13f-stride,z,0.105f,0.20f,0.12f,rgb(43,34,48));
-    box(fb,x,ky+0.39f,z,0.53f,0.32f,0.38f,suit);
-    box(fb,x,ky+0.53f,z-0.015f,0.48f,0.10f,0.40f,suitlight);
-    box(fb,x,ky+0.69f,z,0.34f,0.30f,0.29f,rgb(66,43,54));
-    /* brazos alternados */
-    ellipsoid(fb,x-0.32f,ky+0.49f-stride*0.55f,z,0.095f,0.27f,0.10f,rgb(224,174,143));
-    ellipsoid(fb,x+0.32f,ky+0.49f+stride*0.55f,z,0.095f,0.27f,0.10f,rgb(224,174,143));
-    box(fb,x-0.32f,ky+0.70f-stride*0.55f,z,0.16f,0.16f,0.17f,suit);
-    box(fb,x+0.32f,ky+0.70f+stride*0.55f,z,0.16f,0.16f,0.17f,suit);
-    /* cabeza, flequillo y mechones rubios */
-    ellipsoid(fb,x,ky+1.00f,z,0.22f,0.25f,0.20f,rgb(231,184,151));
-    ellipsoid(fb,x,ky+1.18f,z+0.015f,0.25f,0.15f,0.23f,hair);
-    ellipsoid(fb,x-0.19f,ky+1.04f,z+0.01f,0.09f,0.29f,0.10f,hair);
-    ellipsoid(fb,x+0.19f,ky+1.04f,z+0.01f,0.09f,0.29f,0.10f,hair);
-    ellipsoid(fb,x-0.12f,ky+1.26f,z-0.015f,0.10f,0.13f,0.11f,hairlight);
-    ellipsoid(fb,x+0.12f,ky+1.25f,z-0.015f,0.10f,0.13f,0.11f,hairlight);
-    /* ojos visibles desde el frente aproximado */
-    box(fb,x-0.075f,ky+1.01f,z-0.188f,0.035f,0.045f,0.018f,rgb(75,48,55));
-    box(fb,x+0.075f,ky+1.01f,z-0.188f,0.035f,0.045f,0.018f,rgb(75,48,55));
+    float wind=sinf(anim_time*2.2f)*0.12f;
+    Color hair=rgb(230,177,73), hairlight=rgb(250,211,125);
+    Color suit=rgb(37,31,48), suitlight=rgb(68,48,65);
+    Color red=rgb(170,38,58), gold=rgb(208,157,75);
+    /* Piernas, botas altas y detalles dorados. */
+    ellipsoid(fb,x-0.145f,ky+0.30f+stride,z,0.095f,0.29f,0.105f,rgb(42,35,48));
+    ellipsoid(fb,x+0.145f,ky+0.30f-stride,z,0.095f,0.29f,0.105f,rgb(42,35,48));
+    box(fb,x-0.145f,ky+0.045f+stride,z-0.025f,0.19f,0.12f,0.27f,suit);
+    box(fb,x+0.145f,ky+0.045f-stride,z-0.025f,0.19f,0.12f,0.27f,suit);
+    box(fb,x-0.145f,ky+0.39f+stride,z-0.015f,0.19f,0.055f,0.22f,gold);
+    box(fb,x+0.145f,ky+0.39f-stride,z-0.015f,0.19f,0.055f,0.22f,gold);
+    /* Cadera, traje negro ajustado, panel frontal y cinturones. */
+    ellipsoid(fb,x,ky+0.58f,z,0.255f,0.22f,0.19f,suit);
+    box(fb,x,ky+0.70f,z-0.015f,0.43f,0.075f,0.34f,red);
+    box(fb,x,ky+0.76f,z-0.02f,0.46f,0.045f,0.36f,gold);
+    ellipsoid(fb,x,ky+0.91f,z,0.225f,0.28f,0.18f,suit);
+    box(fb,x,ky+0.91f,z-0.17f,0.25f,0.22f,0.035f,suitlight);
+    box(fb,x,ky+0.84f,z-0.205f,0.12f,0.06f,0.025f,gold);
+    /* Hombros, brazos y guantes oscuros con brazaletes. */
+    ellipsoid(fb,x-0.30f,ky+0.94f-stride*0.5f,z,0.105f,0.13f,0.11f,red);
+    ellipsoid(fb,x+0.30f,ky+0.94f+stride*0.5f,z,0.105f,0.13f,0.11f,red);
+    ellipsoid(fb,x-0.34f,ky+0.72f-stride*0.6f,z,0.085f,0.25f,0.09f,rgb(224,177,145));
+    ellipsoid(fb,x+0.34f,ky+0.72f+stride*0.6f,z,0.085f,0.25f,0.09f,rgb(224,177,145));
+    ellipsoid(fb,x-0.35f,ky+0.49f-stride*0.6f,z,0.095f,0.11f,0.10f,suit);
+    ellipsoid(fb,x+0.35f,ky+0.49f+stride*0.6f,z,0.095f,0.11f,0.10f,suit);
+    box(fb,x-0.35f,ky+0.58f-stride*0.6f,z,0.19f,0.045f,0.18f,gold);
+    box(fb,x+0.35f,ky+0.58f+stride*0.6f,z,0.19f,0.045f,0.18f,gold);
+    /* Cuello alto y bufanda negra flotando hacia atras. */
+    ellipsoid(fb,x,ky+1.14f,z,0.10f,0.13f,0.10f,rgb(222,171,143));
+    box(fb,x,ky+1.10f,z+0.11f,0.34f,0.13f,0.25f,rgb(27,25,39));
+    ellipsoid(fb,x-0.22f-wind,ky+1.06f,z+0.43f,0.22f,0.07f,0.48f,rgb(29,26,43));
+    ellipsoid(fb,x+0.10f-wind*1.3f,ky+1.00f,z+0.62f,0.15f,0.055f,0.42f,rgb(43,34,52));
+    /* Rostro, ojos rojos, flequillo y melena larga rubia. */
+    ellipsoid(fb,x,ky+1.39f,z,0.205f,0.245f,0.18f,rgb(237,190,160));
+    ellipsoid(fb,x,ky+1.58f,z+0.015f,0.235f,0.145f,0.205f,hair);
+    ellipsoid(fb,x-0.17f,ky+1.35f,z+0.035f,0.075f,0.36f,0.10f,hair);
+    ellipsoid(fb,x+0.17f,ky+1.35f,z+0.035f,0.075f,0.36f,0.10f,hair);
+    ellipsoid(fb,x-0.12f,ky+1.65f,z-0.045f,0.10f,0.12f,0.11f,hairlight);
+    ellipsoid(fb,x+0.08f,ky+1.64f,z-0.055f,0.10f,0.12f,0.11f,hairlight);
+    /* Mechones traseros largos, separados para que se lean como cabello. */
+    ellipsoid(fb,x-0.24f-wind,ky+1.23f,z+0.29f,0.10f,0.12f,0.52f,hair);
+    ellipsoid(fb,x+0.22f-wind,ky+1.20f,z+0.31f,0.10f,0.11f,0.48f,hair);
+    ellipsoid(fb,x-0.12f-wind*1.4f,ky+1.10f,z+0.66f,0.085f,0.09f,0.47f,hairlight);
+    /* Diadema oscura y ojos visibles en la cara frontal (-Z). */
+    box(fb,x,ky+1.70f,z-0.015f,0.31f,0.055f,0.19f,rgb(35,29,43));
+    box(fb,x-0.075f,ky+1.40f,z-0.171f,0.052f,0.052f,0.018f,rgb(175,49,72));
+    box(fb,x+0.075f,ky+1.40f,z-0.171f,0.052f,0.052f,0.018f,rgb(175,49,72));
     /* Dusty: pequeño familiar oscuro, con orejas y cola que flotan */
     float dy=ky+0.24f+0.07f*sinf(anim_time*3.0f);
     ellipsoid(fb,x+0.72f,dy,z+0.35f,0.23f,0.17f,0.22f,rgb(39,34,59));
