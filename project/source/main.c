@@ -855,9 +855,12 @@ int main(void){
             if(chapter_stage==17 && !dialogue){float dx=px-7.2f,dz=pz+8.8f;if(dx*dx+dz*dz<2.0f)start_dialogue(23,23,18);}
             if(chapter_stage>=13 && chapter_stage<16){
                 /* La casa se desliza y cae mientras Kat intenta ponerla a salvo. */
-                if(house_fall_progress<1.0f){
+                if(chapter_stage==15 && house_fall_progress<1.0f){
                     house_fall_progress+=0.0016f;
-                    if(house_fall_progress>1.0f)house_fall_progress=1.0f;
+                    if(house_fall_progress>=1.0f){
+                        house_fall_progress=1.0f;
+                        start_dialogue(19,20,16);
+                    }
                 }
                 /* El hijo sigue a Kat a una distancia corta durante el regreso. */
                 float tx=px-sinf(yaw)*0.95f, tz=pz+cosf(yaw)*0.95f;
@@ -867,7 +870,7 @@ int main(void){
                 float ex=px-2.7f, ez=pz+1.8f;
                 if(chapter_stage==13 && ex*ex+ez*ez<3.2f){
                     chapter_stage=14;
-                    start_dialogue(17,20,16);
+                    start_dialogue(17,18,15);
                 }
             }
         }
