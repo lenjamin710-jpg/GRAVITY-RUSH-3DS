@@ -1176,7 +1176,8 @@ int main(void){
             }
         }
 
-        if(!title_screen && !cinematic && !paused && chapter_stage>=8 && (down&KEY_X))gravity=!gravity;\n        if(chapter_stage<8){gravity=false;vx=0.0f;vz=0.0f;}
+        if(!title_screen && !cinematic && !paused && chapter_stage>=8 && (down&KEY_X))gravity=!gravity;
+        if(chapter_stage<8){gravity=false;vx=0.0f;vz=0.0f;}
         if(!title_screen && !cinematic && !paused && down&KEY_B && player_y<=0.02f){vy=0.055f;}
         if(!title_screen && !cinematic && !paused && down&KEY_Y){dialogue=!dialogue;}
         if(!title_screen && !cinematic && !paused && (down&KEY_A)){if(dialogue)advance_dialogue();else if(chapter_stage==10){float dx=px-5.0f,dz=pz+6.2f;if(dx*dx+dz*dz<5.0f && navi_hp>0){navi_hp--;attack_flash=0.18f;if(navi_hp<=0)start_dialogue(15,15,12);}}}
