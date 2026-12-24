@@ -22,6 +22,24 @@ jobs:
           make clean
           make
 
+      - name: Install CIA packaging tools
+        run: |
+          dkp-pacman -Sy --noconfirm 3ds-tools
+
+      - name: Build CIA
+        working-directory: project
+        run: |
+          test -f GravityRush3DS.elf
+          makerom -f cia -o GravityRush3DS.cia -target t -exefslogo -elf GravityRush3DS.elf -icon GravityRush3DS.smdh -DAPP_ENCRYPTED=false
+          test -s GravityRush3DS.cia
+
+      - name: Upload CIA
+        uses: actions/upload-artifact@v4
+        with:
+          name: GravityRush3DS-CIA
+          path: project/GravityRush3DS.cia
+          if-no-files-found: error
+
       - name: Upload homebrew build
         uses: actions/upload-artifact@v4
         with:
