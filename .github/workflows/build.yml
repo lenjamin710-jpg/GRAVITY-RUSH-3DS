@@ -58,7 +58,6 @@ jobs:
           makerom -f cia -o GravityRush3DS.cia -rsf GravityRush3DS.rsf -target t -elf GravityRush3DS.elf -desc app:4
           test -s GravityRush3DS.cia
           ls -lh GravityRush3DS.cia
-          file GravityRush3DS.cia
 
       - name: Upload CIA
         uses: actions/upload-artifact@v4
