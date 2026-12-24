@@ -12,7 +12,7 @@ typedef struct { uint8_t r,g,b; } Color;
 typedef struct { V3 p; Color c; } Vertex;
 static float depthbuf[W*H];
 static float stereo_eye=0.0f;
-static float px, pz, vy, yaw=0.0f;
+static float px, pz, player_y, vy, yaw=0.0f;
 static bool gravity=false, dialogue=false;
 static int line=0;
 static const char *talk[]={
@@ -106,12 +106,12 @@ static void scene(uint8_t *fb,float eye){
     box(fb,-10,0,5,3,3,3,rgb(132,116,142));
     /* personaje provisional 3D: silueta articulada, pendiente del modelo original */
     float x=px, z=pz;
-    box(fb,x,0.15f,z,0.48f,0.42f,0.30f,rgb(35,29,42));
-    box(fb,x,0.57f,z,0.52f,0.72f,0.34f,rgb(158,35,65));
-    box(fb,x,1.31f,z,0.38f,0.38f,0.34f,rgb(226,177,143));
-    box(fb,x,1.51f,z,0.46f,0.20f,0.40f,rgb(65,26,48));
-    box(fb,x-0.33f,0.62f,z,0.16f,0.62f,0.17f,rgb(226,177,143));
-    box(fb,x+0.33f,0.62f,z,0.16f,0.62f,0.17f,rgb(226,177,143));
+    box(fb,x,player_y+0.15f,z,0.48f,0.42f,0.30f,rgb(35,29,42));
+    box(fb,x,player_y+0.57f,z,0.52f,0.72f,0.34f,rgb(158,35,65));
+    box(fb,x,player_y+1.31f,z,0.38f,0.38f,0.34f,rgb(226,177,143));
+    box(fb,x,player_y+1.51f,z,0.46f,0.20f,0.40f,rgb(65,26,48));
+    box(fb,x-0.33f,player_y+0.62f,z,0.16f,0.62f,0.17f,rgb(226,177,143));
+    box(fb,x+0.33f,player_y+0.62f,z,0.16f,0.62f,0.17f,rgb(226,177,143));
     /* camino y marcas */
     for(int i=-2;i<=2;i++)box(fb,(float)i*1.8f,0.0f,3.0f,0.07f,0.015f,2.0f,rgb(204,191,168));
 }
@@ -146,7 +146,7 @@ int main(void){
         }
         if(gravity){vy+=0.0014f;if(vy>0.035f)vy=0.035f;}else{vy-=0.0018f;if(vy< -0.035f)vy=-0.035f;}
         /* gravedad de prueba sobre el personaje */
-        static float py=0.0f; py+=vy; if(py<0){py=0;vy=0;} 
+        player_y+=vy; if(player_y<0){player_y=0;vy=0;} if(player_y>7.0f){player_y=7.0f;vy=0;} 
         draw_eye(GFX_LEFT,-2.0f);
         draw_eye(GFX_RIGHT,2.0f);
         consoleClear();
