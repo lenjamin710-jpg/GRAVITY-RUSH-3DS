@@ -31,9 +31,31 @@ jobs:
       - name: Build CIA
         working-directory: project
         run: |
+          set -eu
           test -s GravityRush3DS.elf
-          makerom -f cia -o GravityRush3DS.cia -target t -elf GravityRush3DS.elf -desc app:4
+          cat > GravityRush3DS.rsf <<'EOF'
+          BasicInfo:
+            Title: "Gravity Rush 3DS - Chapter 1"
+            CompanyCode: "00"
+            ProductCode: "CTR-P-GR3D"
+            ContentType: Application
+            Logo: Homebrew
+
+          TitleInfo:
+            UniqueId: 0x475253
+            Category: Application
+
+          Option:
+            UseOnSD: true
+            FreeProductCode: true
+            MediaFootPadding: false
+            EnableCrypt: false
+            EnableCompress: true
+          EOF
+          makerom -f cia -o GravityRush3DS.cia -rsf GravityRush3DS.rsf -target t -elf GravityRush3DS.elf -desc app:4
           test -s GravityRush3DS.cia
+          ls -lh GravityRush3DS.cia
+          file GravityRush3DS.cia
 
       - name: Upload CIA
         uses: actions/upload-artifact@v4
