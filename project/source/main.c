@@ -1,290 +1,164 @@
 #include <3ds.h>
-#include <stdio.h>
 #include <math.h>
 #include <stdbool.h>
+#include <string.h>
+#include <stdint.h>
 
-typedef struct {
-    float x, y, z;
-    float vx, vy, vz;
-    float gx, gy, gz;
-} Player;
-
-typedef enum {
-    CH_INTRO = 0,
-    CH_REACH_RESIDENT,
-    CH_RESIDENT_DIALOGUE,
-    CH_GRAVITY_TRIAL,
-    CH_GRAVITY_DIALOGUE,
-    CH_KICK_TRIAL,
-    CH_END_DIALOGUE,
-    CH_COMPLETE
-} ChapterState;
-
-static Player player = {0};
-static bool gravity_mode = false;
-static bool grounded = true;
-static int frame_count = 0;
-static int dialogue_index = 0;
-static ChapterState chapter = CH_INTRO;
-static const float NORMAL_GRAVITY = -0.018f;
-static const float GRAVITY_ACCEL = 0.0018f;
-static const float MOVE_ACCEL = 0.000018f;
-static const float MAX_SPEED = 0.055f;
-
-typedef struct {
-    const char *speaker;
-    const char *line;
-} Dialogue;
-
-static const Dialogue intro_dialogue[] = {
-    {"KAT", "Ugh... ¿Dónde estoy?"},
-    {"KAT", "Esta ciudad parece flotar sobre las nubes."},
-    {"DUSTY", "*Miau*"},
-    {"KAT", "¿Tú también estás perdido? Bueno, vamos a explorar."}
+#define W 400
+#define H 240
+#define PI 3.14159265f
+typedef struct { float x,y,z; } V3;
+typedef struct { uint8_t r,g,b; } Color;
+typedef struct { V3 p; Color c; } Vertex;
+static float depthbuf[W*H];
+static float px, pz, vy, yaw=0.0f;
+static bool gravity=false, dialogue=false;
+static int line=0;
+static const char *talk[]={
+ "KAT: ¿Donde estoy? Esta ciudad flota sobre las nubes.",
+ "DUSTY: Miau.",
+ "KAT: Vamos a explorar. Puedo sentir la gravedad..."
 };
 
-static const Dialogue resident_dialogue[] = {
-    {"VECINA", "¡Oye! ¿Puedes ayudarme? La calle quedó bloqueada."},
-    {"KAT", "No sé muy bien qué está pasando, pero intentaré ayudar."},
-    {"VECINA", "Hay una plataforma al otro lado. Quizás puedas llegar usando esa extraña gravedad."},
-    {"KAT", "¿Gravedad...? Supongo que no pierdo nada con probar."}
-};
+static V3 v3(float x,float y,float z){ V3 v={x,y,z}; return v; }
+static Color rgb(int r,int g,int b){ Color c={(uint8_t)r,(uint8_t)g,(uint8_t)b}; return c; }
+static V3 sub(V3 a,V3 b){ return v3(a.x-b.x,a.y-b.y,a.z-b.z); }
+static V3 cross(V3 a,V3 b){ return v3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x); }
+static float dot(V3 a,V3 b){ return a.x*b.x+a.y*b.y+a.z*b.z; }
 
-static const Dialogue gravity_dialogue[] = {
-    {"KAT", "¡Puedo cambiar hacia dónde me atrae la gravedad!"},
-    {"DUSTY", "*Miau!*"},
-    {"KAT", "De acuerdo, compañero. Veamos qué más podemos hacer."}
-};
-
-static const Dialogue ending_dialogue[] = {
-    {"VECINA", "¡Lo lograste! Nos has abierto el camino."},
-    {"KAT", "Todavía no entiendo mis poderes, pero puedo usarlos para ayudar."},
-    {"KAT", "Será mejor que siga explorando esta ciudad."},
-    {"SISTEMA", "CAPÍTULO 1: COMPLETADO"}
-};
-
-static float clampf(float v, float lo, float hi) {
-    if (v < lo) return lo;
-    if (v > hi) return hi;
-    return v;
+static bool project(V3 p,float eye,float *x,float *y,float *z){
+    float sn=sinf(yaw), cs=cosf(yaw);
+    float dx=p.x-px, dz=p.z-pz;
+    float rx=dx*cs-dz*sn;
+    float rz=dx*sn+dz*cs;
+    float camz=7.0f-rz;
+    float camy=(p.y-2.4f)*0.94f-(rz-7.0f)*0.34f;
+    float depth=camz-0.25f*camy;
+    if(depth<0.25f) return false;
+    const float focal=190.0f;
+    *x=W*0.5f+eye+rx*focal/depth;
+    *y=H*0.53f-camy*focal/depth;
+    *z=depth;
+    return true;
 }
-
-static void normalize_gravity(float x, float y, float z) {
-    float len = sqrtf(x*x + y*y + z*z);
-    if (len < 0.001f) return;
-    player.gx = x / len;
-    player.gy = y / len;
-    player.gz = z / len;
+static void put(uint8_t *fb,int x,int y,Color c){
+    if(x<0||x>=W||y<0||y>=H)return;
+    int i=(x+y*W)*3;
+    fb[i]=c.b; fb[i+1]=c.g; fb[i+2]=c.r;
 }
-
-static void choose_touch_gravity(const touchPosition *touch) {
-    // La pantalla tactil selecciona una direccion sobre el plano X/Z.
-    float nx = ((float)touch->px / 160.0f) - 1.0f;
-    float nz = ((float)touch->py / 120.0f) - 1.0f;
-    normalize_gravity(nx, -0.25f, nz);
+static float edge(float ax,float ay,float bx,float by,float x,float y){
+    return (x-ax)*(by-ay)-(y-ay)*(bx-ax);
 }
-
-static void update_player(const circlePosition *pad, u32 held, u32 down) {
-    const float input_x = clampf((float)pad->dx / 156.0f, -1.0f, 1.0f);
-    const float input_z = clampf((float)pad->dy / 156.0f, -1.0f, 1.0f);
-
-    if (down & KEY_X) gravity_mode = !gravity_mode;
-
-    if (held & KEY_TOUCH) {
-        touchPosition touch;
-        hidTouchRead(&touch);
-        choose_touch_gravity(&touch);
+static void tri(uint8_t *fb,Vertex a,Vertex b,Vertex c,float eye){
+    float ax,ay,az,bx,by,bz,cx,cy,cz;
+    if(!project(a.p,eye,&ax,&ay,&az)||!project(b.p,eye,&bx,&by,&bz)||!project(c.p,eye,&cx,&cy,&cz))return;
+    int minx=(int)fmaxf(0,floorf(fminf(ax,fminf(bx,cx))));
+    int maxx=(int)fminf(W-1,ceilf(fmaxf(ax,fmaxf(bx,cx))));
+    int miny=(int)fmaxf(0,floorf(fminf(ay,fminf(by,cy))));
+    int maxy=(int)fminf(H-1,ceilf(fmaxf(ay,fmaxf(by,cy))));
+    float area=edge(ax,ay,bx,by,cx,cy); if(fabsf(area)<0.001f)return;
+    for(int y=miny;y<=maxy;y++)for(int x=minx;x<=maxx;x++){
+        float w0=edge(bx,by,cx,cy,x+0.5f,y+0.5f)/area;
+        float w1=edge(cx,cy,ax,ay,x+0.5f,y+0.5f)/area;
+        float w2=1.0f-w0-w1;
+        if(w0<0||w1<0||w2<0)continue;
+        float z=w0*az+w1*bz+w2*cz; int k=x+y*W;
+        if(z>=depthbuf[k])continue;
+        depthbuf[k]=z;
+        Color col=rgb((int)(w0*a.c.r+w1*b.c.r+w2*c.c.r),
+                      (int)(w0*a.c.g+w1*b.c.g+w2*c.c.g),
+                      (int)(w0*a.c.b+w1*b.c.b+w2*c.c.b));
+        put(fb,x,y,col);
     }
-
-    if (down & KEY_B) {
-        // Impulso de prueba tipo Gravity Kick.
-        player.vx += -player.gx * 0.24f;
-        player.vy += -player.gy * 0.24f;
-        player.vz += -player.gz * 0.24f;
-        grounded = false;
-    }
-
-    player.vx += input_x * MOVE_ACCEL;
-    player.vz -= input_z * MOVE_ACCEL;
-
-    float speed = sqrtf(player.vx*player.vx + player.vy*player.vy + player.vz*player.vz);
-    if (speed > MAX_SPEED) {
-        float s = MAX_SPEED / speed;
-        player.vx *= s; player.vy *= s; player.vz *= s;
-    }
-
-    if (gravity_mode) {
-        player.vx += player.gx * GRAVITY_ACCEL;
-        player.vy += player.gy * GRAVITY_ACCEL;
-        player.vz += player.gz * GRAVITY_ACCEL;
-    } else {
-        player.vy += NORMAL_GRAVITY;
-    }
-
-    player.x += player.vx;
-    player.y += player.vy;
-    player.z += player.vz;
-
-    // Colision provisional con el suelo del prototipo.
-    if (player.y <= 0.0f) {
-        player.y = 0.0f;
-        if (player.vy < 0.0f) player.vy = 0.0f;
-        grounded = true;
-    } else {
-        grounded = false;
-    }
-
-    player.vx *= 0.985f;
-    player.vy *= 0.985f;
-    player.vz *= 0.985f;
-    frame_count++;
 }
-
-static void draw_dialogue(const Dialogue *lines, int count) {
-    const Dialogue *d = &lines[dialogue_index];
-    consoleClear();
-    printf("GRAVITY RUSH 3DS - CAPITULO 1\n");
-    printf("================================\n\n");
-    printf("       HEKSEVILLE - PRIMER DIA\n\n\n");
-    printf("  %s\n", d->speaker);
-    printf("  --------------------------------\n\n");
-    printf("  \"%s\"\n\n\n", d->line);
-    printf("  [A] Continuar\n");
-    printf("\n  Dialogo %d / %d", dialogue_index + 1, count);
-    printf("\n\n  [START] Salir");
+static void quad(uint8_t *fb,V3 a,V3 b,V3 c,V3 d,Color col){
+    Vertex A={a,col},B={b,col},C={c,col},D={d,col};
+    tri(fb,A,B,C,0); tri(fb,A,C,D,0);
 }
-
-static bool advance_dialogue(const Dialogue *lines, int count) {
-    (void)lines;
-    dialogue_index++;
-    if (dialogue_index >= count) {
-        dialogue_index = 0;
-        return true;
+static void box(uint8_t *fb,float x,float y,float z,float sx,float sy,float sz,Color c){
+    V3 p[8]={
+      {x-sx/2,y,z-sz/2},{x+sx/2,y,z-sz/2},{x+sx/2,y+sy,z-sz/2},{x-sx/2,y+sy,z-sz/2},
+      {x-sx/2,y,z+sz/2},{x+sx/2,y,z+sz/2},{x+sx/2,y+sy,z+sz/2},{x-sx/2,y+sy,z+sz/2}};
+    int faces[6][4]={{0,1,2,3},{5,4,7,6},{4,0,3,7},{1,5,6,2},{3,2,6,7},{4,5,1,0}};
+    for(int i=0;i<6;i++){
+        Vertex a={p[faces[i][0]],c},b={p[faces[i][1]],c},d={p[faces[i][2]],c},e={p[faces[i][3]],c};
+        tri(fb,a,b,d,0);tri(fb,a,d,e,0);
     }
-    return false;
 }
-
-static void draw_game(const circlePosition *pad, const char *objective) {
-    consoleClear();
-    printf("GRAVITY RUSH 3DS - CAPITULO 1\n");
-    printf("================================\n");
-    printf("HEKSEVILLE: PLAZA DE INICIO\n\n");
-    printf("OBJETIVO:\n%s\n\n", objective);
-    printf("KAT (coordenadas de prueba)\n");
-    printf(" X: %7.3f   Y: %7.3f   Z: %7.3f\n", player.x, player.y, player.z);
-    printf("Gravedad: %s | Estado: %s\n",
-           gravity_mode ? "ALTERADA" : "NORMAL",
-           grounded ? "SUELO" : "AIRE");
-    printf("Vector: %.2f, %.2f, %.2f\n", player.gx, player.gy, player.gz);
-    printf("\nCONTROLES\n");
-    printf("Circle Pad: mover a Kat\n");
-    printf("X: activar/desactivar gravedad\n");
-    printf("B: Gravity Kick de prueba\n");
-    printf("Pantalla tactil: elegir direccion\n");
-    printf("A: continuar dialogo / interactuar\n");
-    printf("START: salir\n");
-    printf("\n");
-    if (chapter == CH_REACH_RESIDENT)
-        printf("Pista: avanza hacia la derecha hasta X > 0.35.");
-    else if (chapter == CH_GRAVITY_TRIAL)
-        printf("Pista: activa gravedad con X y avanza hasta X > 0.80.");
-    else if (chapter == CH_KICK_TRIAL)
-        printf("Pista: pulsa B para ejecutar el Gravity Kick.");
-    printf("\n\nFrames: %d | Pad: %d, %d", frame_count, pad->dx, pad->dy);
+static void scene(uint8_t *fb,float eye){
+    if(!fb)return;
+    memset(fb,0,W*H*3);
+    for(int i=0;i<W*H;i++)depthbuf[i]=9999.0f;
+    /* cielo */
+    for(int y=0;y<H;y++)for(int x=0;x<W;x++){
+        int i=(x+y*W)*3; fb[i]=150+(y/8); fb[i+1]=105+(y/10); fb[i+2]=65+(y/12);
+    }
+    /* plataformas y edificios flotantes */
+    box(fb,0,-0.45f,0,24,0.7f,24,rgb(83,91,111));
+    for(int i=-3;i<=3;i++){
+        box(fb,(float)i*4,0.0f,-8,2.8f,4.5f,2.8f,rgb(111,119,143));
+        box(fb,(float)i*4+1.1f,4.5f,-8,0.45f,0.25f,0.45f,rgb(211,180,111));
+    }
+    box(fb,-7,0,-2,3,6,3,rgb(120,106,137));
+    box(fb,7,0,-4,3,7,3,rgb(104,119,146));
+    box(fb,-10,0,5,3,3,3,rgb(132,116,142));
+    /* personaje provisional 3D: silueta articulada, pendiente del modelo original */
+    float x=px, z=pz;
+    box(fb,x,0.15f,z,0.48f,0.42f,0.30f,rgb(35,29,42));
+    box(fb,x,0.57f,z,0.52f,0.72f,0.34f,rgb(158,35,65));
+    box(fb,x,1.31f,z,0.38f,0.38f,0.34f,rgb(226,177,143));
+    box(fb,x,1.51f,z,0.46f,0.20f,0.40f,rgb(65,26,48));
+    box(fb,x-0.33f,0.62f,z,0.16f,0.62f,0.17f,rgb(226,177,143));
+    box(fb,x+0.33f,0.62f,z,0.16f,0.62f,0.17f,rgb(226,177,143));
+    /* camino y marcas */
+    for(int i=-2;i<=2;i++)box(fb,(float)i*1.8f,0.0f,3.0f,0.07f,0.015f,2.0f,rgb(204,191,168));
+    (void)eye;
 }
-
-int main(void) {
-    gfxInitDefault();
-    consoleInit(GFX_TOP, NULL);
-    player.gx = 0.0f; player.gy = -1.0f; player.gz = 0.0f;
-
-    while (aptMainLoop()) {
-        hidScanInput();
-        u32 down = hidKeysDown();
-        u32 held = hidKeysHeld();
-        if (down & KEY_START) break;
-
-        circlePosition pad;
-        hidCircleRead(&pad);
-
-        switch (chapter) {
-            case CH_INTRO:
-                draw_dialogue(intro_dialogue, sizeof(intro_dialogue)/sizeof(intro_dialogue[0]));
-                if (down & KEY_A) {
-                    if (advance_dialogue(intro_dialogue, sizeof(intro_dialogue)/sizeof(intro_dialogue[0])))
-                        chapter = CH_REACH_RESIDENT;
-                }
-                break;
-
-            case CH_REACH_RESIDENT:
-                update_player(&pad, held, down);
-                draw_game(&pad, "Encuentra a la vecina en la plaza.");
-                if (player.x > 0.35f) chapter = CH_RESIDENT_DIALOGUE;
-                break;
-
-            case CH_RESIDENT_DIALOGUE:
-                draw_dialogue(resident_dialogue, sizeof(resident_dialogue)/sizeof(resident_dialogue[0]));
-                if (down & KEY_A) {
-                    if (advance_dialogue(resident_dialogue, sizeof(resident_dialogue)/sizeof(resident_dialogue[0])))
-                        chapter = CH_GRAVITY_TRIAL;
-                }
-                break;
-
-            case CH_GRAVITY_TRIAL:
-                update_player(&pad, held, down);
-                draw_game(&pad, "Prueba tu nueva habilidad gravitatoria.");
-                if (gravity_mode && player.x > 0.80f) {
-                    gravity_mode = false;
-                    chapter = CH_GRAVITY_DIALOGUE;
-                }
-                break;
-
-            case CH_GRAVITY_DIALOGUE:
-                draw_dialogue(gravity_dialogue, sizeof(gravity_dialogue)/sizeof(gravity_dialogue[0]));
-                if (down & KEY_A) {
-                    if (advance_dialogue(gravity_dialogue, sizeof(gravity_dialogue)/sizeof(gravity_dialogue[0])))
-                        chapter = CH_KICK_TRIAL;
-                }
-                break;
-
-            case CH_KICK_TRIAL:
-                update_player(&pad, held, down);
-                draw_game(&pad, "Usa el Gravity Kick para despejar el camino.");
-                if (down & KEY_B) chapter = CH_END_DIALOGUE;
-                break;
-
-            case CH_END_DIALOGUE:
-                draw_dialogue(ending_dialogue, sizeof(ending_dialogue)/sizeof(ending_dialogue[0]));
-                if (down & KEY_A) {
-                    if (advance_dialogue(ending_dialogue, sizeof(ending_dialogue)/sizeof(ending_dialogue[0])))
-                        chapter = CH_COMPLETE;
-                }
-                break;
-
-            case CH_COMPLETE:
-                consoleClear();
-                printf("GRAVITY RUSH 3DS\n");
-                printf("==============================\n\n");
-                printf("CAPITULO 1 COMPLETADO\n\n");
-                printf("Has terminado la prueba narrativa.\n");
-                printf("Kat y Dusty continuaran explorando\n");
-                printf("Hekseville en la siguiente version.\n\n");
-                printf("Pulsa A para volver al inicio.\n");
-                printf("START para salir.\n");
-                if (down & KEY_A) {
-                    player = (Player){0};
-                    player.gy = -1.0f;
-                    gravity_mode = false;
-                    chapter = CH_INTRO;
-                }
-                break;
+static void hud(uint8_t *fb,const char *s){
+    /* panel inferior simple */
+    for(int y=194;y<239;y++)for(int x=8;x<392;x++){
+        int i=(x+y*W)*3; fb[i]=24;fb[i+1]=19;fb[i+2]=32;
+    }
+    /* HUD textual se dibuja en pantalla inferior con consola */
+    (void)s;
+}
+static void draw_eye(gfx3dSide_t side,float eye){
+    u16 w=0,h=0; uint8_t *fb=gfxGetFramebuffer(GFX_TOP,side,&w,&h);
+    if(w==W&&h==H){scene(fb,eye);hud(fb,gravity?"GRAVEDAD ALTERADA":"HEKSEVILLE");}
+}
+int main(void){
+    gfxInitDefault(); gfxSet3D(true); consoleInit(GFX_BOTTOM,NULL);
+    while(aptMainLoop()){
+        hidScanInput(); u32 down=hidKeysDown(),held=hidKeysHeld();
+        circlePosition pad; hidCircleRead(&pad);
+        if(down&KEY_START)break;
+        if(down&KEY_X)gravity=!gravity;
+        if(down&KEY_A){dialogue=!dialogue;line=(line+1)%3;}
+        if(held&KEY_LEFT)yaw-=0.025f;
+        if(held&KEY_RIGHT)yaw+=0.025f;
+        px+=((float)pad.dx/156.0f)*0.055f;
+        pz-=((float)pad.dy/156.0f)*0.055f;
+        if(held&KEY_TOUCH){
+            touchPosition t;hidTouchRead(&t);
+            yaw=((float)t.px/320.0f-0.5f)*2.0f;
+            gravity=true;
         }
-
-        gfxFlushBuffers();
-        gfxSwapBuffers();
-        gspWaitForVBlank();
+        if(gravity){vy+=0.0014f;if(vy>0.035f)vy=0.035f;}else{vy-=0.0018f;if(vy< -0.035f)vy=-0.035f;}
+        /* gravedad de prueba sobre el personaje */
+        static float py=0.0f; py+=vy; if(py<0){py=0;vy=0;} 
+        draw_eye(GFX_LEFT,-2.0f);
+        draw_eye(GFX_RIGHT,2.0f);
+        consoleClear();
+        printf("GRAVITY RUSH 3DS - PROTOTIPO 3D\n");
+        printf("Hekseville | Kat: modelo provisional\n\n");
+        printf("Circle Pad: mover   L/R: girar camara\n");
+        printf("X: cambiar gravedad\n");
+        printf("Toca pantalla: orientar gravedad\n");
+        printf("A: dialogo | START: salir\n\n");
+        printf("Estado: %s\n",gravity?"GRAVEDAD ALTERADA":"NORMAL");
+        printf("Posicion: %.1f, %.1f\n",px,pz);
+        if(dialogue)printf("\n%s\n",talk[line]);
+        gfxFlushBuffers();gfxSwapBuffers();gspWaitForVBlank();
     }
-
-    gfxExit();
-    return 0;
+    gfxExit();return 0;
 }
