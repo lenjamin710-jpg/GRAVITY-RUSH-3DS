@@ -26,6 +26,7 @@ static float cinematic_focal=190.0f;
 static int line=0, mission=0;
 static int chapter_stage=0, dialogue_end=5, dialogue_after_stage=-1, navi_hp=3;
 static float attack_flash=0.0f;
+static float child_x=5.6f, child_z=-7.4f;
 static float anim_time=0.0f;
 static float move_amount=0.0f;
 static bool crystals[3]={false,false,false};
@@ -46,7 +47,10 @@ static const char *talk[]={
  "KAT: Esa criatura debe ser el Navi. Voy a apartarlo del camino.",
  "TUTORIAL: ACERCATE Y PULSA A PARA ATACAR.",
  "KAT: Ya esta a salvo. Tengo que encontrar al hijo del anciano.",
- "HIJO: Gracias por ayudarme. Volvamos con mi padre."
+ "NAVI: criatura derrotada.",
+ "HIJO: Gracias por ayudarme. Volvamos con mi padre.",
+ "HIJO: Padre! Kat me ha salvado.",
+ "ANCIANO: Gracias por traerlo de vuelta. Nunca lo olvidare."
 };
 static const char *objectives[]={
  "OBJETIVO: Explora la plaza.",
@@ -226,7 +230,7 @@ static void draw_old_man(uint8_t *fb){
     ellipsoid(fb,x+0.36f,0.96f,z-0.02f,0.07f,0.07f,0.07f,rgb(178,143,95));
 }
 static void draw_child(uint8_t *fb){
-    float x=5.6f,z=-7.4f;
+    float x=child_x,z=child_z;
     ellipsoid(fb,x-0.06f,0.22f,z,0.06f,0.20f,0.06f,rgb(52,49,64));
     ellipsoid(fb,x+0.06f,0.22f,z,0.06f,0.20f,0.06f,rgb(52,49,64));
     ellipsoid(fb,x,0.57f,z,0.17f,0.22f,0.13f,rgb(83,133,154));
@@ -410,7 +414,7 @@ static void scene(uint8_t *fb,float eye){
     } else {
         plaza_scene(fb);
         draw_npcs(fb);
-        if(chapter_stage<3)draw_old_man(fb);
+        if(chapter_stage<15)draw_old_man(fb);
         if(chapter_stage>=12)draw_child(fb);
         draw_navi(fb);
     }
@@ -580,7 +584,7 @@ static void draw_dialogue_top(uint8_t *fb){
 
 static void start_dialogue(int first,int last,int after_stage){dialogue=true;line=first;dialogue_end=last;dialogue_after_stage=after_stage;}
 static void advance_dialogue(void){
-    if(!dialogue){start_dialogue(0,5,-1);return;}
+    if(!dialogue)return;
     if(line<dialogue_end){line++;return;}
     dialogue=false;if(dialogue_after_stage>=0)chapter_stage=dialogue_after_stage;dialogue_after_stage=-1;
 }
@@ -760,7 +764,19 @@ int main(void){
             if(chapter_stage==4 && move_amount>0.15f)start_dialogue(10,10,6);
             if(chapter_stage==6 && !dialogue && (down&KEY_B))start_dialogue(11,11,8);
             if(chapter_stage==8 && gravity && player_y>0.7f)start_dialogue(12,14,10);
-            if(chapter_stage==12 && !dialogue){float dx=px-5.6f,dz=pz+7.4f;if(dx*dx+dz*dz<2.2f)start_dialogue(16,16,13);}
+            if(chapter_stage==12 && !dialogue){float dx=px-child_x,dz=pz-child_z;if(dx*dx+dz*dz<2.2f)start_dialogue(16,16,13);}
+            if(chapter_stage==13 || chapter_stage==14){
+                /* El hijo sigue a Kat a una distancia corta durante el regreso. */
+                float tx=px-sinf(yaw)*0.95f, tz=pz+cosf(yaw)*0.95f;
+                float fx=tx-child_x, fz=tz-child_z;
+                float fd=sqrtf(fx*fx+fz*fz);
+                if(fd>0.42f){float step=fminf(0.045f,fd-0.42f);child_x+=fx/fd*step;child_z+=fz/fd*step;}
+                float ex=px-2.7f, ez=pz+1.8f;
+                if(chapter_stage==13 && ex*ex+ez*ez<3.2f){
+                    chapter_stage=14;
+                    start_dialogue(17,18,15);
+                }
+            }
         }
         /* La mision de rescate reemplaza temporalmente los objetivos de prueba. */
         if(!cinematic){
