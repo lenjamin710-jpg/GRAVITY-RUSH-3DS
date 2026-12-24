@@ -4,6 +4,7 @@
 #include <string.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <sys/stat.h>
 
 #define W 400
 #define H 240
@@ -861,8 +862,52 @@ static void draw_eye(gfx3dSide_t side,float eye){
     u16 w=0,h=0; uint8_t *fb=gfxGetFramebuffer(GFX_TOP,side,&w,&h);
     if(fb){scene(fb,eye);hud(fb,gravity?"GRAVEDAD ALTERADA":"HEKSEVILLE");draw_dialogue_top(fb);}
 }
+typedef struct {
+    uint32_t magic,version;
+    int chapter_stage,mission,navi_hp,crystal_count;
+    float px,pz,player_y,vy,vx,vz,yaw,house_fall_progress,child_x,child_z;
+    uint8_t crystals[3];
+} SaveData;
+static bool paused=false,save_exists=false;
+static int save_notice=0;
+static const char *SAVE_PATH="sdmc:/3ds/GravityRush3DS/save.dat";
+static bool save_game(void){
+    mkdir("sdmc:/3ds",0777);
+    mkdir("sdmc:/3ds/GravityRush3DS",0777);
+    SaveData d={0};
+    d.magic=0x47525333u; d.version=1;
+    d.chapter_stage=chapter_stage; d.mission=mission; d.navi_hp=navi_hp;
+    d.crystal_count=crystal_count;
+    d.px=px; d.pz=pz; d.player_y=player_y; d.vy=vy; d.vx=vx; d.vz=vz; d.yaw=yaw;
+    d.house_fall_progress=house_fall_progress; d.child_x=child_x; d.child_z=child_z;
+    for(int i=0;i<3;i++)d.crystals[i]=(uint8_t)crystals[i];
+    FILE *fp=fopen(SAVE_PATH,"wb");
+    if(!fp)return false;
+    bool ok=fwrite(&d,sizeof(d),1,fp)==1;
+    if(fclose(fp)!=0)ok=false;
+    save_exists=ok;
+    return ok;
+}
+static bool load_game(void){
+    FILE *fp=fopen(SAVE_PATH,"rb");
+    if(!fp)return false;
+    SaveData d={0};
+    bool ok=fread(&d,sizeof(d),1,fp)==1;
+    fclose(fp);
+    if(!ok || d.magic!=0x47525333u || d.version!=1 ||
+       d.chapter_stage<0 || d.chapter_stage>18)return false;
+    chapter_stage=d.chapter_stage; mission=d.mission; navi_hp=d.navi_hp;
+    crystal_count=d.crystal_count;
+    px=d.px; pz=d.pz; player_y=d.player_y; vy=d.vy; vx=d.vx; vz=d.vz; yaw=d.yaw;
+    house_fall_progress=d.house_fall_progress; child_x=d.child_x; child_z=d.child_z;
+    for(int i=0;i<3;i++)crystals[i]=d.crystals[i]!=0;
+    cinematic=false; opening_stage=2; dialogue=false; gravity=false;
+    camera_y=2.4f; cinematic_focal=190.0f;
+    save_exists=true;
+    return true;
+}
 int main(void){
-    gfxInitDefault(); gfxSet3D(false);
+    gfxInitDefault(); gfxSet3D(false);\n    load_game();
     while(aptMainLoop()){
         hidScanInput(); u32 down=hidKeysDown(),held=hidKeysHeld();
         circlePosition pad; hidCircleRead(&pad);
@@ -913,12 +958,17 @@ int main(void){
                 camera_y=1.85f; cinematic_focal=205.0f; yaw=0.0f;
             }
         }
-        if(!cinematic && (down&KEY_X))gravity=!gravity;
-        if(!cinematic && down&KEY_B && player_y<=0.02f){vy=0.055f;}
-        if(!cinematic && down&KEY_Y){dialogue=!dialogue;}
-        if(!cinematic && (down&KEY_A)){if(dialogue)advance_dialogue();else if(chapter_stage==10){float dx=px-5.0f,dz=pz+6.2f;if(dx*dx+dz*dz<5.0f && navi_hp>0){navi_hp--;attack_flash=0.18f;if(navi_hp<=0)start_dialogue(15,15,12);}}}
-        if(!cinematic && held&KEY_L)yaw-=0.025f;
-        if(!cinematic && held&KEY_R)yaw+=0.025f;
+        if(!cinematic && (down&KEY_START))paused=!paused;
+        if(paused && (down&KEY_B)){paused=false;save_notice=0;}
+        if(paused && (down&KEY_A)){
+            if(save_game())save_notice=90;else save_notice=-90;
+        }
+        if(!cinematic && !paused && (down&KEY_X))gravity=!gravity;
+        if(!cinematic && !paused && down&KEY_B && player_y<=0.02f){vy=0.055f;}
+        if(!cinematic && !paused && down&KEY_Y){dialogue=!dialogue;}
+        if(!cinematic && !paused && (down&KEY_A)){if(dialogue)advance_dialogue();else if(chapter_stage==10){float dx=px-5.0f,dz=pz+6.2f;if(dx*dx+dz*dz<5.0f && navi_hp>0){navi_hp--;attack_flash=0.18f;if(navi_hp<=0)start_dialogue(15,15,12);}}}
+        if(!cinematic && !paused && held&KEY_L)yaw-=0.025f;
+        if(!cinematic && !paused && held&KEY_R)yaw+=0.025f;
         if(!cinematic){
             /* Movimiento robusto: Circle Pad con zona muerta y cruceta como respaldo. */
             float rawx=(float)pad.dx, rawy=(float)pad.dy;
@@ -948,13 +998,13 @@ int main(void){
                 }
             }
         }
-        if(!cinematic && (down&KEY_TOUCH)){
+        if(!cinematic && !paused && (down&KEY_TOUCH)){
             touchPosition t;hidTouchRead(&t);
             if(dialogue && t.px>=74 && t.px<=246 && t.py>=184 && t.py<=220){
                 advance_dialogue();
             }
         }
-        if(!cinematic && held&KEY_TOUCH && !dialogue){
+        if(!cinematic && !paused && held&KEY_TOUCH && !dialogue){
             touchPosition t;hidTouchRead(&t);
             /* La pantalla tactil apunta el impulso gravitatorio:
                izquierda/derecha orienta el rumbo; arriba/abajo inclina el impulso. */
@@ -1065,6 +1115,28 @@ int main(void){
                  draw_text_any(bf,bw,bh,188,216,"DIRIGIR",rgb(220,205,180),1,65);
              }
          }}
+        if(paused){
+            u16 tw=0,th=0; uint8_t *tf=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,&tw,&th);
+            if(tf){
+                map_rect(tf,tw,th,74,55,252,132,rgb(24,23,34));
+                map_rect(tf,tw,th,77,58,246,126,rgb(179,126,87));
+                draw_text_any(tf,tw,th,145,72,"PAUSA",rgb(255,247,225),2,100);
+                draw_text_any(tf,tw,th,110,105,"A  GUARDAR PARTIDA",rgb(255,245,224),1,190);
+                draw_text_any(tf,tw,th,110,126,"B  CONTINUAR",rgb(255,245,224),1,190);
+                draw_text_any(tf,tw,th,110,151,save_exists?"PARTIDA GUARDADA":"SIN PARTIDA GUARDADA",rgb(220,205,180),1,190);
+                if(save_notice>0)draw_text_any(tf,tw,th,110,169,"GUARDADO CORRECTAMENTE",rgb(140,235,177),1,190);
+                else if(save_notice<0)draw_text_any(tf,tw,th,110,169,"ERROR AL GUARDAR",rgb(255,150,140),1,190);
+            }
+            u16 bw2=0,bh2=0;uint8_t *bf2=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&bw2,&bh2);
+            if(bf2){
+                map_rect(bf2,bw2,bh2,0,0,bw2,bh2,rgb(24,23,34));
+                draw_text_any(bf2,bw2,bh2,88,70,"PARTIDA EN PAUSA",rgb(255,239,205),2,160);
+                draw_text_any(bf2,bw2,bh2,54,112,"A: GUARDAR",rgb(255,245,224),1,130);
+                draw_text_any(bf2,bw2,bh2,54,132,"B: CONTINUAR",rgb(255,245,224),1,130);
+                draw_text_any(bf2,bw2,bh2,54,178,"GUARDADO EN LA SD",rgb(188,211,215),1,150);
+            }
+        }
+        if(save_notice>0)save_notice--; else if(save_notice<0)save_notice++;
         gfxFlushBuffers();gfxSwapBuffers();gspWaitForVBlank();
     }
     gfxExit();return 0;
