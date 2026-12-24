@@ -637,12 +637,32 @@ static void scene(uint8_t *fb,float eye){
     /* camino y marcas */
     for(int i=-2;i<=2;i++)box(fb,(float)i*1.8f,0.0f,3.0f,0.07f,0.015f,2.0f,rgb(204,191,168));
 }
+static void draw_text_any(uint8_t *fb,int w,int h,int x,int y,const char *s,Color c,int scale,int maxw);
 static void hud(uint8_t *fb,const char *s){
-    /* panel inferior simple */
-    for(int y=194;y<239;y++)for(int x=8;x<392;x++){
+    /* HUD compacto: objetivo, gravedad, cristales y altura. */
+    for(int y=194;y<240;y++)for(int x=8;x<392;x++){
         int i=(x*H+y)*3; fb[i]=24;fb[i+1]=19;fb[i+2]=32;
     }
-    /* HUD textual se dibuja en pantalla inferior con consola */
+    for(int x=8;x<392;x++)put(fb,x,194,rgb(218,192,153));
+    const char *goal="EXPLORE PLAZA";
+    if(chapter_stage<=2)goal="EXPLORE PLAZA";
+    else if(chapter_stage<=5)goal="FIND AUJEAN";
+    else if(chapter_stage<=8)goal="LEARN GRAVITY";
+    else if(chapter_stage<=11)goal="STOP THE NEVI";
+    else if(chapter_stage<=12)goal="RESCUE EUGIE";
+    else if(chapter_stage<=15)goal="RETURN TO AUJEAN";
+    else if(chapter_stage<=17)goal="FIND THE MYSTERIOUS DOOR";
+    else goal="CHAPTER COMPLETE";
+    draw_text_any(fb,W,H,16,201,"HEKSEVILLE",rgb(255,225,183),1,100);
+    draw_text_any(fb,W,H,130,201,goal,rgb(255,245,224),1,235);
+    draw_text_any(fb,W,H,16,216,gravity?"GRAVITY: ACTIVE":"GRAVITY: NORMAL",
+                  gravity?rgb(111,220,238):rgb(205,194,177),1,130);
+    draw_text_any(fb,W,H,178,216,"CRYSTALS",rgb(205,231,234),1,58);
+    for(int i=0;i<3;i++)map_disc(fb,W,H,244+i*13,220,3,
+                  i<crystal_count?rgb(105,229,238):rgb(73,79,91));
+    draw_text_any(fb,W,H,294,216,"ALT",rgb(220,205,180),1,22);
+    int bar=(int)(fminf(7.0f,player_y)/7.0f*48.0f);
+    for(int i=0;i<50;i++)put(fb,323+i,220,(i<bar)?rgb(111,220,238):rgb(65,66,78));
     (void)s;
 }
 
@@ -1021,18 +1041,28 @@ int main(void){
              map_rect(bf,bw,bh,0,21,bw,2,rgb(218,192,153));
              draw_text_any(bf,bw,bh,12,7,"HEKSEVILLE",rgb(255,239,205),1,110);
              draw_text_any(bf,bw,bh,205,7,"MAPA",rgb(188,211,215),1,70);
-             /* Leyenda inferior discreta, sin tapar la zona central. */
-             map_rect(bf,bw,bh,8,218,304,14,rgb(24,23,34));
-             map_disc(bf,bw,bh,18,225,3,rgb(245,226,176));
-             draw_text_any(bf,bw,bh,26,221,"KAT",rgb(255,245,224),1,36);
-             map_disc(bf,bw,bh,82,225,3,rgb(105,229,238));
-             draw_text_any(bf,bw,bh,90,221,"CRISTALES",rgb(205,231,234),1,82);
+             /* Objetivo y leyenda de controles, siempre visibles. */
+             draw_text_any(bf,bw,bh,10,26,"OBJ:",rgb(255,225,183),1,28);
+             const char *map_goal="EXPLORE PLAZA";
+             if(chapter_stage<=2)map_goal="EXPLORE PLAZA";
+             else if(chapter_stage<=5)map_goal="FIND AUJEAN";
+             else if(chapter_stage<=8)map_goal="LEARN GRAVITY";
+             else if(chapter_stage<=11)map_goal="STOP THE NEVI";
+             else if(chapter_stage<=12)map_goal="RESCUE EUGIE";
+             else if(chapter_stage<=15)map_goal="RETURN TO AUJEAN";
+             else if(chapter_stage<=17)map_goal="FIND THE DOOR";
+             else map_goal="CHAPTER COMPLETE";
+             draw_text_any(bf,bw,bh,43,26,map_goal,rgb(255,245,224),1,260);
+             map_rect(bf,bw,bh,8,220,304,16,rgb(24,23,34));
+             draw_text_any(bf,bw,bh,12,225,"PAD MOVE  B JUMP  X GRAVITY",rgb(220,205,180),1,170);
+             draw_text_any(bf,bw,bh,226,225,"A ACTION",rgb(255,225,183),1,72);
              if(dialogue){
-                 map_rect(bf,bw,bh,74,192,172,36,rgb(40,31,48));
-                 map_rect(bf,bw,bh,76,194,168,32,rgb(179,126,87));
-                 draw_text_any(bf,bw,bh,111,205,"SIGUIENTE",rgb(255,247,225),2,150);
+                 map_rect(bf,bw,bh,74,184,172,36,rgb(40,31,48));
+                 map_rect(bf,bw,bh,76,186,168,32,rgb(179,126,87));
+                 draw_text_any(bf,bw,bh,111,197,"SIGUIENTE",rgb(255,247,225),2,150);
              }else{
-                 draw_text_any(bf,bw,bh,184,221,"TACTIL: GRAVEDAD",rgb(220,205,180),1,125);
+                 draw_text_any(bf,bw,bh,188,207,"TOCA PARA",rgb(220,205,180),1,65);
+                 draw_text_any(bf,bw,bh,188,216,"DIRIGIR",rgb(220,205,180),1,65);
              }
          }}
         gfxFlushBuffers();gfxSwapBuffers();gspWaitForVBlank();
