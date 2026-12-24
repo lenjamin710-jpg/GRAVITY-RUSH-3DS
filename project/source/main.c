@@ -39,16 +39,16 @@ static int crystal_count=0;
 static const char *talk[]={
  "KAT: Donde estoy...? Que lugar tan extrano.",
  "DUSTY: Miau.",
- "KAT: Mi cuerpo... no pesa igual. Que esta pasando?",
+ "KAT: Estoy bien...? No recuerdo como llegue aqui.",
  "KAT: No recuerdo nada. Primero debo orientarme.",
- "KAT: Estoy flotando... Puedo cambiar mi gravedad!",
+ "KAT: No recuerdo nada. Primero debo orientarme.",
  "KAT: Ese gato... me esta siguiendo. Tu hiciste esto?",
  "AUJEAN: Tu! Necesito ayuda. Mi hijo, Eugie, sigue ahi abajo.",
  "KAT: Tranquilo. Lo encontrare y lo traere de vuelta.",
  "AUJEAN: Algo horrible aparecio entre las casas. Por favor, date prisa.",
  "TUTORIAL: MUEVETE CON EL CIRCLE PAD O LA CRUCETA.",
  "TUTORIAL: PULSA B PARA SALTAR.",
- "TUTORIAL: MANTEN X Y TOCA LA PANTALLA PARA DIRIGIR LA GRAVEDAD.",
+ "DUSTY: Miau... Una luz envuelve a Kat. Su poder despierta.",
  "KAT: Esa criatura debe ser un Nevi. Voy a apartarlo del camino.",
  "TUTORIAL: ACERCATE Y PULSA A PARA ATACAR.",
  "KAT: Ya esta a salvo. Tengo que encontrar al hijo del anciano.",
@@ -558,7 +558,7 @@ static void scene(uint8_t *fb,float eye){
     float gait=anim_time*10.0f;
     float air=fminf(1.0f,player_y/2.0f);
     float momentum=sqrtf(vx*vx+vy*vy+vz*vz);
-    float flight_pose=fmaxf(air,gravity?fminf(1.0f,0.25f+momentum*18.0f):0.0f);
+    float flight_pose=fmaxf(air,(chapter_stage>=8 && gravity)?fminf(1.0f,0.25f+momentum*18.0f):0.0f);
     float legA=sinf(gait)*0.22f*move_amount*(1.0f-flight_pose)+0.16f*flight_pose;
     float legB=-sinf(gait)*0.22f*move_amount*(1.0f-flight_pose)+0.16f*flight_pose;
     float liftA=fmaxf(0.0f,cosf(gait))*0.11f*move_amount*(1.0f-flight_pose)+0.08f*flight_pose;
@@ -725,8 +725,8 @@ static void hud(uint8_t *fb,const char *s){
     else goal="CHAPTER COMPLETE";
     draw_text_any(fb,W,H,16,201,"HEKSEVILLE",rgb(255,225,183),1,100);
     draw_text_any(fb,W,H,130,201,goal,rgb(255,245,224),1,235);
-    draw_text_any(fb,W,H,16,216,gravity?"GRAVITY: ACTIVE":"GRAVITY: NORMAL",
-                  gravity?rgb(111,220,238):rgb(205,194,177),1,130);
+    draw_text_any(fb,W,H,16,216,(chapter_stage>=8 && gravity)?"GRAVITY: ACTIVE":(chapter_stage<8?"GRAVITY: LOCKED":"GRAVITY: NORMAL"),
+                  (chapter_stage>=8 && gravity)?rgb(111,220,238):rgb(205,194,177),1,130);
     draw_text_any(fb,W,H,178,216,"CRYSTALS",rgb(205,231,234),1,58);
     for(int i=0;i<3;i++)map_disc(fb,W,H,244+i*13,220,3,
                   i<crystal_count?rgb(105,229,238):rgb(73,79,91));
@@ -1141,7 +1141,7 @@ int main(void){
             }
         }
 
-        if(!title_screen && !cinematic && !paused && (down&KEY_X))gravity=!gravity;
+        if(!title_screen && !cinematic && !paused && chapter_stage>=8 && (down&KEY_X))gravity=!gravity;\n        if(chapter_stage<8){gravity=false;vx=0.0f;vz=0.0f;}
         if(!title_screen && !cinematic && !paused && down&KEY_B && player_y<=0.02f){vy=0.055f;}
         if(!title_screen && !cinematic && !paused && down&KEY_Y){dialogue=!dialogue;}
         if(!title_screen && !cinematic && !paused && (down&KEY_A)){if(dialogue)advance_dialogue();else if(chapter_stage==10){float dx=px-5.0f,dz=pz+6.2f;if(dx*dx+dz*dz<5.0f && navi_hp>0){navi_hp--;attack_flash=0.18f;if(navi_hp<=0)start_dialogue(15,15,12);}}}
@@ -1198,7 +1198,7 @@ int main(void){
                 advance_dialogue();
             }
         }
-        if(!title_screen && !cinematic && !paused && held&KEY_TOUCH && !dialogue){
+        if(!title_screen && !cinematic && !paused && chapter_stage>=8 && held&KEY_TOUCH && !dialogue){
             touchPosition t;hidTouchRead(&t);
             /* La pantalla tactil apunta el impulso gravitatorio:
                izquierda/derecha orienta el rumbo; arriba/abajo inclina el impulso. */
