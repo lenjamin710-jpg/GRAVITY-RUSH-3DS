@@ -760,8 +760,9 @@ static uint8_t glyph_row(char ch,int row){
     }
 }
 static void pixel_any(uint8_t *fb,int w,int h,int x,int y,Color c){
-    if(x<0||x>=w||y<0||y>=h)return;
-    int i=(x*h+(h-1-y))*3; fb[i]=c.b;fb[i+1]=c.g;fb[i+2]=c.r;
+    /* Coordenadas logicas apaisadas; el framebuffer 3DS usa columnas de 240 px. */
+    if(!fb||x<0||x>=w||y<0||y>=h||y>=240)return;
+    int i=(x*240+(239-y))*3; fb[i]=c.b;fb[i+1]=c.g;fb[i+2]=c.r;
 }
 static void draw_text_any(uint8_t *fb,int w,int h,int x,int y,const char *s,Color c,int scale,int maxw){
     int ox=x;
@@ -822,8 +823,9 @@ static void advance_dialogue(void){
     dialogue=false;if(dialogue_after_stage>=0){chapter_stage=dialogue_after_stage;if(chapter_stage==18)save_game();}dialogue_after_stage=-1;dialogue_ticks=0;
 }
 static void map_pixel(uint8_t *fb,int w,int h,int x,int y,Color c){
-    if(x<0||x>=w||y<0||y>=h)return;
-    int i=(x*h+(h-1-y))*3; fb[i]=c.b; fb[i+1]=c.g; fb[i+2]=c.r;
+    /* gfxGetFramebuffer entrega memoria column-major: stride vertical fijo 240. */
+    if(!fb||x<0||x>=w||y<0||y>=h||y>=240)return;
+    int i=(x*240+(239-y))*3; fb[i]=c.b; fb[i+1]=c.g; fb[i+2]=c.r;
 }
 static void map_rect(uint8_t *fb,int w,int h,int x,int y,int rw,int rh,Color c){
     for(int xx=x;xx<x+rw;xx++)for(int yy=y;yy<y+rh;yy++)map_pixel(fb,w,h,xx,yy,c);
@@ -850,7 +852,7 @@ static void map_disc_ref(uint8_t *fb,int w,int h,int x,int y,int r,Color c){
 static void draw_map(void){
     u16 w=0,h=0;
     uint8_t *fb=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&w,&h);
-    if(!fb || w==0 || h==0)return;
+    if(!fb)return; w=320; h=240;
     map_rect(fb,w,h,0,0,(int)w,(int)h,rgb(31,38,51));
     /* Plano dibujado en coordenadas logicas 320x240 y escalado al framebuffer real. */
     for(int x=12;x<320;x+=42)map_rect_ref(fb,w,h,x,8,5,224,rgb(91,83,83));
@@ -895,7 +897,7 @@ static void draw_map(void){
 
 static void draw_eye(gfx3dSide_t side,float eye){
     u16 w=0,h=0; uint8_t *fb=gfxGetFramebuffer(GFX_TOP,side,&w,&h);
-    if(fb){scene(fb,eye);if(!cinematic)hud(fb,gravity?"GRAVEDAD ALTERADA":"HEKSEVILLE");draw_dialogue_top(fb);}
+    if(fb){w=400;h=240;scene(fb,eye);if(!cinematic)hud(fb,gravity?"GRAVEDAD ALTERADA":"HEKSEVILLE");draw_dialogue_top(fb);}
 }
 typedef struct {
     uint32_t magic,version;
@@ -1282,7 +1284,7 @@ int main(void){
         if(slider>0.01f) draw_eye(GFX_RIGHT,iod);
         draw_map();
         {u16 bw=0,bh=0;uint8_t *bf=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&bw,&bh);
-         if(bf){
+         if(bf){bw=320;bh=240;
              /* Cabecera del mapa: estilo de interfaz de aventura. */
              map_rect(bf,bw,bh,0,0,bw,22,rgb(24,23,34));
              map_rect(bf,bw,bh,0,21,bw,2,rgb(218,192,153));
@@ -1314,7 +1316,7 @@ int main(void){
          }}
         if(paused){
             u16 tw=0,th=0; uint8_t *tf=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,&tw,&th);
-            if(tf){
+            if(tf){tw=400;th=240;
                 map_rect(tf,tw,th,0,0,tw,th,rgb(24,23,34));
                 map_rect(tf,tw,th,0,0,tw,24,rgb(43,35,53));
                 map_rect(tf,tw,th,0,23,tw,2,rgb(218,192,153));
@@ -1367,6 +1369,7 @@ int main(void){
                 }
             }
             u16 bw2=0,bh2=0;uint8_t *bf2=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&bw2,&bh2);
+            if(bf2){bw2=320;bh2=240;}
             if(bf2 && pause_page!=2){
                 map_rect(bf2,bw2,bh2,0,0,bw2,bh2,rgb(24,23,34));
                 map_rect(bf2,bw2,bh2,0,0,bw2,22,rgb(43,35,53));
@@ -1383,7 +1386,7 @@ int main(void){
         }
         if(title_screen){
             u16 tw=0,th=0;uint8_t *tf=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,&tw,&th);
-            if(tf && tw>0 && th>0){
+            if(tf){tw=400;th=240;
                 /* Portada nocturna sin inventar retratos pixelados de Kat o Dusty. */
                 map_rect(tf,tw,th,0,0,tw,th,rgb(18,20,37));
                 for(int i=0;i<28;i++){
@@ -1403,7 +1406,7 @@ int main(void){
                 map_rect(tf,tw,th,(int)(tw*0.12f),(int)(th*0.95f),(int)(tw*0.76f),2,rgb(218,192,153));
             }
             u16 bw=0,bh=0;uint8_t *bf=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&bw,&bh);
-            if(bf && bw>0 && bh>0){
+            if(bf){bw=320;bh=240;
                 map_rect(bf,bw,bh,0,0,bw,bh,rgb(20,22,36));
                 map_rect(bf,bw,bh,0,0,bw,(int)(bh*0.13f),rgb(43,35,53));
                 draw_text_any(bf,bw,bh,(int)(bw*0.06f),(int)(bh*0.035f),"SELECCION DE PARTIDA",rgb(246,224,183),1,(int)(bw*0.88f));
