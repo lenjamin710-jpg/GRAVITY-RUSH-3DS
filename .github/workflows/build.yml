@@ -35,7 +35,7 @@ jobs:
           test -s GravityRush3DS.elf
           cat > GravityRush3DS.rsf <<'EOF'
           BasicInfo:
-            Title: "Gravity Rush 3DS - Chapter 1"
+            Title: "Gravity Rush 3D"
             CompanyCode: "00"
             ProductCode: "CTR-P-GR3D"
             ContentType: Application
@@ -55,7 +55,8 @@ jobs:
             EnableCrypt: false
             EnableCompress: true
           EOF
-          makerom -f cia -o GravityRush3DS.cia -rsf GravityRush3DS.rsf -target t -elf GravityRush3DS.elf -desc app:4
+          test -s GravityRush3DS.smdh
+          makerom -f cia -o GravityRush3DS.cia -rsf GravityRush3DS.rsf -target t -elf GravityRush3DS.elf -icon GravityRush3DS.smdh -desc app:4
           test -s GravityRush3DS.cia
           ls -lh GravityRush3DS.cia
 
