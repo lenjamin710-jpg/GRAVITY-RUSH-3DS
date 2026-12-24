@@ -24,6 +24,7 @@ static int dialogue_ticks=0;
 static int opening_stage=0; /* 0: manzana, 1: despertar con Dusty, 2: juego */
 static float apple_y=5.8f;
 static float camera_y=2.4f;
+static float camera_pitch=0.28f;
 static float cinematic_focal=190.0f;
 static int line=0, mission=0;
 static int chapter_stage=0, dialogue_end=5, dialogue_after_stage=-1, navi_hp=3;
@@ -97,7 +98,7 @@ static bool project(V3 p,float eye,float *x,float *y,float *z){
     float rx=dx*cs-dz*sn;
     float rz=dx*sn+dz*cs;
     float camz=7.0f+rz;
-    float camy=(p.y-camera_y)*0.94f-(rz-7.0f)*0.34f;
+    float camy=(p.y-camera_y)*0.94f-(rz-7.0f)*camera_pitch;
     float depth=camz-0.25f*camy;
     if(depth<0.25f) return false;
     const float focal=cinematic_focal;
@@ -956,11 +957,14 @@ static void draw_map(void){
     }else if(mission>=1){
         map_disc(fb,w,h,160,42,6,rgb(246,194,91));
     }
-    /* Kat: punto luminoso y flecha que indica su orientacion. */
-    int kx=(int)(160.0f+px*8.0f), ky=(int)(120.0f-pz*8.0f);
-    map_disc(fb,w,h,kx,ky,7,rgb(245,226,176));
+    /* Kat: marcador de alto contraste y flecha de orientacion. */
+    int kx=(int)((160.0f+px*8.0f)*(float)w/320.0f);
+    int ky=(int)((120.0f-pz*8.0f)*(float)h/240.0f);
+    int marker=(int)(7.0f*(float)w/320.0f); if(marker<5)marker=5;
+    map_disc(fb,w,h,kx,ky,marker+3,rgb(28,29,43));
+    map_disc(fb,w,h,kx,ky,marker,rgb(255,238,177));
     float dx=sinf(yaw), dy=-cosf(yaw);
-    for(int n=1;n<=12;n++)map_pixel(fb,w,h,kx+(int)(dx*n),ky+(int)(dy*n),rgb(255,255,245));
+    for(int n=1;n<=16;n++)map_pixel(fb,w,h,kx+(int)(dx*n*(float)w/320.0f),ky+(int)(dy*n*(float)h/240.0f),rgb(255,255,245));
     /* Marco y puntos de referencia en las esquinas. */
     map_rect(fb,w,h,4,4,w-8,2,rgb(218,192,153));
     map_rect(fb,w,h,4,h-6,w-8,2,rgb(218,192,153));
@@ -1031,7 +1035,7 @@ static bool load_game(void){
     house_fall_progress=d.house_fall_progress; child_x=d.child_x; child_z=d.child_z;
     for(int i=0;i<3;i++)crystals[i]=d.crystals[i]!=0;
     cinematic=false; opening_stage=2; dialogue=false; gravity=false;
-    camera_y=2.4f; cinematic_focal=190.0f;
+    camera_y=2.4f; camera_pitch=0.28f; cinematic_focal=190.0f;
     slot_exists[selected_slot]=true;
     save_exists=true;
     return true;
@@ -1042,6 +1046,7 @@ int main(void){
     while(aptMainLoop()){
         hidScanInput(); u32 down=hidKeysDown(),held=hidKeysHeld();
         circlePosition pad; hidCircleRead(&pad);
+        circlePosition cpad; hidCstickRead(&cpad);
         if(title_screen){
             if(down&KEY_UP)selected_slot=(selected_slot+2)%3;
             if(down&KEY_DOWN)selected_slot=(selected_slot+1)%3;
@@ -1150,6 +1155,15 @@ int main(void){
         if(!title_screen && !cinematic && !paused && (down&KEY_A)){if(dialogue)advance_dialogue();else if(chapter_stage==10){float dx=px-5.0f,dz=pz+6.2f;if(dx*dx+dz*dz<5.0f && navi_hp>0){navi_hp--;attack_flash=0.18f;if(navi_hp<=0)start_dialogue(15,15,12);}}}
         if(!title_screen && !cinematic && !paused && held&KEY_L)yaw+=(invert_camera?1.0f:-1.0f)*(0.0125f*(float)camera_sensitivity);
         if(!title_screen && !cinematic && !paused && held&KEY_R)yaw+=(invert_camera?-1.0f:1.0f)*(0.0125f*(float)camera_sensitivity);
+        /* C-stick: control independiente de la orientacion vertical de la camara.
+           En modelos sin C-stick el control L/R sigue disponible. */
+        if(!title_screen && !cinematic && !paused){
+            float cx=(float)cpad.dx, cy=(float)cpad.dy;
+            if(fabsf(cx)>24.0f)yaw+=(invert_camera?-1.0f:1.0f)*(cx/156.0f)*0.035f*(float)camera_sensitivity;
+            if(fabsf(cy)>24.0f){camera_pitch-=(cy/156.0f)*0.012f*(float)camera_sensitivity;
+                if(camera_pitch<0.12f)camera_pitch=0.12f;
+                if(camera_pitch>0.58f)camera_pitch=0.58f;}
+        }
         if(!title_screen && !cinematic && !paused){
             /* Movimiento robusto: Circle Pad con zona muerta y cruceta como respaldo. */
             float rawx=(float)pad.dx, rawy=(float)pad.dy;
@@ -1253,8 +1267,10 @@ int main(void){
             if(px < -9.0f){px=-9.0f;vx=0;} if(px > 9.0f){px=9.0f;vx=0;}
             if(pz < -11.0f){pz=-11.0f;vz=0;} if(pz > 6.0f){pz=6.0f;vz=0;}
             /* La camara acompana la altura de Kat sin saltos bruscos. */
-            float camera_target=2.4f+player_y*0.62f;
-            camera_y+=(camera_target-camera_y)*0.085f;
+            float camera_target=2.25f+player_y*0.58f;
+            camera_y+=(camera_target-camera_y)*0.12f;
+            if(camera_y<1.75f)camera_y=1.75f;
+            if(camera_y>6.5f)camera_y=6.5f;
             if(chapter_stage>=13){
                 if(mission==0 && (fabsf(px)>2.2f || fabsf(pz)>2.2f))mission=1;
                 if(mission==1 && gravity && player_y>1.5f)mission=2;
