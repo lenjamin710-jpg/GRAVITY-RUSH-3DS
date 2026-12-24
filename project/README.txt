@@ -1,18 +1,32 @@
-GRAVITYRUSH3DS - VERSION 0.3
-CAPITULO 1 DE PRUEBA + DIALOGOS
+GRAVITYRUSH3DS - PROTOTIPO 3D EXPERIMENTAL
 
-Este paquete contiene un prototipo narrativo y de movimiento para Nintendo 3DS/2DS.
+Esta version reemplaza la antigua pantalla de texto por una escena 3D
+renderizada por software sobre el framebuffer de Nintendo 3DS.
 
-ESTADO REAL
-- Prototipo 2D basado en consola de texto.
-- No renderiza un modelo 3D.
-- No es un port 3D completo de Gravity Rush.
-- La compilacion configurada genera .3dsx y .smdh; NO genera un CIA.
-- El empaquetado CIA requiere una etapa adicional que aun no esta configurada ni verificada.
+LO QUE INCLUYE
+- Escenario 3D de prueba con suelo, plataformas y edificios flotantes.
+- Personaje humanoide 3D provisional construido con geometria simple.
+- Camara en tercera persona que sigue al personaje.
+- Movimiento con Circle Pad.
+- Movimiento vertical de prueba con gravedad normal/alterada.
+- Vista estereoscopica experimental en la pantalla superior de 3DS.
+- Dialogo de prueba en pantalla inferior.
+
+IMPORTANTE: EL PERSONAJE NO ES EL MODELO ORIGINAL DE KAT.
+Todavia no se ha integrado el modelo 3D, texturas, rig, animaciones ni
+escenarios originales. Esta es una primera base tecnica 3D, no un port
+completo ni una reproduccion visual 1:1 de Gravity Rush. En Nintendo 2DS
+se muestra sin efecto estereoscopico.
+
+CONTROLES
+- Circle Pad: mover al personaje.
+- L / R: girar la camara.
+- X: alternar gravedad de prueba.
+- Tocar la pantalla inferior: orientar la camara y activar gravedad.
+- A: mostrar/avanzar dialogo.
+- START: salir.
 
 COMPILACION
-El workflow .github/workflows/build.yml compila el 3DSX y publica los archivos
-como artefacto descargable en GitHub Actions.
-
-CONTROLES Y CAPITULO
-Se mantienen los dialogos, controles y progresion del capitulo de prueba.
+El workflow de GitHub Actions compila el proyecto con devkitARM/libctru,
+empaqueta un CIA y publica el CIA y el 3DSX como artefactos. La compilacion
+debe completarse correctamente antes de instalar esta version.
