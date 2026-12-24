@@ -24,6 +24,8 @@ static float apple_y=5.8f;
 static float camera_y=2.4f;
 static float cinematic_focal=190.0f;
 static int line=0, mission=0;
+static int chapter_stage=0, dialogue_end=5, dialogue_after_stage=-1, navi_hp=3;
+static float attack_flash=0.0f;
 static float anim_time=0.0f;
 static float move_amount=0.0f;
 static bool crystals[3]={false,false,false};
@@ -34,7 +36,17 @@ static const char *talk[]={
  "KAT: Siento que la gravedad esta cambiando...",
  "KAT: Tengo que encontrar un lugar seguro.",
  "KAT: ¡Puedo impulsarme hacia arriba!",
- "KAT: Dusty, creo que podemos controlar la gravedad."
+ "KAT: Dusty, creo que podemos controlar la gravedad.",
+ "ANCIANO: Joven, necesito tu ayuda. Mi hijo esta atrapado en la zona baja.",
+ "KAT: Que ha pasado? Puedo intentar ayudarlo.",
+ "ANCIANO: Una criatura oscura aparecio cerca de el. Por favor, traemelo de vuelta.",
+ "TUTORIAL: MUEVETE CON EL CIRCLE PAD O LA CRUCETA.",
+ "TUTORIAL: PULSA B PARA SALTAR.",
+ "TUTORIAL: MANTEN X Y TOCA LA PANTALLA PARA DIRIGIR LA GRAVEDAD.",
+ "KAT: Esa criatura debe ser el Navi. Voy a apartarlo del camino.",
+ "TUTORIAL: ACERCATE Y PULSA A PARA ATACAR.",
+ "KAT: Ya esta a salvo. Tengo que encontrar al hijo del anciano.",
+ "HIJO: Gracias por ayudarme. Volvamos con mi padre."
 };
 static const char *objectives[]={
  "OBJETIVO: Explora la plaza.",
@@ -198,6 +210,38 @@ static void draw_npc(uint8_t *fb,float x,float z,float phase,Color coat,Color ha
     /* ojos sencillos orientados hacia la plaza */
     box(fb,x-0.052f,1.095f,z-0.126f,0.025f,0.035f,0.012f,rgb(54,42,43));
     box(fb,x+0.052f,1.095f,z-0.126f,0.025f,0.035f,0.012f,rgb(54,42,43));
+}
+static void draw_old_man(uint8_t *fb){
+    float x=2.7f,z=-1.8f,sway=0.025f*sinf(anim_time*1.5f);
+    ellipsoid(fb,x-0.07f,0.31f,z,0.075f,0.29f,0.08f,rgb(75,62,57));
+    ellipsoid(fb,x+0.07f,0.31f,z,0.075f,0.29f,0.08f,rgb(75,62,57));
+    ellipsoid(fb,x,0.76f,z,0.24f,0.34f,0.17f,rgb(105,112,124));
+    ellipsoid(fb,x-0.25f,0.67f,z+sway,0.07f,0.25f,0.08f,rgb(188,151,126));
+    ellipsoid(fb,x+0.25f,0.67f,z-sway,0.07f,0.25f,0.08f,rgb(188,151,126));
+    ellipsoid(fb,x,1.23f,z,0.17f,0.19f,0.15f,rgb(207,168,143));
+    ellipsoid(fb,x,1.34f,z+0.025f,0.18f,0.10f,0.16f,rgb(221,218,203));
+    ellipsoid(fb,x-0.12f,1.19f,z+0.02f,0.07f,0.13f,0.08f,rgb(221,218,203));
+    ellipsoid(fb,x+0.12f,1.19f,z+0.02f,0.07f,0.13f,0.08f,rgb(221,218,203));
+    box(fb,x+0.36f,0.0f,z-0.02f,0.045f,0.94f,0.045f,rgb(91,62,45));
+    ellipsoid(fb,x+0.36f,0.96f,z-0.02f,0.07f,0.07f,0.07f,rgb(178,143,95));
+}
+static void draw_child(uint8_t *fb){
+    float x=5.6f,z=-7.4f;
+    ellipsoid(fb,x-0.06f,0.22f,z,0.06f,0.20f,0.06f,rgb(52,49,64));
+    ellipsoid(fb,x+0.06f,0.22f,z,0.06f,0.20f,0.06f,rgb(52,49,64));
+    ellipsoid(fb,x,0.57f,z,0.17f,0.22f,0.13f,rgb(83,133,154));
+    ellipsoid(fb,x,0.91f,z,0.13f,0.15f,0.12f,rgb(225,185,157));
+    ellipsoid(fb,x,1.02f,z+0.015f,0.14f,0.08f,0.13f,rgb(111,77,56));
+}
+static void draw_navi(uint8_t *fb){
+    if(chapter_stage<10 || chapter_stage>=11)return;
+    float x=5.0f,z=-6.2f,bob=0.16f*sinf(anim_time*2.8f);
+    Color core=attack_flash>0.0f?rgb(232,118,105):rgb(49,39,75);
+    ellipsoid(fb,x,1.05f+bob,z,0.48f,0.53f,0.42f,core);
+    ellipsoid(fb,x,1.06f+bob,z-0.30f,0.28f,0.32f,0.18f,rgb(28,25,48));
+    for(int i=0;i<6;i++){float a=(float)i*1.0472f+anim_time*0.22f;ellipsoid(fb,x+cosf(a)*0.53f,1.05f+bob+sinf(a)*0.52f,z,0.15f,0.19f,0.15f,rgb(66,51,94));}
+    ellipsoid(fb,x-0.10f,1.10f+bob,z-0.45f,0.045f,0.055f,0.025f,rgb(245,85,91));
+    ellipsoid(fb,x+0.10f,1.10f+bob,z-0.45f,0.045f,0.055f,0.025f,rgb(245,85,91));
 }
 static void draw_npcs(uint8_t *fb){
     draw_npc(fb,-5.2f,1.1f,0.0f,rgb(73,105,145),rgb(91,57,48));
@@ -366,6 +410,9 @@ static void scene(uint8_t *fb,float eye){
     } else {
         plaza_scene(fb);
         draw_npcs(fb);
+        if(chapter_stage<3)draw_old_man(fb);
+        if(chapter_stage>=12)draw_child(fb);
+        draw_navi(fb);
     }
     if(!cinematic){
     /* Cristales flotantes que marcan el punto de interés de la plaza. */
@@ -531,6 +578,12 @@ static void draw_dialogue_top(uint8_t *fb){
     draw_text_any(fb,W,H,18,198,talk[line],rgb(255,245,224),2,354);
 }
 
+static void start_dialogue(int first,int last,int after_stage){dialogue=true;line=first;dialogue_end=last;dialogue_after_stage=after_stage;}
+static void advance_dialogue(void){
+    if(!dialogue){start_dialogue(0,5,-1);return;}
+    if(line<dialogue_end){line++;return;}
+    dialogue=false;if(dialogue_after_stage>=0)chapter_stage=dialogue_after_stage;dialogue_after_stage=-1;
+}
 static void map_pixel(uint8_t *fb,int w,int h,int x,int y,Color c){
     if(x<0||x>=w||y<0||y>=h)return;
     int i=(x*h+(h-1-y))*3; fb[i]=c.b; fb[i+1]=c.g; fb[i+2]=c.r;
@@ -594,7 +647,7 @@ int main(void){
             }else{
                 cinematic=false; opening_stage=2; cinematic_frame=0;
                 camera_y=2.4f; cinematic_focal=190.0f; yaw=0.0f;
-                dialogue=true; line=0;
+                start_dialogue(0,5,1);
             }
         }
         if(cinematic){
@@ -604,7 +657,7 @@ int main(void){
                 cinematic_focal=205.0f+8.0f*sinf((float)cinematic_frame*0.012f);
                 if(cinematic_frame>=330){
                     cinematic=false; opening_stage=2; camera_y=2.4f;
-                    cinematic_focal=190.0f; yaw=0.0f; dialogue=true; line=0;
+                    cinematic_focal=190.0f; yaw=0.0f; start_dialogue(0,5,1);
                 }
             } else if(cinematic_frame<100){
                 float t=(float)cinematic_frame/100.0f;
@@ -636,7 +689,7 @@ int main(void){
         if(!cinematic && (down&KEY_X))gravity=!gravity;
         if(!cinematic && down&KEY_B && player_y<=0.02f){vy=0.055f;}
         if(!cinematic && down&KEY_Y){dialogue=!dialogue;}
-        if(!cinematic && (down&KEY_A)){if(!dialogue){dialogue=true;line=0;}else if(line<5)line++;else dialogue=false;}
+        if(!cinematic && (down&KEY_A)){if(dialogue)advance_dialogue();else if(chapter_stage==10){float dx=px-5.0f,dz=pz+6.2f;if(dx*dx+dz*dz<5.0f && navi_hp>0){navi_hp--;attack_flash=0.18f;if(navi_hp<=0)start_dialogue(15,15,12);}}}
         if(!cinematic && held&KEY_L)yaw-=0.025f;
         if(!cinematic && held&KEY_R)yaw+=0.025f;
         if(!cinematic){
@@ -660,7 +713,7 @@ int main(void){
             if(pz < -11.0f) pz=-11.0f;
             if(pz > 6.0f) pz=6.0f;
             anim_time+=0.060f;
-            for(int i=0;i<3;i++)if(!crystals[i]){
+            for(int i=0;i<3;i++)if(chapter_stage>=13 && !crystals[i]){
                 float cx=-3.0f+(float)i*3.0f;
                 float dx=px-cx, dz=pz+4.8f;
                 if(dx*dx+dz*dz<0.72f && fabsf(player_y-0.35f)<1.25f){
@@ -671,7 +724,7 @@ int main(void){
         if(!cinematic && (down&KEY_TOUCH)){
             touchPosition t;hidTouchRead(&t);
             if(t.px>=74 && t.px<=246 && t.py>=192 && t.py<=228){
-                if(!dialogue){dialogue=true;line=0;}else if(line<5)line++;else dialogue=false;
+                advance_dialogue();
             }
         }
         if(!cinematic && (held&KEY_TOUCH)){
@@ -700,7 +753,16 @@ int main(void){
                 vx*=0.94f;vz*=0.94f;
             }
         }
-        /* Progreso real del capítulo: explorar, elevarse y alcanzar la torre. */
+        if(!cinematic){
+            if(attack_flash>0.0f)attack_flash-=0.06f;
+            if(chapter_stage==1 && !dialogue){float dx=px-2.7f,dz=pz+1.8f;if(dx*dx+dz*dz<2.0f)start_dialogue(6,8,3);}
+            if(chapter_stage==3 && !dialogue)start_dialogue(9,9,4);
+            if(chapter_stage==4 && move_amount>0.15f)start_dialogue(10,10,6);
+            if(chapter_stage==6 && !dialogue && (down&KEY_B))start_dialogue(11,11,8);
+            if(chapter_stage==8 && gravity && player_y>0.7f)start_dialogue(12,14,10);
+            if(chapter_stage==12 && !dialogue){float dx=px-5.6f,dz=pz+7.4f;if(dx*dx+dz*dz<2.2f)start_dialogue(16,16,13);}
+        }
+        /* La mision de rescate reemplaza temporalmente los objetivos de prueba. */
         if(!cinematic){
             player_y+=vy;
             px+=vx;pz+=vz;
@@ -711,14 +773,10 @@ int main(void){
             /* La camara acompana la altura de Kat sin saltos bruscos. */
             float camera_target=2.4f+player_y*0.62f;
             camera_y+=(camera_target-camera_y)*0.085f;
-            if(mission==0 && (fabsf(px)>2.2f || fabsf(pz)>2.2f)){
-                mission=1; dialogue=true; line=2;
-            }
-            if(mission==1 && gravity && player_y>1.5f){
-                mission=2; dialogue=true; line=4;
-            }
-            if(mission==2 && pz < -7.2f){
-                mission=3; dialogue=true; line=5;
+            if(chapter_stage>=13){
+                if(mission==0 && (fabsf(px)>2.2f || fabsf(pz)>2.2f))mission=1;
+                if(mission==1 && gravity && player_y>1.5f)mission=2;
+                if(mission==2 && pz < -7.2f)mission=3;
             }
         }
         /* Calcular seno/coseno de camara una vez por frame, no por vertice. */
