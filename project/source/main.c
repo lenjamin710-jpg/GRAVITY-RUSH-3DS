@@ -952,6 +952,9 @@ typedef struct {
 } SaveData;
 static bool paused=false,save_exists=false,title_screen=true;
 static int save_notice=0;
+static int pause_page=0, pause_selection=0;
+static int camera_sensitivity=2;
+static bool invert_camera=false;
 static const char *SAVE_PATH="sdmc:/3ds/GravityRush3DS/save.dat";
 static bool save_game(void){
     mkdir("sdmc:/3ds",0777);
@@ -1055,15 +1058,39 @@ int main(void){
             }
         }
         if(!title_screen && dialogue && !paused && !cinematic)dialogue_ticks++;
-        if(!title_screen && !cinematic && (down&KEY_START))paused=!paused;
-        if(paused && (down&KEY_B)){paused=false;save_notice=0;}
+        if(!title_screen && !cinematic && (down&KEY_START)){paused=!paused;pause_page=0;pause_selection=0;}
+        if(paused){
+            if(pause_page==0){
+                if(down&KEY_UP)pause_selection=(pause_selection+5)%6;
+                if(down&KEY_DOWN)pause_selection=(pause_selection+1)%6;
+                if(down&KEY_B){paused=false;save_notice=0;}
+                if(down&KEY_A){
+                    if(pause_selection==0){paused=false;save_notice=0;}
+                    else if(pause_selection==1)pause_page=1;
+                    else if(pause_selection==2)pause_page=2;
+                    else if(pause_selection==3)pause_page=3;
+                    else if(pause_selection==4)pause_page=4;
+                    else if(pause_selection==5){title_screen=true;paused=false;pause_page=0;dialogue=false;cinematic=false;gravity=false;}
+                }
+            }else if(pause_page==3){
+                if(down&KEY_UP)pause_selection=(pause_selection+2)%3;
+                if(down&KEY_DOWN)pause_selection=(pause_selection+1)%3;
+                if(down&KEY_LEFT || down&KEY_RIGHT || down&KEY_A){
+                    if(pause_selection==0){camera_sensitivity+=((down&KEY_LEFT)?-1:1);if(camera_sensitivity<1)camera_sensitivity=1;if(camera_sensitivity>4)camera_sensitivity=4;}
+                    else if(pause_selection==1)invert_camera=!invert_camera;
+                }
+                if(down&KEY_B){pause_page=0;pause_selection=3;}
+            }else{
+                if(down&KEY_B || down&KEY_A){pause_page=0;pause_selection=0;}
+            }
+        }
 
         if(!title_screen && !cinematic && !paused && (down&KEY_X))gravity=!gravity;
         if(!title_screen && !cinematic && !paused && down&KEY_B && player_y<=0.02f){vy=0.055f;}
         if(!title_screen && !cinematic && !paused && down&KEY_Y){dialogue=!dialogue;}
         if(!title_screen && !cinematic && !paused && (down&KEY_A)){if(dialogue)advance_dialogue();else if(chapter_stage==10){float dx=px-5.0f,dz=pz+6.2f;if(dx*dx+dz*dz<5.0f && navi_hp>0){navi_hp--;attack_flash=0.18f;if(navi_hp<=0)start_dialogue(15,15,12);}}}
-        if(!title_screen && !cinematic && !paused && held&KEY_L)yaw-=0.025f;
-        if(!title_screen && !cinematic && !paused && held&KEY_R)yaw+=0.025f;
+        if(!title_screen && !cinematic && !paused && held&KEY_L)yaw+=(invert_camera?1.0f:-1.0f)*(0.0125f*(float)camera_sensitivity);
+        if(!title_screen && !cinematic && !paused && held&KEY_R)yaw+=(invert_camera?-1.0f:1.0f)*(0.0125f*(float)camera_sensitivity);
         if(!title_screen && !cinematic && !paused){
             /* Movimiento robusto: Circle Pad con zona muerta y cruceta como respaldo. */
             float rawx=(float)pad.dx, rawy=(float)pad.dy;
@@ -1217,22 +1244,68 @@ int main(void){
         if(paused){
             u16 tw=0,th=0; uint8_t *tf=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,&tw,&th);
             if(tf){
-                map_rect(tf,tw,th,74,55,252,132,rgb(24,23,34));
-                map_rect(tf,tw,th,77,58,246,126,rgb(179,126,87));
-                draw_text_any(tf,tw,th,145,72,"PAUSA",rgb(255,247,225),2,100);
-                draw_text_any(tf,tw,th,110,105,"GUARDADO AUTOMATICO",rgb(255,245,224),1,190);
-                draw_text_any(tf,tw,th,110,126,"B  CONTINUAR",rgb(255,245,224),1,190);
-                draw_text_any(tf,tw,th,110,151,save_exists?"CAPITULO COMPLETADO":"SIN CAPITULO COMPLETADO",rgb(220,205,180),1,190);
-                if(save_notice>0)draw_text_any(tf,tw,th,110,169,"GUARDADO CORRECTAMENTE",rgb(140,235,177),1,190);
-                else if(save_notice<0)draw_text_any(tf,tw,th,110,169,"ERROR AL GUARDAR",rgb(255,150,140),1,190);
+                map_rect(tf,tw,th,0,0,tw,th,rgb(24,23,34));
+                map_rect(tf,tw,th,0,0,tw,24,rgb(43,35,53));
+                map_rect(tf,tw,th,0,23,tw,2,rgb(218,192,153));
+                draw_text_any(tf,tw,th,16,7,"GRAVITY RUSH",rgb(255,239,205),2,180);
+                if(pause_page==0){
+                    const char *items[6]={"CONTINUAR","MISIONES","MAPA","AJUSTES","CONTROLES","VOLVER AL TITULO"};
+                    draw_text_any(tf,tw,th,24,42,"MENU DE PAUSA",rgb(230,164,111),2,190);
+                    for(int i=0;i<6;i++){
+                        int yy=72+i*25;
+                        if(i==pause_selection)map_rect(tf,tw,th,18,yy-4,220,21,rgb(82,61,72));
+                        draw_text_any(tf,tw,th,30,yy,items[i],i==pause_selection?rgb(255,247,225):rgb(208,195,184),1,200);
+                    }
+                    draw_text_any(tf,tw,th,258,78,"A: ELEGIR",rgb(255,239,205),1,125);
+                    draw_text_any(tf,tw,th,258,101,"B: VOLVER",rgb(220,205,180),1,125);
+                    draw_text_any(tf,tw,th,258,140,"GUARDADO",rgb(230,164,111),1,120);
+                    draw_text_any(tf,tw,th,258,157,"AL FINAL",rgb(230,164,111),1,120);
+                    draw_text_any(tf,tw,th,258,185,save_exists?"HAY PARTIDA":"SIN PARTIDA",rgb(208,195,184),1,130);
+                }else if(pause_page==1){
+                    draw_text_any(tf,tw,th,24,48,"MISIONES",rgb(230,164,111),2,180);
+                    const char *goal=chapter_stage<=2?"Explora la plaza":chapter_stage<=5?"Encuentra a Aujean":chapter_stage<=8?"Aprende a usar la gravedad":chapter_stage<=11?"Deten a los Nevi":chapter_stage<=13?"Rescata a Eugie":chapter_stage<=15?"Regresa con Aujean":chapter_stage<=17?"Busca la puerta misteriosa":"Capitulo 1 completado";
+                    draw_text_any(tf,tw,th,28,94,"OBJETIVO ACTUAL:",rgb(255,239,205),1,220);
+                    draw_text_any(tf,tw,th,28,119,goal,rgb(220,205,180),1,320);
+                    draw_text_any(tf,tw,th,28,165,"CRISTALES:",rgb(255,239,205),1,120);
+                    draw_text_any(tf,tw,th,145,165,crystal_count==3?"3 / 3":crystal_count==2?"2 / 3":crystal_count==1?"1 / 3":"0 / 3",rgb(220,205,180),1,90);
+                    draw_text_any(tf,tw,th,28,207,"A o B: VOLVER",rgb(188,211,215),1,160);
+                }else if(pause_page==2){
+                    draw_text_any(tf,tw,th,24,48,"MAPA DE HEKSEVILLE",rgb(230,164,111),2,240);
+                    draw_text_any(tf,tw,th,28,94,"PANTALLA INFERIOR",rgb(255,239,205),1,220);
+                    draw_text_any(tf,tw,th,28,120,"Muestra tu posicion y el objetivo.",rgb(220,205,180),1,330);
+                    draw_text_any(tf,tw,th,28,207,"A o B: VOLVER",rgb(188,211,215),1,160);
+                }else if(pause_page==3){
+                    draw_text_any(tf,tw,th,24,48,"AJUSTES",rgb(230,164,111),2,180);
+                    const char *sens=camera_sensitivity==1?"BAJA":camera_sensitivity==2?"NORMAL":camera_sensitivity==3?"ALTA":"MAXIMA";
+                    draw_text_any(tf,tw,th,28,91,"SENSIBILIDAD CAMARA",rgb(255,239,205),1,250);
+                    draw_text_any(tf,tw,th,28,114,sens,rgb(220,205,180),1,150);
+                    draw_text_any(tf,tw,th,28,147,"INVERTIR CAMARA",rgb(255,239,205),1,220);
+                    draw_text_any(tf,tw,th,250,147,invert_camera?"SI":"NO",rgb(220,205,180),1,50);
+                    draw_text_any(tf,tw,th,28,178,"AUDIO: PROXIMAMENTE",rgb(188,211,215),1,220);
+                    draw_text_any(tf,tw,th,28,207,"ARRIBA/ABAJO: ELEGIR  L/R: CAMBIAR",rgb(188,211,215),1,330);
+                }else{
+                    draw_text_any(tf,tw,th,24,48,"CONTROLES",rgb(230,164,111),2,180);
+                    draw_text_any(tf,tw,th,28,83,"CIRCLE PAD / CRUCETA: MOVER",rgb(255,239,205),1,330);
+                    draw_text_any(tf,tw,th,28,108,"B: SALTAR",rgb(220,205,180),1,200);
+                    draw_text_any(tf,tw,th,28,133,"X + PANTALLA TACTIL: GRAVEDAD",rgb(220,205,180),1,340);
+                    draw_text_any(tf,tw,th,28,158,"L / R: GIRAR CAMARA",rgb(220,205,180),1,250);
+                    draw_text_any(tf,tw,th,28,183,"A: ACCION / DIALOGO",rgb(220,205,180),1,250);
+                    draw_text_any(tf,tw,th,28,207,"A o B: VOLVER",rgb(188,211,215),1,160);
+                }
             }
             u16 bw2=0,bh2=0;uint8_t *bf2=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&bw2,&bh2);
-            if(bf2){
+            if(bf2 && pause_page!=2){
                 map_rect(bf2,bw2,bh2,0,0,bw2,bh2,rgb(24,23,34));
-                draw_text_any(bf2,bw2,bh2,88,70,"PARTIDA EN PAUSA",rgb(255,239,205),2,160);
-                draw_text_any(bf2,bw2,bh2,54,112,"GUARDADO AL FINAL",rgb(255,245,224),1,150);
-                draw_text_any(bf2,bw2,bh2,54,132,"B: CONTINUAR",rgb(255,245,224),1,130);
-                draw_text_any(bf2,bw2,bh2,54,178,"AL COMPLETAR CAPITULO",rgb(188,211,215),1,170);
+                map_rect(bf2,bw2,bh2,0,0,bw2,22,rgb(43,35,53));
+                draw_text_any(bf2,bw2,bh2,12,7,"PAUSA",rgb(255,239,205),1,90);
+                draw_text_any(bf2,bw2,bh2,18,58,pause_page==0?"USA ARRIBA Y ABAJO":pause_page==3?"AJUSTES DE CAMARA":"INFORMACION",rgb(230,164,111),1,230);
+                draw_text_any(bf2,bw2,bh2,18,91,"A: SELECCIONAR",rgb(220,205,180),1,180);
+                draw_text_any(bf2,bw2,bh2,18,117,"B: VOLVER",rgb(220,205,180),1,150);
+                draw_text_any(bf2,bw2,bh2,18,174,"PROGRESO DEL CAPITULO",rgb(255,239,205),1,230);
+                draw_text_any(bf2,bw2,bh2,18,198,save_exists?"GUARDADO DISPONIBLE":"SE GUARDA AL COMPLETAR",rgb(188,211,215),1,260);
+            }else if(bf2){
+                map_rect(bf2,bw2,bh2,0,0,bw2,22,rgb(43,35,53));
+                draw_text_any(bf2,bw2,bh2,12,7,"MAPA - B PARA VOLVER",rgb(255,239,205),1,240);
             }
         }
         if(title_screen){
