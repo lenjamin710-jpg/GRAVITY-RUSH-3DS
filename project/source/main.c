@@ -340,8 +340,18 @@ static void scene(uint8_t *fb,float eye){
     ellipsoid(fb,x-0.12f-wind*1.4f,ky+1.10f,z+0.66f,0.085f,0.09f,0.47f,hairlight);
     /* Diadema oscura y ojos visibles en la cara frontal (-Z). */
     box(fb,x,ky+1.70f,z-0.015f,0.31f,0.055f,0.19f,rgb(35,29,43));
-    box(fb,x-0.075f,ky+1.40f,z-0.171f,0.052f,0.052f,0.018f,rgb(175,49,72));
-    box(fb,x+0.075f,ky+1.40f,z-0.171f,0.052f,0.052f,0.018f,rgb(175,49,72));
+    /* Ojos anime completos: blanco, iris carmesi, pupila y brillo. */
+    box(fb,x-0.075f,ky+1.405f,z-0.181f,0.070f,0.092f,0.018f,rgb(255,235,222));
+    box(fb,x+0.075f,ky+1.405f,z-0.181f,0.070f,0.092f,0.018f,rgb(255,235,222));
+    box(fb,x-0.075f,ky+1.400f,z-0.194f,0.043f,0.070f,0.012f,rgb(183,43,72));
+    box(fb,x+0.075f,ky+1.400f,z-0.194f,0.043f,0.070f,0.012f,rgb(183,43,72));
+    box(fb,x-0.075f,ky+1.397f,z-0.203f,0.020f,0.050f,0.010f,rgb(48,31,43));
+    box(fb,x+0.075f,ky+1.397f,z-0.203f,0.020f,0.050f,0.010f,rgb(48,31,43));
+    box(fb,x-0.086f,ky+1.427f,z-0.211f,0.014f,0.020f,0.008f,rgb(255,255,245));
+    box(fb,x+0.064f,ky+1.427f,z-0.211f,0.014f,0.020f,0.008f,rgb(255,255,245));
+    /* Nariz y boca sutiles para que el rostro se lea a distancia. */
+    box(fb,x,ky+1.365f,z-0.190f,0.018f,0.018f,0.010f,rgb(208,139,126));
+    box(fb,x,ky+1.333f,z-0.190f,0.040f,0.010f,0.010f,rgb(137,65,78));
     /* Dusty: pequeño familiar oscuro, con orejas y cola que flotan */
     float dy=ky+0.24f+0.07f*sinf(anim_time*3.0f);
     ellipsoid(fb,x+0.72f,dy,z+0.35f,0.23f,0.17f,0.22f,rgb(39,34,59));
