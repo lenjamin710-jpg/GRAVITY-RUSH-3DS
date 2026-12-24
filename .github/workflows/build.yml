@@ -27,7 +27,6 @@ jobs:
           curl -L --fail --silent --show-error https://github.com/3DSGuy/Project_CTR/releases/download/makerom-v0.18.3/makerom-v0.18.3-ubuntu_x86_64.zip -o /tmp/makerom.zip
           unzip -o /tmp/makerom.zip -d /tmp/makerom
           install -m 755 /tmp/makerom/makerom /usr/local/bin/makerom
-          makerom --help
 
       - name: Build CIA
         working-directory: project
