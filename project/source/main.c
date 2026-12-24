@@ -28,7 +28,7 @@ static int chapter_stage=0, dialogue_end=5, dialogue_after_stage=-1, navi_hp=3;
 static float attack_flash=0.0f;
 static float child_x=5.6f, child_z=-7.4f;
 static float anim_time=0.0f;
-static float portal_progress=0.0f;
+static float house_fall_progress=0.0f;
 static float move_amount=0.0f;
 static bool crystals[3]={false,false,false};
 static int crystal_count=0;
@@ -50,9 +50,15 @@ static const char *talk[]={
  "KAT: Ya esta a salvo. Tengo que encontrar al hijo del anciano.",
  "NAVI: criatura derrotada.",
  "HIJO: Gracias por ayudarme. Volvamos con mi padre.",
- "HIJO: Nuestra casa... Que ha pasado aqui?",
- "HIJO: Nos salvaste, pero lo has destruido todo! No te acerques.",
- "ANCIANO: Mi hogar... Despues de todo, esto tambien es culpa tuya, Kat."
+ "HIJO: Nuestra casa! Se esta deslizando hacia el vacio!",
+ "KAT: Aguanta! Intentare devolverla a tierra firme!",
+ "HIJO: No! La casa ha caido... Tu la has empujado!",
+ "ANCIANO: Salvaste a mi hijo, pero nos has quitado nuestro hogar!",
+ "KAT: Yo solo queria ayudar... No puedo quedarme aqui.",
+ "KAT: Que es esa puerta? Tengo que averiguar que esta pasando.",
+ "KAT: No puedo quedarme. Tengo que escapar de aqui.",
+ "DUSTY: Miau...",
+ "CAPITULO 1: La puerta misteriosa."
 };
 static const char *objectives[]={
  "OBJETIVO: Explora la plaza.",
@@ -239,49 +245,51 @@ static void draw_child(uint8_t *fb){
     ellipsoid(fb,x,0.91f,z,0.13f,0.15f,0.12f,rgb(225,185,157));
     ellipsoid(fb,x,1.02f,z+0.015f,0.14f,0.08f,0.13f,rgb(111,77,56));
 }
-static void draw_ruined_home(uint8_t *fb){
-    if(chapter_stage<13 || portal_progress<0.96f)return;
-    box(fb,3.55f,0.42f,-2.75f,0.72f,0.42f,0.10f,rgb(105,91,83));
-    box(fb,4.18f,0.24f,-2.35f,0.42f,0.22f,0.12f,rgb(126,105,91));
-    box(fb,3.10f,0.18f,-2.18f,0.34f,0.16f,0.16f,rgb(91,82,79));
-    box(fb,3.78f,0.12f,-2.05f,0.22f,0.11f,0.20f,rgb(139,119,99));
-    box(fb,3.25f,0.62f,-2.62f,0.08f,0.62f,0.08f,rgb(73,62,57));
+static void draw_family_home(uint8_t *fb){
+    if(chapter_stage<10 || house_fall_progress>=1.0f)return;
+    float p=house_fall_progress;
+    float slide=p*p*(3.0f-2.0f*p);
+    float x=4.15f+slide*2.1f, z=-2.72f+slide*0.9f;
+    float y=0.15f-slide*2.2f;
+    float tilt=slide*0.52f;
+    /* La casa se desliza por el borde, se inclina y cae fuera de la plataforma. */
+    float sx=1.0f-0.28f*slide;
+    box(fb,x,y,z,2.35f*sx,1.75f*sx,1.45f*sx,rgb(151,112,88));
+    box(fb,x,y+1.75f*sx,z,2.55f*sx,0.22f*sx,1.65f*sx,rgb(91,64,75));
+    box(fb,x-0.72f*sx,y+0.55f*sx,z-0.74f*sx,0.42f*sx,0.75f*sx,0.08f*sx,rgb(75,105,116));
+    box(fb,x+0.55f*sx,y+0.55f*sx,z-0.74f*sx,0.42f*sx,0.75f*sx,0.08f*sx,rgb(75,105,116));
+    box(fb,x,y+0.18f,z+0.80f,2.1f*sx,0.12f,0.12f,rgb(109,79,67));
+    (void)tilt;
 }
-
-static void draw_portal_home(uint8_t *fb){
-    if(chapter_stage<13 || portal_progress>=1.0f)return;
-    float p=portal_progress;
-    float ease=p*p*(3.0f-2.0f*p);
-    float cx=4.15f, cz=-2.72f;
-    float pulse=0.08f*sinf(anim_time*5.0f);
-    /* La vivienda se inclina y se comprime hacia el centro del portal. */
-    float scale=1.0f-0.82f*ease;
-    float lift=0.10f+0.85f*ease;
-    box(fb,cx,lift,cz,2.35f*scale,1.75f*scale,1.45f*scale,rgb(151,112,88));
-    box(fb,cx,lift+1.75f*scale,cz,2.55f*scale,0.22f*scale,1.65f*scale,rgb(91,64,75));
-    box(fb,cx-0.72f*scale,lift+0.55f*scale,cz-0.74f*scale,0.42f*scale,0.75f*scale,0.08f*scale,rgb(75,105,116));
-    box(fb,cx+0.55f*scale,lift+0.55f*scale,cz-0.74f*scale,0.42f*scale,0.75f*scale,0.08f*scale,rgb(75,105,116));
-    /* Portal ovalado: núcleo oscuro y anillo de energía en movimiento. */
-    ellipsoid(fb,cx,1.45f+lift*0.30f,cz-1.00f,0.92f+ pulse,1.38f+ pulse,0.16f,rgb(25,20,47));
-    for(int i=0;i<24;i++){
-        float a=(float)i*(2.0f*PI/24.0f)+anim_time*1.25f;
-        float wobble=0.07f*sinf(anim_time*3.2f+(float)i*0.7f);
-        float rx=1.02f+wobble;
-        float ry=1.48f+wobble;
-        ellipsoid(fb,cx+cosf(a)*rx,1.45f+lift*0.30f+sinf(a)*ry,cz-1.16f,
-                  0.075f,0.105f,0.075f,
-                  (i%3)==0?rgb(170,94,220):rgb(91,165,220));
-    }
-    /* Fragmentos y chispas viajan en espiral hacia el centro. */
-    for(int i=0;i<10;i++){
-        float a=anim_time*2.8f+(float)i*0.628f;
-        float radius=1.65f-0.72f*ease+0.10f*sinf(anim_time*4.0f+(float)i);
-        float yy=0.35f+fmodf((float)i*0.31f+anim_time*0.52f,2.6f);
-        ellipsoid(fb,cx+cosf(a)*radius,yy+lift*0.18f,cz-1.28f+sinf(a)*0.30f,
-                  0.045f,0.065f,0.045f,rgb(179,119,238));
-    }
+static void draw_fallen_home(uint8_t *fb){
+    if(house_fall_progress<1.0f)return;
+    box(fb,5.75f,-1.72f,-1.82f,0.82f,0.28f,0.14f,rgb(105,91,83));
+    box(fb,6.28f,-1.94f,-1.42f,0.48f,0.20f,0.12f,rgb(126,105,91));
+    box(fb,5.35f,-2.05f,-1.25f,0.36f,0.14f,0.16f,rgb(91,82,79));
 }
-
+static void draw_giant_hand(uint8_t *fb){
+    if(chapter_stage<10 || chapter_stage>=12)return;
+    float sway=0.16f*sinf(anim_time*1.8f);
+    /* Brazo sombrio que emerge desde la tormenta; el policia cuelga debajo. */
+    ellipsoid(fb,6.3f,3.8f,-7.2f,0.58f,1.55f,0.58f,rgb(35,29,53));
+    ellipsoid(fb,6.15f+sway,2.65f,-7.0f,0.82f,0.62f,0.52f,rgb(43,34,66));
+    for(int i=0;i<5;i++){
+        float fx=5.55f+(float)i*0.30f;
+        ellipsoid(fb,fx+sway,2.05f,-7.0f,0.16f,0.62f,0.17f,rgb(48,37,72));
+    }
+    /* Figura del agente atrapado, sin detalles graficos. */
+    ellipsoid(fb,6.2f+sway,1.10f,-6.95f,0.20f,0.28f,0.15f,rgb(63,93,133));
+    ellipsoid(fb,6.2f+sway,1.48f,-6.95f,0.13f,0.14f,0.12f,rgb(218,177,148));
+    ellipsoid(fb,6.2f+sway,0.78f,-6.95f,0.13f,0.22f,0.13f,rgb(39,39,51));
+}
+static void draw_mystery_door(uint8_t *fb){
+    if(chapter_stage<16)return;
+    float glow=0.05f+0.04f*sinf(anim_time*3.0f);
+    box(fb,7.2f,0.0f,-8.8f,1.65f,2.8f,0.22f,rgb(70,54,75));
+    box(fb,7.2f,0.12f,-8.64f,1.22f,2.48f,0.08f,rgb(32,29,48));
+    box(fb,7.2f,0.18f,-8.57f,0.88f,2.18f,0.035f,rgb(91,66,113));
+    ellipsoid(fb,7.68f,1.25f+glow,-8.48f,0.07f,0.07f,0.05f,rgb(238,198,117));
+}
 static void draw_navi(uint8_t *fb){
     if(chapter_stage<10 || chapter_stage>=11)return;
     float x=5.0f,z=-6.2f,bob=0.16f*sinf(anim_time*2.8f);
@@ -459,10 +467,12 @@ static void scene(uint8_t *fb,float eye){
     } else {
         plaza_scene(fb);
         draw_npcs(fb);
-        draw_portal_home(fb);
+        draw_family_home(fb);
+        draw_fallen_home(fb);
+        draw_giant_hand(fb);
+        draw_mystery_door(fb);
         if(chapter_stage<16)draw_old_man(fb);
         if(chapter_stage>=12)draw_child(fb);
-        draw_ruined_home(fb);
         draw_navi(fb);
     }
     if(!cinematic){
@@ -812,11 +822,13 @@ int main(void){
             if(chapter_stage==6 && !dialogue && (down&KEY_B))start_dialogue(11,11,8);
             if(chapter_stage==8 && gravity && player_y>0.7f)start_dialogue(12,14,10);
             if(chapter_stage==12 && !dialogue){float dx=px-child_x,dz=pz-child_z;if(dx*dx+dz*dz<2.2f)start_dialogue(16,16,13);}
+            if(chapter_stage==16 && !dialogue)start_dialogue(21,22,17);
+            if(chapter_stage==17 && !dialogue){float dx=px-7.2f,dz=pz+8.8f;if(dx*dx+dz*dz<2.0f)start_dialogue(23,23,18);}
             if(chapter_stage>=13 && chapter_stage<16){
-                /* El portal avanza en tiempo real mientras Kat regresa con el niño. */
-                if(portal_progress<1.0f){
-                    portal_progress+=0.0038f;
-                    if(portal_progress>1.0f)portal_progress=1.0f;
+                /* La casa se desliza y cae mientras Kat intenta ponerla a salvo. */
+                if(house_fall_progress<1.0f){
+                    house_fall_progress+=0.0060f;
+                    if(house_fall_progress>1.0f)house_fall_progress=1.0f;
                 }
                 /* El hijo sigue a Kat a una distancia corta durante el regreso. */
                 float tx=px-sinf(yaw)*0.95f, tz=pz+cosf(yaw)*0.95f;
@@ -826,7 +838,7 @@ int main(void){
                 float ex=px-2.7f, ez=pz+1.8f;
                 if(chapter_stage==13 && ex*ex+ez*ez<3.2f){
                     chapter_stage=14;
-                    start_dialogue(17,18,15);
+                    start_dialogue(17,20,16);
                 }
             }
         }
