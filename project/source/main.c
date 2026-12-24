@@ -15,6 +15,10 @@ static float depthbuf[W*H];
 static float stereo_eye=0.0f;
 static float px, pz, player_y, vy, yaw=0.0f;
 static bool gravity=false, dialogue=false;
+static bool cinematic=true;
+static int cinematic_frame=0;
+static float apple_y=5.8f;
+static float camera_y=2.4f;
 static int line=0, mission=0;
 static const char *talk[]={
  "KAT: ¿Donde estoy? ¿Que es este lugar?",
@@ -43,7 +47,7 @@ static bool project(V3 p,float eye,float *x,float *y,float *z){
     float rx=dx*cs-dz*sn;
     float rz=dx*sn+dz*cs;
     float camz=7.0f-rz;
-    float camy=(p.y-2.4f)*0.94f-(rz-7.0f)*0.34f;
+    float camy=(p.y-camera_y)*0.94f-(rz-7.0f)*0.34f;
     float depth=camz-0.25f*camy;
     if(depth<0.25f) return false;
     const float focal=190.0f;
@@ -105,6 +109,11 @@ static void scene(uint8_t *fb,float eye){
     for(int y=0;y<H;y++)for(int x=0;x<W;x++){
         int i=(x+y*W)*3; fb[i]=150+(y/8); fb[i+1]=105+(y/10); fb[i+2]=65+(y/12);
     }
+    if(cinematic){
+        box(fb,-0.25f,apple_y,1.2f,0.42f,0.48f,0.40f,rgb(205,35,48));
+        box(fb,-0.25f,apple_y+0.25f,1.2f,0.10f,0.13f,0.10f,rgb(125,75,35));
+        box(fb,-0.12f,apple_y+0.30f,1.2f,0.18f,0.06f,0.11f,rgb(83,160,75));
+    }
     /* plataformas y edificios flotantes */
     box(fb,0,-0.45f,0,24,0.7f,24,rgb(83,91,111));
     for(int i=-3;i<=3;i++){
@@ -114,6 +123,7 @@ static void scene(uint8_t *fb,float eye){
     box(fb,-7,0,-2,3,6,3,rgb(120,106,137));
     box(fb,7,0,-4,3,7,3,rgb(104,119,146));
     box(fb,-10,0,5,3,3,3,rgb(132,116,142));
+    if(!cinematic){
     /* Kat provisional de baja poligonizacion: ropa roja, cabello oscuro y botas.
        Sustituir por el modelo riggeado original cuando se aporte el ZIP. */
     float x=px, z=pz;
@@ -133,6 +143,7 @@ static void scene(uint8_t *fb,float eye){
     box(fb,x+0.72f,player_y+0.43f,z+0.35f,0.27f,0.22f,0.25f,rgb(54,48,74));
     box(fb,x+0.62f,player_y+0.55f,z+0.35f,0.08f,0.12f,0.08f,rgb(220,214,190));
     box(fb,x+0.82f,player_y+0.55f,z+0.35f,0.08f,0.12f,0.08f,rgb(220,214,190));
+    }
     /* camino y marcas */
     for(int i=-2;i<=2;i++)box(fb,(float)i*1.8f,0.0f,3.0f,0.07f,0.015f,2.0f,rgb(204,191,168));
 }
@@ -154,33 +165,34 @@ int main(void){
         hidScanInput(); u32 down=hidKeysDown(),held=hidKeysHeld();
         circlePosition pad; hidCircleRead(&pad);
         if(down&KEY_START)break;
-        if(down&KEY_X)gravity=!gravity;
-        if(down&KEY_B && player_y<=0.02f){vy=0.055f;}
-        if(down&KEY_Y && mission<3){mission++;dialogue=true;line=(line+1)%6;}
-        if(down&KEY_A){dialogue=!dialogue;line=(line+1)%6;}
-        if(held&KEY_LEFT)yaw-=0.025f;
-        if(held&KEY_RIGHT)yaw+=0.025f;
-        px+=((float)pad.dx/156.0f)*0.055f;
-        pz-=((float)pad.dy/156.0f)*0.055f;
-        if(held&KEY_TOUCH){
+        if(cinematic){ cinematic_frame++; if(cinematic_frame<150){apple_y-=0.025f;if(apple_y<0.55f)apple_y=0.55f;camera_y=2.4f+(5.8f-apple_y)*0.18f;} else if(cinematic_frame<210){camera_y=3.0f;} else {cinematic=false;camera_y=2.4f;dialogue=true;line=0;} }
+        if(!cinematic && (down&KEY_X))gravity=!gravity;
+        if(!cinematic && down&KEY_B && player_y<=0.02f){vy=0.055f;}
+        if(!cinematic && down&KEY_Y && mission<3){mission++;dialogue=true;line=(line+1)%6;}
+        if(!cinematic && down&KEY_A){dialogue=!dialogue;line=(line+1)%6;}
+        if(!cinematic && held&KEY_LEFT)yaw-=0.025f;
+        if(!cinematic && held&KEY_RIGHT)yaw+=0.025f;
+        if(!cinematic)px+=((float)pad.dx/156.0f)*0.055f;
+        if(!cinematic)pz-=((float)pad.dy/156.0f)*0.055f;
+        if(!cinematic && (held&KEY_TOUCH)){
             touchPosition t;hidTouchRead(&t);
             yaw=((float)t.px/320.0f-0.5f)*2.0f;
             gravity=true;
         }
-        if(gravity){vy+=0.0014f;if(vy>0.035f)vy=0.035f;}else{vy-=0.0024f;if(vy< -0.045f)vy=-0.045f;}
+        if(!cinematic){if(gravity){vy+=0.0014f;if(vy>0.035f)vy=0.035f;}else{vy-=0.0024f;if(vy< -0.045f)vy=-0.045f;}}
         /* gravedad de prueba sobre el personaje */
-        player_y+=vy; if(player_y<0){player_y=0;vy=0;} if(player_y>7.0f){player_y=7.0f;vy=0;} 
+        if(!cinematic){player_y+=vy; if(player_y<0){player_y=0;vy=0;} if(player_y>7.0f){player_y=7.0f;vy=0;}} 
         draw_eye(GFX_LEFT,-2.0f);
         draw_eye(GFX_RIGHT,2.0f);
         consoleClear();
         printf("GRAVITY RUSH 3DS - PROTOTIPO 3D\n");
-        printf("Hekseville | Kat: modelo provisional\n\n");
-        printf("Circle Pad: mover   L/R: girar camara\n");
-        printf("X: cambiar gravedad\n");
-        printf("Toca pantalla: orientar gravedad\n");
-        printf("A: dialogo | START: salir\n\n");
-        printf("Estado: %s\n",gravity?"GRAVEDAD ALTERADA":"NORMAL");
-        printf("Posicion: %.1f, %.1f\n",px,pz);
+        if(cinematic)printf("CINEMATICA: LA MANZANA\nObserva como cae...\n\n"); else printf("Hekseville | Kat: modelo provisional\n\n");
+        if(!cinematic)printf("Circle Pad: mover   L/R: girar camara\n");
+        if(!cinematic)printf("X: cambiar gravedad\n");
+        if(!cinematic)printf("Toca pantalla: orientar gravedad\n");
+        if(!cinematic)printf("A: dialogo | START: salir\n\n");
+        if(!cinematic)printf("Estado: %s\n",gravity?"GRAVEDAD ALTERADA":"NORMAL");
+        if(!cinematic)printf("Posicion: %.1f, %.1f\n",px,pz);
         if(dialogue)printf("\n%s\n",talk[line]);
         gfxFlushBuffers();gfxSwapBuffers();gspWaitForVBlank();
     }
