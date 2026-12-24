@@ -288,18 +288,25 @@ static void draw_fallen_home(uint8_t *fb){
 }
 static void draw_giant_hand(uint8_t *fb){
     if(chapter_stage<10 || chapter_stage>=12)return;
-    float sway=0.16f*sinf(anim_time*1.8f);
-    /* Brazo sombrio que emerge desde la tormenta; el policia cuelga debajo. */
-    ellipsoid(fb,6.3f,3.8f,-7.2f,0.58f,1.55f,0.58f,rgb(35,29,53));
-    ellipsoid(fb,6.15f+sway,2.65f,-7.0f,0.82f,0.62f,0.52f,rgb(43,34,66));
+    /* La mano oscila y se cierra lentamente mientras la tormenta arrecia. */
+    float sway=0.19f*sinf(anim_time*1.8f);
+    float reach=0.10f*sinf(anim_time*2.7f);
+    float grip=0.5f+0.5f*sinf(anim_time*1.35f);
+    float officer_swing=0.13f*sinf(anim_time*2.2f+0.7f);
+    float ox=6.2f+sway+officer_swing;
+    ellipsoid(fb,6.3f+sway*0.45f,3.8f+reach,-7.2f,0.58f,1.55f,0.58f,rgb(35,29,53));
+    ellipsoid(fb,6.15f+sway,2.65f+reach,-7.0f,0.82f,0.62f,0.52f,rgb(43,34,66));
     for(int i=0;i<5;i++){
         float fx=5.55f+(float)i*0.30f;
-        ellipsoid(fb,fx+sway,2.05f,-7.0f,0.16f,0.62f,0.17f,rgb(48,37,72));
+        float curl=grip*(0.10f+(float)(i%2)*0.035f);
+        float fy=2.05f+reach-curl;
+        ellipsoid(fb,fx+sway+officer_swing*0.18f,fy,-7.0f,
+                  0.16f,0.62f-curl*0.45f,0.17f,rgb(48,37,72));
     }
-    /* Figura del agente atrapado, sin detalles graficos. */
-    ellipsoid(fb,6.2f+sway,1.10f,-6.95f,0.20f,0.28f,0.15f,rgb(63,93,133));
-    ellipsoid(fb,6.2f+sway,1.48f,-6.95f,0.13f,0.14f,0.12f,rgb(218,177,148));
-    ellipsoid(fb,6.2f+sway,0.78f,-6.95f,0.13f,0.22f,0.13f,rgb(39,39,51));
+    /* El agente atrapado se balancea bajo la mano; movimiento suave, sin detalles graficos. */
+    ellipsoid(fb,ox,1.10f+reach*0.35f,-6.95f,0.20f,0.28f,0.15f,rgb(63,93,133));
+    ellipsoid(fb,ox+0.035f,1.48f+reach*0.35f,-6.95f,0.13f,0.14f,0.12f,rgb(218,177,148));
+    ellipsoid(fb,ox-0.025f,0.78f+reach*0.35f,-6.95f,0.13f,0.22f,0.13f,rgb(39,39,51));
 }
 static void draw_mystery_door(uint8_t *fb){
     if(chapter_stage<16)return;
