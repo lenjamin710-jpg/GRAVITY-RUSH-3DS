@@ -849,7 +849,8 @@ static void draw_dialogue_top(uint8_t *fb){
     for(int x=7;x<393;x++){pixel_any(fb,W,H,x,187,rgb(218,192,153));pixel_any(fb,W,H,x,188,rgb(218,192,153));}
     int who=dialogue_speaker(line);
     for(int y=194;y<234;y++)for(int x=18;x<78;x++)pixel_any(fb,W,H,x,y,rgb(58,48,58));
-    draw_dialogue_portrait(fb,who==5?0:who);\n    draw_portrait_expression(fb,who==5?0:who,line);
+    draw_dialogue_portrait(fb,who==5?0:who);
+    draw_portrait_expression(fb,who==5?0:who,line);
     draw_text_any(fb,W,H,91,192,dialogue_name(who),rgb(218,192,153),1,250);
     const char *body=dialogue_body(talk[line]); size_t len=strlen(body);
     size_t shown=(size_t)(dialogue_ticks/2); if(shown>len)shown=len;
