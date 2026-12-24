@@ -814,12 +814,15 @@ static const char *dialogue_name(int n){
     if(n==4)return "NEVI"; if(n==5)return "TUTORIAL"; return "KAT";
 }
 static int dialogue_speaker(int n){
-    if(n==1)return 1; if(n==6 || n==8 || n==20)return 2;
-    if(n==16 || n==17 || n==19)return 3; if(n==15)return 4;
-    if(n==9 || n==10 || n==11 || n==13)return 5; return 0;
+    if(n==1 || n==24)return 1;
+    if(n==6 || n==8 || n==20)return 2;
+    if(n==16 || n==17 || n==19)return 3;
+    if(n==15)return 4;
+    if(n==9 || n==10 || n==11 || n==13)return 5;
+    return 0;
 }
 static void draw_dialogue_top(uint8_t *fb){
-    if(!dialogue || line<0 || line>=24)return;
+    if(!dialogue || line<0 || line>=26)return;
     for(int y=187;y<239;y++)for(int x=7;x<393;x++)pixel_any(fb,W,H,x,y,rgb(24,19,32));
     for(int x=7;x<393;x++){pixel_any(fb,W,H,x,187,rgb(218,192,153));pixel_any(fb,W,H,x,188,rgb(218,192,153));}
     int who=dialogue_speaker(line);
@@ -1080,7 +1083,7 @@ int main(void){
             if(chapter_stage==8 && gravity && player_y>0.7f)start_dialogue(12,14,10);
             if(chapter_stage==12 && !dialogue){float dx=px-child_x,dz=pz-child_z;if(dx*dx+dz*dz<2.2f)start_dialogue(16,16,13);}
             if(chapter_stage==16 && !dialogue)start_dialogue(21,22,17);
-            if(chapter_stage==17 && !dialogue){float dx=px-7.2f,dz=pz+8.8f;if(dx*dx+dz*dz<2.0f)start_dialogue(23,23,18);}
+            if(chapter_stage==17 && !dialogue){float dx=px-7.2f,dz=pz+8.8f;if(dx*dx+dz*dz<2.0f)start_dialogue(23,25,18);}
             if(chapter_stage>=13 && chapter_stage<16){
                 /* La casa se desliza y cae mientras Kat intenta ponerla a salvo. */
                 if(chapter_stage==15 && house_fall_progress<1.0f){
