@@ -271,7 +271,7 @@ static void draw_family_home(uint8_t *fb){
     if(chapter_stage<10 || house_fall_progress>=1.0f)return;
     float p=house_fall_progress;
     float slide=p*p*(3.0f-2.0f*p);
-    float x=4.15f+slide*2.1f, z=-2.72f+slide*0.9f;
+    float x=4.15f+slide*2.1f+house_resist*0.025f*sinf(anim_time*18.0f), z=-2.72f+slide*0.9f;
     float y=0.15f-slide*2.2f;
     float tilt=slide*0.52f;
     /* La casa se inclina de verdad mientras resbala hacia el vacio. */
@@ -910,7 +910,8 @@ static bool load_game(void){
     return true;
 }
 int main(void){
-    gfxInitDefault(); gfxSet3D(false);\n    load_game();
+    gfxInitDefault(); gfxSet3D(false);
+    load_game();
     while(aptMainLoop()){
         hidScanInput(); u32 down=hidKeysDown(),held=hidKeysHeld();
         circlePosition pad; hidCircleRead(&pad);
