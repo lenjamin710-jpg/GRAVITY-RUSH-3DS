@@ -14,11 +14,20 @@ static float depthbuf[W*H];
 static float stereo_eye=0.0f;
 static float px, pz, player_y, vy, yaw=0.0f;
 static bool gravity=false, dialogue=false;
-static int line=0;
+static int line=0, mission=0;
 static const char *talk[]={
- "KAT: ¿Donde estoy? Esta ciudad flota sobre las nubes.",
+ "KAT: ¿Donde estoy? ¿Que es este lugar?",
  "DUSTY: Miau.",
- "KAT: Vamos a explorar. Puedo sentir la gravedad..."
+ "KAT: Siento que la gravedad esta cambiando...",
+ "KAT: Tengo que encontrar un lugar seguro.",
+ "KAT: ¡Puedo impulsarme hacia arriba!",
+ "KAT: Dusty, creo que podemos controlar la gravedad."
+};
+static const char *objectives[]={
+ "OBJETIVO: Explora la plaza.",
+ "OBJETIVO: Prueba el salto y la gravedad.",
+ "OBJETIVO: Llega hasta la torre.",
+ "CAPITULO 1: Primer contacto - prueba completada."
 };
 
 static V3 v3(float x,float y,float z){ V3 v={x,y,z}; return v; }
@@ -104,14 +113,25 @@ static void scene(uint8_t *fb,float eye){
     box(fb,-7,0,-2,3,6,3,rgb(120,106,137));
     box(fb,7,0,-4,3,7,3,rgb(104,119,146));
     box(fb,-10,0,5,3,3,3,rgb(132,116,142));
-    /* personaje provisional 3D: silueta articulada, pendiente del modelo original */
+    /* Kat provisional de baja poligonizacion: ropa roja, cabello oscuro y botas.
+       Sustituir por el modelo riggeado original cuando se aporte el ZIP. */
     float x=px, z=pz;
-    box(fb,x,player_y+0.15f,z,0.48f,0.42f,0.30f,rgb(35,29,42));
-    box(fb,x,player_y+0.57f,z,0.52f,0.72f,0.34f,rgb(158,35,65));
-    box(fb,x,player_y+1.31f,z,0.38f,0.38f,0.34f,rgb(226,177,143));
-    box(fb,x,player_y+1.51f,z,0.46f,0.20f,0.40f,rgb(65,26,48));
-    box(fb,x-0.33f,player_y+0.62f,z,0.16f,0.62f,0.17f,rgb(226,177,143));
-    box(fb,x+0.33f,player_y+0.62f,z,0.16f,0.62f,0.17f,rgb(226,177,143));
+    box(fb,x,player_y+0.12f,z,0.48f,0.24f,0.34f,rgb(42,28,42));
+    box(fb,x,player_y+0.43f,z,0.42f,0.48f,0.30f,rgb(151,36,66));
+    box(fb,x,player_y+0.78f,z,0.58f,0.22f,0.38f,rgb(180,44,74));
+    box(fb,x,player_y+1.04f,z,0.34f,0.34f,0.30f,rgb(224,174,143));
+    box(fb,x,player_y+1.24f,z,0.40f,0.18f,0.38f,rgb(54,29,47));
+    box(fb,x-0.19f,player_y+1.18f,z-0.02f,0.13f,0.34f,0.15f,rgb(54,29,47));
+    box(fb,x+0.19f,player_y+1.18f,z-0.02f,0.13f,0.34f,0.15f,rgb(54,29,47));
+    box(fb,x-0.31f,player_y+0.48f,z,0.13f,0.52f,0.14f,rgb(224,174,143));
+    box(fb,x+0.31f,player_y+0.48f,z,0.13f,0.52f,0.14f,rgb(224,174,143));
+    box(fb,x-0.14f,player_y-0.02f,z,0.15f,0.25f,0.18f,rgb(39,30,49));
+    box(fb,x+0.14f,player_y-0.02f,z,0.15f,0.25f,0.18f,rgb(39,30,49));
+    /* Dusty, companero provisional con cuerpo oscuro y ojos claros */
+    box(fb,x+0.72f,player_y+0.22f,z+0.35f,0.42f,0.28f,0.28f,rgb(40,36,58));
+    box(fb,x+0.72f,player_y+0.43f,z+0.35f,0.27f,0.22f,0.25f,rgb(54,48,74));
+    box(fb,x+0.62f,player_y+0.55f,z+0.35f,0.08f,0.12f,0.08f,rgb(220,214,190));
+    box(fb,x+0.82f,player_y+0.55f,z+0.35f,0.08f,0.12f,0.08f,rgb(220,214,190));
     /* camino y marcas */
     for(int i=-2;i<=2;i++)box(fb,(float)i*1.8f,0.0f,3.0f,0.07f,0.015f,2.0f,rgb(204,191,168));
 }
@@ -134,7 +154,9 @@ int main(void){
         circlePosition pad; hidCircleRead(&pad);
         if(down&KEY_START)break;
         if(down&KEY_X)gravity=!gravity;
-        if(down&KEY_A){dialogue=!dialogue;line=(line+1)%3;}
+        if(down&KEY_B && player_y<=0.02f){vy=0.055f;}
+        if(down&KEY_Y && mission<3){mission++;dialogue=true;line=(line+1)%6;}
+        if(down&KEY_A){dialogue=!dialogue;line=(line+1)%6;}
         if(held&KEY_LEFT)yaw-=0.025f;
         if(held&KEY_RIGHT)yaw+=0.025f;
         px+=((float)pad.dx/156.0f)*0.055f;
@@ -144,7 +166,7 @@ int main(void){
             yaw=((float)t.px/320.0f-0.5f)*2.0f;
             gravity=true;
         }
-        if(gravity){vy+=0.0014f;if(vy>0.035f)vy=0.035f;}else{vy-=0.0018f;if(vy< -0.035f)vy=-0.035f;}
+        if(gravity){vy+=0.0014f;if(vy>0.035f)vy=0.035f;}else{vy-=0.0024f;if(vy< -0.045f)vy=-0.045f;}
         /* gravedad de prueba sobre el personaje */
         player_y+=vy; if(player_y<0){player_y=0;vy=0;} if(player_y>7.0f){player_y=7.0f;vy=0;} 
         draw_eye(GFX_LEFT,-2.0f);
