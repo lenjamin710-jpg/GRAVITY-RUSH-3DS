@@ -1052,19 +1052,33 @@ static bool save_game(void){
     d.px=px; d.pz=pz; d.player_y=player_y; d.vy=vy; d.vx=vx; d.vz=vz; d.yaw=yaw;
     d.house_fall_progress=house_fall_progress; d.child_x=child_x; d.child_z=child_z;
     for(int i=0;i<3;i++)d.crystals[i]=(uint8_t)crystals[i];
-    char path[64],temp[80];
+    char path[64],temp[80],backup[80];
     snprintf(path,sizeof(path),"sdmc:/3ds/GravityRush3DS/slot%d.dat",selected_slot+1);
     snprintf(temp,sizeof(temp),"%s.tmp",path);
+    snprintf(backup,sizeof(backup),"%s.bak",path);
     FILE *fp=fopen(temp,"wb");
     if(!fp)return false;
     bool ok=fwrite(&d,sizeof(d),1,fp)==1;
     if(fflush(fp)!=0)ok=false;
     if(fclose(fp)!=0)ok=false;
-    if(ok && rename(temp,path)!=0)ok=false;
-    if(!ok)remove(temp);
-    if(ok)slot_exists[selected_slot]=true;
-    save_exists=slot_exists[0]||slot_exists[1]||slot_exists[2];
-    return ok;
+    if(!ok){remove(temp);return false;}
+    bool had_old=false;
+    FILE *old=fopen(path,"rb");
+    if(old){
+        fclose(old);
+        remove(backup);
+        if(rename(path,backup)!=0){remove(temp);return false;}
+        had_old=true;
+    }
+    if(rename(temp,path)!=0){
+        if(had_old)rename(backup,path);
+        remove(temp);
+        return false;
+    }
+    if(had_old)remove(backup);
+    slot_exists[selected_slot]=true;
+    save_exists=true;
+    return true;
 }
 static bool load_game(void){
     FILE *fp=fopen(slot_file(selected_slot),"rb");
