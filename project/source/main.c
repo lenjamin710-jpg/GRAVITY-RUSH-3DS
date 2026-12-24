@@ -639,6 +639,7 @@ static void scene(uint8_t *fb,float eye){
     for(int i=-2;i<=2;i++)box(fb,(float)i*1.8f,0.0f,3.0f,0.07f,0.015f,2.0f,rgb(204,191,168));
 }
 static void draw_text_any(uint8_t *fb,int w,int h,int x,int y,const char *s,Color c,int scale,int maxw);
+static void map_disc(uint8_t *fb,int w,int h,int cx,int cy,int r,Color c);
 static void hud(uint8_t *fb,const char *s){
     /* HUD compacto: objetivo, gravedad, cristales y altura. */
     for(int y=194;y<240;y++)for(int x=8;x<392;x++){
