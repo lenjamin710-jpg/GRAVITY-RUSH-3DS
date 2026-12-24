@@ -1068,15 +1068,15 @@ int main(void){
                     if(pause_selection==0){paused=false;save_notice=0;}
                     else if(pause_selection==1)pause_page=1;
                     else if(pause_selection==2)pause_page=2;
-                    else if(pause_selection==3)pause_page=3;
+                    else if(pause_selection==3){pause_page=3;pause_selection=0;}
                     else if(pause_selection==4)pause_page=4;
                     else if(pause_selection==5){title_screen=true;paused=false;pause_page=0;dialogue=false;cinematic=false;gravity=false;}
                 }
             }else if(pause_page==3){
                 if(down&KEY_UP)pause_selection=(pause_selection+2)%3;
                 if(down&KEY_DOWN)pause_selection=(pause_selection+1)%3;
-                if(down&KEY_LEFT || down&KEY_RIGHT || down&KEY_A){
-                    if(pause_selection==0){camera_sensitivity+=((down&KEY_LEFT)?-1:1);if(camera_sensitivity<1)camera_sensitivity=1;if(camera_sensitivity>4)camera_sensitivity=4;}
+                if(down&KEY_L || down&KEY_R || down&KEY_A){
+                    if(pause_selection==0){camera_sensitivity+=((down&KEY_L)?-1:1);if(camera_sensitivity<1)camera_sensitivity=1;if(camera_sensitivity>4)camera_sensitivity=4;}
                     else if(pause_selection==1)invert_camera=!invert_camera;
                 }
                 if(down&KEY_B){pause_page=0;pause_selection=3;}
@@ -1277,8 +1277,10 @@ int main(void){
                 }else if(pause_page==3){
                     draw_text_any(tf,tw,th,24,48,"AJUSTES",rgb(230,164,111),2,180);
                     const char *sens=camera_sensitivity==1?"BAJA":camera_sensitivity==2?"NORMAL":camera_sensitivity==3?"ALTA":"MAXIMA";
+                    if(pause_selection==0)map_rect(tf,tw,th,20,82,350,45,rgb(65,51,65));
                     draw_text_any(tf,tw,th,28,91,"SENSIBILIDAD CAMARA",rgb(255,239,205),1,250);
                     draw_text_any(tf,tw,th,28,114,sens,rgb(220,205,180),1,150);
+                    if(pause_selection==1)map_rect(tf,tw,th,20,138,350,22,rgb(65,51,65));
                     draw_text_any(tf,tw,th,28,147,"INVERTIR CAMARA",rgb(255,239,205),1,220);
                     draw_text_any(tf,tw,th,250,147,invert_camera?"SI":"NO",rgb(220,205,180),1,50);
                     draw_text_any(tf,tw,th,28,178,"AUDIO: PROXIMAMENTE",rgb(188,211,215),1,220);
