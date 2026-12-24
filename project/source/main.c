@@ -876,12 +876,13 @@ static void draw_dialogue_top(uint8_t *fb){
     if(shown>=len && ((dialogue_ticks/24)&1)==0){pixel_any(fb,W,H,382,229,rgb(218,192,153));pixel_any(fb,W,H,383,230,rgb(218,192,153));}
 }
 static void start_dialogue(int first,int last,int after_stage){dialogue=true;line=first;dialogue_end=last;dialogue_after_stage=after_stage;dialogue_ticks=0;}
+static bool save_game(void);
 static void advance_dialogue(void){
     if(!dialogue)return;
     size_t len=strlen(dialogue_body(talk[line]));
     if((size_t)(dialogue_ticks/2)<len){dialogue_ticks=(int)(len*2);return;}
     if(line<dialogue_end){line++;dialogue_ticks=0;return;}
-    dialogue=false;if(dialogue_after_stage>=0)chapter_stage=dialogue_after_stage;dialogue_after_stage=-1;dialogue_ticks=0;
+    dialogue=false;if(dialogue_after_stage>=0){chapter_stage=dialogue_after_stage;if(chapter_stage==18)save_game();}dialogue_after_stage=-1;dialogue_ticks=0;
 }
 static void map_pixel(uint8_t *fb,int w,int h,int x,int y,Color c){
     if(x<0||x>=w||y<0||y>=h)return;
@@ -949,7 +950,7 @@ typedef struct {
     float px,pz,player_y,vy,vx,vz,yaw,house_fall_progress,child_x,child_z;
     uint8_t crystals[3];
 } SaveData;
-static bool paused=false,save_exists=false;
+static bool paused=false,save_exists=false,title_screen=true;
 static int save_notice=0;
 static const char *SAVE_PATH="sdmc:/3ds/GravityRush3DS/save.dat";
 static bool save_game(void){
@@ -989,11 +990,12 @@ static bool load_game(void){
 }
 int main(void){
     gfxInitDefault(); gfxSet3D(false);
-    load_game();
+    { FILE *sf=fopen(SAVE_PATH,"rb"); save_exists=(sf!=NULL); if(sf)fclose(sf); }
     while(aptMainLoop()){
         hidScanInput(); u32 down=hidKeysDown(),held=hidKeysHeld();
         circlePosition pad; hidCircleRead(&pad);
-        if(cinematic && (down&KEY_START)){
+        if(title_screen){if(down&KEY_A){title_screen=false;cinematic=true;cinematic_frame=0;opening_stage=0;apple_y=5.8f;px=0;pz=0;player_y=0;vy=0;vx=0;vz=0;yaw=0;gravity=false;chapter_stage=0;mission=0;navi_hp=3;crystal_count=0;house_fall_progress=0;house_resist=0;child_x=5.6f;child_z=-7.4f;for(int i=0;i<3;i++)crystals[i]=false;dialogue=false;line=0;camera_y=2.4f;cinematic_focal=190.0f;}else if((down&KEY_B)&&save_exists){if(load_game())title_screen=false;}}
+        if(!title_screen && cinematic && (down&KEY_START)){
             /* START salta la escena actual; no cierra la aplicacion. */
             if(opening_stage==0){
                 opening_stage=1; cinematic_frame=0;
@@ -1004,7 +1006,7 @@ int main(void){
                 start_dialogue(0,5,1);
             }
         }
-        if(cinematic){
+        if(!title_screen && cinematic){
             cinematic_frame++;
             if(opening_stage==1){
                 /* Tres encuadres: Kat despierta, descubre a Dusty y ambos quedan en plano. */
@@ -1052,19 +1054,17 @@ int main(void){
                 camera_y=1.85f; cinematic_focal=205.0f; yaw=0.0f;
             }
         }
-        if(dialogue && !paused && !cinematic)dialogue_ticks++;
-        if(!cinematic && (down&KEY_START))paused=!paused;
+        if(!title_screen && dialogue && !paused && !cinematic)dialogue_ticks++;
+        if(!title_screen && !cinematic && (down&KEY_START))paused=!paused;
         if(paused && (down&KEY_B)){paused=false;save_notice=0;}
-        if(paused && (down&KEY_A)){
-            if(save_game())save_notice=90;else save_notice=-90;
-        }
-        if(!cinematic && !paused && (down&KEY_X))gravity=!gravity;
-        if(!cinematic && !paused && down&KEY_B && player_y<=0.02f){vy=0.055f;}
-        if(!cinematic && !paused && down&KEY_Y){dialogue=!dialogue;}
-        if(!cinematic && !paused && (down&KEY_A)){if(dialogue)advance_dialogue();else if(chapter_stage==10){float dx=px-5.0f,dz=pz+6.2f;if(dx*dx+dz*dz<5.0f && navi_hp>0){navi_hp--;attack_flash=0.18f;if(navi_hp<=0)start_dialogue(15,15,12);}}}
-        if(!cinematic && !paused && held&KEY_L)yaw-=0.025f;
-        if(!cinematic && !paused && held&KEY_R)yaw+=0.025f;
-        if(!cinematic && !paused){
+
+        if(!title_screen && !cinematic && !paused && (down&KEY_X))gravity=!gravity;
+        if(!title_screen && !cinematic && !paused && down&KEY_B && player_y<=0.02f){vy=0.055f;}
+        if(!title_screen && !cinematic && !paused && down&KEY_Y){dialogue=!dialogue;}
+        if(!title_screen && !cinematic && !paused && (down&KEY_A)){if(dialogue)advance_dialogue();else if(chapter_stage==10){float dx=px-5.0f,dz=pz+6.2f;if(dx*dx+dz*dz<5.0f && navi_hp>0){navi_hp--;attack_flash=0.18f;if(navi_hp<=0)start_dialogue(15,15,12);}}}
+        if(!title_screen && !cinematic && !paused && held&KEY_L)yaw-=0.025f;
+        if(!title_screen && !cinematic && !paused && held&KEY_R)yaw+=0.025f;
+        if(!title_screen && !cinematic && !paused){
             /* Movimiento robusto: Circle Pad con zona muerta y cruceta como respaldo. */
             float rawx=(float)pad.dx, rawy=(float)pad.dy;
             if(fabsf(rawx)<18.0f)rawx=0.0f;
@@ -1093,13 +1093,13 @@ int main(void){
                 }
             }
         }
-        if(!cinematic && !paused && (down&KEY_TOUCH)){
+        if(!title_screen && !cinematic && !paused && (down&KEY_TOUCH)){
             touchPosition t;hidTouchRead(&t);
             if(dialogue && t.px>=74 && t.px<=246 && t.py>=184 && t.py<=220){
                 advance_dialogue();
             }
         }
-        if(!cinematic && !paused && held&KEY_TOUCH && !dialogue){
+        if(!title_screen && !cinematic && !paused && held&KEY_TOUCH && !dialogue){
             touchPosition t;hidTouchRead(&t);
             /* La pantalla tactil apunta el impulso gravitatorio:
                izquierda/derecha orienta el rumbo; arriba/abajo inclina el impulso. */
@@ -1220,9 +1220,9 @@ int main(void){
                 map_rect(tf,tw,th,74,55,252,132,rgb(24,23,34));
                 map_rect(tf,tw,th,77,58,246,126,rgb(179,126,87));
                 draw_text_any(tf,tw,th,145,72,"PAUSA",rgb(255,247,225),2,100);
-                draw_text_any(tf,tw,th,110,105,"A  GUARDAR PARTIDA",rgb(255,245,224),1,190);
+                draw_text_any(tf,tw,th,110,105,"GUARDADO AUTOMATICO",rgb(255,245,224),1,190);
                 draw_text_any(tf,tw,th,110,126,"B  CONTINUAR",rgb(255,245,224),1,190);
-                draw_text_any(tf,tw,th,110,151,save_exists?"PARTIDA GUARDADA":"SIN PARTIDA GUARDADA",rgb(220,205,180),1,190);
+                draw_text_any(tf,tw,th,110,151,save_exists?"CAPITULO COMPLETADO":"SIN CAPITULO COMPLETADO",rgb(220,205,180),1,190);
                 if(save_notice>0)draw_text_any(tf,tw,th,110,169,"GUARDADO CORRECTAMENTE",rgb(140,235,177),1,190);
                 else if(save_notice<0)draw_text_any(tf,tw,th,110,169,"ERROR AL GUARDAR",rgb(255,150,140),1,190);
             }
@@ -1230,10 +1230,21 @@ int main(void){
             if(bf2){
                 map_rect(bf2,bw2,bh2,0,0,bw2,bh2,rgb(24,23,34));
                 draw_text_any(bf2,bw2,bh2,88,70,"PARTIDA EN PAUSA",rgb(255,239,205),2,160);
-                draw_text_any(bf2,bw2,bh2,54,112,"A: GUARDAR",rgb(255,245,224),1,130);
+                draw_text_any(bf2,bw2,bh2,54,112,"GUARDADO AL FINAL",rgb(255,245,224),1,150);
                 draw_text_any(bf2,bw2,bh2,54,132,"B: CONTINUAR",rgb(255,245,224),1,130);
-                draw_text_any(bf2,bw2,bh2,54,178,"GUARDADO EN LA SD",rgb(188,211,215),1,150);
+                draw_text_any(bf2,bw2,bh2,54,178,"AL COMPLETAR CAPITULO",rgb(188,211,215),1,170);
             }
+        }
+        if(title_screen){
+            u16 tw=0,th=0;uint8_t *tf=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,&tw,&th);
+            if(tf){map_rect(tf,tw,th,0,0,tw,th,rgb(17,18,32));map_rect(tf,tw,th,0,174,tw,66,rgb(37,31,53));
+                draw_text_any(tf,tw,th,65,68,"GRAVITY RUSH",rgb(246,224,183),4,280);
+                draw_text_any(tf,tw,th,139,111,"3DS",rgb(230,164,111),3,120);
+                draw_text_any(tf,tw,th,89,151,"UNA AVENTURA DE GRAVEDAD",rgb(206,194,184),1,230);
+                draw_text_any(tf,tw,th,112,199,"A  NUEVA PARTIDA",rgb(255,242,214),1,190);
+                if(save_exists)draw_text_any(tf,tw,th,112,216,"B  CONTINUAR",rgb(255,242,214),1,190);}
+            u16 bw=0,bh=0;uint8_t *bf=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&bw,&bh);
+            if(bf){map_rect(bf,bw,bh,0,0,bw,bh,rgb(23,24,39));draw_text_any(bf,bw,bh,78,76,"GRAVITY RUSH 3DS",rgb(246,224,183),2,190);draw_text_any(bf,bw,bh,67,125,"PULSA A PARA COMENZAR",rgb(255,242,214),1,190);if(save_exists)draw_text_any(bf,bw,bh,78,151,"B: CONTINUAR CAPITULO",rgb(206,194,184),1,190);}
         }
         if(save_notice>0)save_notice--; else if(save_notice<0)save_notice++;
         gfxFlushBuffers();gfxSwapBuffers();gspWaitForVBlank();
