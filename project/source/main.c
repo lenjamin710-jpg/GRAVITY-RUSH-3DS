@@ -926,53 +926,66 @@ static void map_rect(uint8_t *fb,int w,int h,int x,int y,int rw,int rh,Color c){
 static void map_disc(uint8_t *fb,int w,int h,int cx,int cy,int r,Color c){
     for(int x=-r;x<=r;x++)for(int y=-r;y<=r;y++)if(x*x+y*y<=r*r)map_pixel(fb,w,h,cx+x,cy+y,c);
 }
+static int map_sx(int x,int w){ return (int)((float)x*(float)w/320.0f); }
+static int map_sy(int y,int h){ return (int)((float)y*(float)h/240.0f); }
+static int map_sr(int r,int w,int h){
+    int rw=(int)((float)r*(float)w/320.0f);
+    int rh=(int)((float)r*(float)h/240.0f);
+    int out=rw<rh?rw:rh;
+    return out<1?1:out;
+}
+static void map_rect_ref(uint8_t *fb,int w,int h,int x,int y,int rw,int rh,Color c){
+    int x0=map_sx(x,w),y0=map_sy(y,h);
+    int x1=map_sx(x+rw,w),y1=map_sy(y+rh,h);
+    map_rect(fb,w,h,x0,y0,x1-x0,y1-y0,c);
+}
+static void map_disc_ref(uint8_t *fb,int w,int h,int x,int y,int r,Color c){
+    map_disc(fb,w,h,map_sx(x,w),map_sy(y,h),map_sr(r,w,h),c);
+}
 static void draw_map(void){
-    u16 w=0,h=0; uint8_t *fb=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&w,&h);
-    if(!fb)return;
-    map_rect(fb,w,h,0,0,w,h,rgb(31,38,51));
-    /* Calles y manzanas de Hekseville vistas desde arriba. */
-    for(int x=12;x<(int)w;x+=42)map_rect(fb,w,h,x,8,5,h-16,rgb(91,83,83));
-    for(int y=12;y<(int)h;y+=38)map_rect(fb,w,h,8,y,w-16,5,rgb(91,83,83));
-    map_rect(fb,w,h,30,36,260,166,rgb(137,112,91));
-    /* Plaza central, senderos y fuente. */
-    map_rect(fb,w,h,72,48,176,142,rgb(177,145,111));
-    map_rect(fb,w,h,155,48,8,142,rgb(204,177,139));
-    map_rect(fb,w,h,72,115,176,7,rgb(204,177,139));
-    map_disc(fb,w,h,160,119,23,rgb(104,133,132));
-    map_disc(fb,w,h,160,119,15,rgb(77,160,153));
-    /* Canal del lado oeste. */
-    map_rect(fb,w,h,22,38,13,166,rgb(47,107,128));
-    /* Posiciones de cristales que aun no se han recogido. */
+    u16 w=0,h=0;
+    uint8_t *fb=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&w,&h);
+    if(!fb || w==0 || h==0)return;
+    map_rect(fb,w,h,0,0,(int)w,(int)h,rgb(31,38,51));
+    /* Plano dibujado en coordenadas logicas 320x240 y escalado al framebuffer real. */
+    for(int x=12;x<320;x+=42)map_rect_ref(fb,w,h,x,8,5,224,rgb(91,83,83));
+    for(int y=12;y<240;y+=38)map_rect_ref(fb,w,h,8,y,304,5,rgb(91,83,83));
+    map_rect_ref(fb,w,h,30,36,260,166,rgb(137,112,91));
+    map_rect_ref(fb,w,h,72,48,176,142,rgb(177,145,111));
+    map_rect_ref(fb,w,h,155,48,8,142,rgb(204,177,139));
+    map_rect_ref(fb,w,h,72,115,176,7,rgb(204,177,139));
+    map_disc_ref(fb,w,h,160,119,23,rgb(104,133,132));
+    map_disc_ref(fb,w,h,160,119,15,rgb(77,160,153));
+    map_rect_ref(fb,w,h,22,38,13,166,rgb(47,107,128));
     for(int i=0;i<3;i++)if(!crystals[i]){
         int cx=(int)(160.0f+(-3.0f+(float)i*3.0f)*8.0f);
         int cy=(int)(120.0f-(-4.8f)*8.0f);
-        map_disc(fb,w,h,cx,cy,4,rgb(105,229,238));
+        map_disc_ref(fb,w,h,cx,cy,4,rgb(105,229,238));
     }
-    /* Marcador de objetivo cambia segun el momento del capitulo. */
     if(chapter_stage>=12 && chapter_stage<=13){
-        int ex=(int)(160.0f+child_x*8.0f), ey=(int)(120.0f-child_z*8.0f);
-        map_disc(fb,w,h,ex,ey,7,rgb(246,194,91));
+        int ex=(int)(160.0f+child_x*8.0f),ey=(int)(120.0f-child_z*8.0f);
+        map_disc_ref(fb,w,h,ex,ey,7,rgb(246,194,91));
     }else if(chapter_stage>=14 && chapter_stage<=15 && house_fall_progress<1.0f){
-        int hx=(int)(160.0f+4.15f*8.0f), hy=(int)(120.0f+2.72f*8.0f);
-        map_disc(fb,w,h,hx,hy,7,rgb(246,194,91));
+        map_disc_ref(fb,w,h,193,142,7,rgb(246,194,91));
     }else if(chapter_stage>=17){
-        map_disc(fb,w,h,218,190,7,rgb(174,137,235));
+        map_disc_ref(fb,w,h,218,190,7,rgb(174,137,235));
     }else if(mission>=1){
-        map_disc(fb,w,h,160,42,6,rgb(246,194,91));
+        map_disc_ref(fb,w,h,160,42,6,rgb(246,194,91));
     }
-    /* Kat: marcador de alto contraste y flecha de orientacion. */
-    int kx=(int)((160.0f+px*8.0f)*(float)w/320.0f);
-    int ky=(int)((120.0f-pz*8.0f)*(float)h/240.0f);
-    int marker=(int)(7.0f*(float)w/320.0f); if(marker<5)marker=5;
-    map_disc(fb,w,h,kx,ky,marker+3,rgb(28,29,43));
-    map_disc(fb,w,h,kx,ky,marker,rgb(255,238,177));
-    float dx=sinf(yaw), dy=-cosf(yaw);
-    for(int n=1;n<=16;n++)map_pixel(fb,w,h,kx+(int)(dx*n*(float)w/320.0f),ky+(int)(dy*n*(float)h/240.0f),rgb(255,255,245));
-    /* Marco y puntos de referencia en las esquinas. */
-    map_rect(fb,w,h,4,4,w-8,2,rgb(218,192,153));
-    map_rect(fb,w,h,4,h-6,w-8,2,rgb(218,192,153));
-    map_rect(fb,w,h,4,4,2,h-8,rgb(218,192,153));
-    map_rect(fb,w,h,w-6,4,2,h-8,rgb(218,192,153));
+    int kx=map_sx((int)(160.0f+px*8.0f),(int)w);
+    int ky=map_sy((int)(120.0f-pz*8.0f),(int)h);
+    int marker=map_sr(7,(int)w,(int)h);
+    map_disc(fb,(int)w,(int)h,kx,ky,marker+3,rgb(28,29,43));
+    map_disc(fb,(int)w,(int)h,kx,ky,marker,rgb(255,238,177));
+    float dx=sinf(yaw),dy=-cosf(yaw);
+    for(int n=1;n<=16;n++)
+        map_pixel(fb,(int)w,(int)h,
+            kx+map_sx((int)(dx*n), (int)w),
+            ky+map_sy((int)(dy*n), (int)h),rgb(255,255,245));
+    map_rect_ref(fb,w,h,4,4,312,2,rgb(218,192,153));
+    map_rect_ref(fb,w,h,4,234,312,2,rgb(218,192,153));
+    map_rect_ref(fb,w,h,4,4,2,232,rgb(218,192,153));
+    map_rect_ref(fb,w,h,314,4,2,232,rgb(218,192,153));
 }
 
 static void draw_eye(gfx3dSide_t side,float eye){
