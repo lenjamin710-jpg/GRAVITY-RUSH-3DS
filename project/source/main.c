@@ -51,7 +51,7 @@ static const char *talk[]={
  "KAT: Esa criatura debe ser el Navi. Voy a apartarlo del camino.",
  "TUTORIAL: ACERCATE Y PULSA A PARA ATACAR.",
  "KAT: Ya esta a salvo. Tengo que encontrar al hijo del anciano.",
- "NAVI: criatura derrotada.",
+ "NEVI: La criatura retrocede entre la tormenta.",
  "EUGIE: Me encontraste! Pense que no podria salir de aqui.",
  "EUGIE: Espera... esa es nuestra casa! Se esta moviendo!",
  "KAT: No te alejes! Voy a intentar detenerla!",
@@ -811,10 +811,11 @@ static void draw_dialogue_portrait(uint8_t *fb,int who){
 static const char *dialogue_body(const char *s){const char *p=strchr(s,':');return p?(p[1]==' '?p+2:p+1):s;}
 static const char *dialogue_name(int n){
     if(n==1)return "DUSTY"; if(n==2)return "AUJEAN"; if(n==3)return "EUGIE";
-    if(n==4)return "NEVI"; if(n==5)return "TUTORIAL"; return "KAT";
+    if(n==4)return "NEVI"; if(n==5)return "TUTORIAL"; if(n==6)return "CAPITULO 1"; return "KAT";
 }
 static int dialogue_speaker(int n){
     if(n==1 || n==24)return 1;
+    if(n==25)return 6;
     if(n==6 || n==8 || n==20)return 2;
     if(n==16 || n==17 || n==19)return 3;
     if(n==15)return 4;
@@ -831,7 +832,7 @@ static void draw_dialogue_top(uint8_t *fb){
     draw_text_any(fb,W,H,91,192,dialogue_name(who),rgb(218,192,153),1,250);
     const char *body=dialogue_body(talk[line]); size_t len=strlen(body);
     size_t shown=(size_t)(dialogue_ticks/2); if(shown>len)shown=len;
-    char visible[128]; if(shown>sizeof(visible)-1)shown=sizeof(visible)-1;
+    char visible[256]; if(shown>sizeof(visible)-1)shown=sizeof(visible)-1;
     memcpy(visible,body,shown); visible[shown]='\0';
     draw_text_any(fb,W,H,91,202,visible,rgb(255,245,224),2,292);
     if(shown>=len && ((dialogue_ticks/24)&1)==0){pixel_any(fb,W,H,382,229,rgb(218,192,153));pixel_any(fb,W,H,383,230,rgb(218,192,153));}
