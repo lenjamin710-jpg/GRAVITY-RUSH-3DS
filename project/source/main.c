@@ -291,8 +291,9 @@ static void scene(uint8_t *fb,float eye){
     /* Kat: modelo low-poly mas definido, inspirado en su atuendo original.
        El pelo y la bufanda reaccionan al movimiento para dar silueta dinamica. */
     float x=px, z=pz;
-    float stride=sinf(anim_time*8.0f)*0.22f*move_amount;
-    float bob=fabsf(sinf(anim_time*8.0f))*0.045f*move_amount;
+    float gait=anim_time*10.0f;
+    float stride=sinf(gait)*0.25f*move_amount;
+    float bob=(0.5f-0.5f*cosf(gait*2.0f))*0.055f*move_amount;
     float ky=player_y+bob;
     float wind=sinf(anim_time*2.2f)*0.12f;
     Color hair=rgb(230,177,73), hairlight=rgb(250,211,125);
@@ -421,16 +422,26 @@ int main(void){
         if(!cinematic && held&KEY_LEFT)yaw-=0.025f;
         if(!cinematic && held&KEY_RIGHT)yaw+=0.025f;
         if(!cinematic){
-            float mx=((float)pad.dx/156.0f)*0.055f;
-            float mz=-((float)pad.dy/156.0f)*0.055f;
-            move_amount=fminf(1.0f,sqrtf(mx*mx+mz*mz)/0.055f);
+            /* Movimiento robusto: Circle Pad con zona muerta y cruceta como respaldo. */
+            float rawx=(float)pad.dx, rawy=(float)pad.dy;
+            if(fabsf(rawx)<18.0f)rawx=0.0f;
+            if(fabsf(rawy)<18.0f)rawy=0.0f;
+            float mx=(rawx/156.0f)*0.085f;
+            float mz=-(rawy/156.0f)*0.085f;
+            if(held&KEY_LEFT)mx-=0.085f;
+            if(held&KEY_RIGHT)mx+=0.085f;
+            if(held&KEY_UP)mz+=0.085f;
+            if(held&KEY_DOWN)mz-=0.085f;
+            float move_len=sqrtf(mx*mx+mz*mz);
+            if(move_len>0.085f){mx*=0.085f/move_len;mz*=0.085f/move_len;}
+            move_amount=fminf(1.0f,move_len/0.085f);
             px+=mx*cosf(yaw)+mz*sinf(yaw);
             pz+=mz*cosf(yaw)-mx*sinf(yaw);
             if(px < -9.0f) px=-9.0f;
             if(px > 9.0f) px=9.0f;
             if(pz < -11.0f) pz=-11.0f;
             if(pz > 6.0f) pz=6.0f;
-            anim_time+=0.045f;
+            anim_time+=0.060f;
             for(int i=0;i<3;i++)if(!crystals[i]){
                 float cx=-3.0f+(float)i*3.0f;
                 float dx=px-cx, dz=pz+4.8f;
