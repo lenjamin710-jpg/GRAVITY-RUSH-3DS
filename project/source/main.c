@@ -177,7 +177,7 @@ static void hud(uint8_t *fb,const char *s){
 }
 static void draw_eye(gfx3dSide_t side,float eye){
     u16 w=0,h=0; uint8_t *fb=gfxGetFramebuffer(GFX_TOP,side,&w,&h);
-    if(w==W&&h==H){scene(fb,eye);hud(fb,gravity?"GRAVEDAD ALTERADA":"HEKSEVILLE");}
+    if(fb){scene(fb,eye);hud(fb,gravity?"GRAVEDAD ALTERADA":"HEKSEVILLE");}
 }
 int main(void){
     gfxInitDefault(); gfxSet3D(false); consoleInit(GFX_BOTTOM,NULL);
