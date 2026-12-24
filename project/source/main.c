@@ -13,7 +13,8 @@ typedef struct { float x,y,z; } V3;
 typedef struct { uint8_t r,g,b; } Color;
 typedef struct { V3 p; Color c; } Vertex;
 static float depthbuf[W*H];
-static float px, pz, player_y, vy, yaw=0.0f;
+static float px, pz, player_y, vy, vx=0.0f, vz=0.0f, yaw=0.0f;
+static float gravity_dir_yaw=0.0f, gravity_dir_pitch=1.5707963f;
 static bool gravity=false, dialogue=false;
 static bool cinematic=true;
 static int cinematic_frame=0;
@@ -440,15 +441,36 @@ int main(void){
         }
         if(!cinematic && (held&KEY_TOUCH)){
             touchPosition t;hidTouchRead(&t);
-            yaw=((float)t.px/320.0f-0.5f)*2.0f;
+            /* La pantalla tactil apunta el impulso gravitatorio:
+               izquierda/derecha orienta el rumbo; arriba/abajo inclina el impulso. */
+            gravity_dir_yaw=((float)t.px/320.0f-0.5f)*PI;
+            gravity_dir_pitch=(0.5f-(float)t.py/240.0f)*PI;
+            if(gravity_dir_pitch>1.45f)gravity_dir_pitch=1.45f;
+            if(gravity_dir_pitch< -1.45f)gravity_dir_pitch=-1.45f;
             gravity=true;
         }
-        if(!cinematic){if(gravity){vy+=0.0014f;if(vy>0.035f)vy=0.035f;}else{vy-=0.0024f;if(vy< -0.045f)vy=-0.045f;}}
+        if(!cinematic){
+            if(gravity){
+                float cp=cosf(gravity_dir_pitch);
+                vx+=sinf(gravity_dir_yaw)*cp*0.0014f;
+                vy+=sinf(gravity_dir_pitch)*0.0014f;
+                vz+=cosf(gravity_dir_yaw)*cp*0.0014f;
+                if(vx>0.035f)vx=0.035f;if(vx< -0.035f)vx=-0.035f;
+                if(vy>0.035f)vy=0.035f;if(vy< -0.035f)vy=-0.035f;
+                if(vz>0.035f)vz=0.035f;if(vz< -0.035f)vz=-0.035f;
+            }else{
+                vy-=0.0024f;if(vy< -0.045f)vy=-0.045f;
+                vx*=0.94f;vz*=0.94f;
+            }
+        }
         /* Progreso real del capítulo: explorar, elevarse y alcanzar la torre. */
         if(!cinematic){
             player_y+=vy;
+            px+=vx;pz+=vz;
             if(player_y<0){player_y=0;vy=0;}
             if(player_y>7.0f){player_y=7.0f;vy=0;}
+            if(px < -9.0f){px=-9.0f;vx=0;} if(px > 9.0f){px=9.0f;vx=0;}
+            if(pz < -11.0f){pz=-11.0f;vz=0;} if(pz > 6.0f){pz=6.0f;vz=0;}
             /* La camara acompana la altura de Kat sin saltos bruscos. */
             float camera_target=2.4f+player_y*0.62f;
             camera_y+=(camera_target-camera_y)*0.085f;
