@@ -419,8 +419,8 @@ int main(void){
         if(!cinematic && down&KEY_B && player_y<=0.02f){vy=0.055f;}
         if(!cinematic && down&KEY_Y){dialogue=!dialogue;}
         if(!cinematic && (down&KEY_A)){dialogue=true;line=(line+1)%6;}
-        if(!cinematic && held&KEY_LEFT)yaw-=0.025f;
-        if(!cinematic && held&KEY_RIGHT)yaw+=0.025f;
+        if(!cinematic && held&KEY_L)yaw-=0.025f;
+        if(!cinematic && held&KEY_R)yaw+=0.025f;
         if(!cinematic){
             /* Movimiento robusto: Circle Pad con zona muerta y cruceta como respaldo. */
             float rawx=(float)pad.dx, rawy=(float)pad.dy;
