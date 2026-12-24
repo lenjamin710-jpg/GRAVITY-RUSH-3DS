@@ -12,7 +12,6 @@ typedef struct { float x,y,z; } V3;
 typedef struct { uint8_t r,g,b; } Color;
 typedef struct { V3 p; Color c; } Vertex;
 static float depthbuf[W*H];
-static float stereo_eye=0.0f;
 static float px, pz, player_y, vy, yaw=0.0f;
 static bool gravity=false, dialogue=false;
 static bool cinematic=true;
@@ -69,7 +68,7 @@ static bool project(V3 p,float eye,float *x,float *y,float *z){
     float depth=camz-0.25f*camy;
     if(depth<0.25f) return false;
     const float focal=cinematic_focal;
-    *x=W*0.5f+stereo_eye+eye+rx*focal/depth;
+    *x=W*0.5f+(rx-stereo_eye)*focal/depth;
     *y=H*0.53f-camy*focal/depth;
     *z=depth;
     return true;
@@ -429,7 +428,11 @@ int main(void){
                 mission=3; dialogue=true; line=5;
             }
         }
-        draw_eye(GFX_LEFT,0.0f);
+        float slider=osGet3DSliderState();
+        float iod=slider*0.11f;
+        gfxSet3D(slider>0.01f);
+        draw_eye(GFX_LEFT,-iod);
+        if(slider>0.01f) draw_eye(GFX_RIGHT,iod);
         consoleClear();
         printf("GRAVITY RUSH 3DS - PROTOTIPO 3D\n");
         if(cinematic)printf("CINEMATICA DE APERTURA\nLa manzana cae sobre la ciudad flotante...\n\n"); else printf("Hekseville | Kat: modelo provisional\n\n");
