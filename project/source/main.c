@@ -688,6 +688,7 @@ static void draw_text_any(uint8_t *fb,int w,int h,int x,int y,const char *s,Colo
         x+=4*scale;s++;
     }
 }
+static void map_disc(uint8_t *fb,int w,int h,int cx,int cy,int r,Color c);
 static void draw_dialogue_portrait(uint8_t *fb,int who){
     Color skin=rgb(235,190,161),hair=rgb(231,177,73),coat=rgb(40,33,49);
     if(who==1){ /* Dusty */
