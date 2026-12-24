@@ -21,6 +21,7 @@ static float apple_y=5.8f;
 static float camera_y=2.4f;
 static float cinematic_focal=190.0f;
 static int line=0, mission=0;
+static float anim_time=0.0f;
 static const char *talk[]={
  "KAT: ¿Donde estoy? ¿Que es este lugar?",
  "DUSTY: Miau.",
@@ -110,7 +111,8 @@ static void box(uint8_t *fb,float x,float y,float z,float sx,float sy,float sz,C
       {x-sx/2,y,z+sz/2},{x+sx/2,y,z+sz/2},{x+sx/2,y+sy,z+sz/2},{x-sx/2,y+sy,z+sz/2}};
     int faces[6][4]={{0,1,2,3},{5,4,7,6},{4,0,3,7},{1,5,6,2},{3,2,6,7},{4,5,1,0}};
     for(int i=0;i<6;i++){
-        Color fc=toon_band(c,i);\n        Vertex a={p[faces[i][0]],fc},b={p[faces[i][1]],fc},d={p[faces[i][2]],fc},e={p[faces[i][3]],fc};
+        Color fc=toon_band(c,i);
+        Vertex a={p[faces[i][0]],fc},b={p[faces[i][1]],fc},d={p[faces[i][2]],fc},e={p[faces[i][3]],fc};
         tri(fb,a,b,d,0);tri(fb,a,d,e,0);
     }
 }
@@ -127,7 +129,8 @@ static void ellipsoid(uint8_t *fb,float cx,float cy,float cz,float rx,float ry,f
             V3 p1=v3(cx+rx*cosf(a0)*cosf(b1),cy+ry*sinf(a0),cz+rz*cosf(a0)*sinf(b1));
             V3 p2=v3(cx+rx*cosf(a1)*cosf(b1),cy+ry*sinf(a1),cz+rz*cosf(a1)*sinf(b1));
             V3 p3=v3(cx+rx*cosf(a1)*cosf(b0),cy+ry*sinf(a1),cz+rz*cosf(a1)*sinf(b0));
-            Color band=toon_band(col,j<2?0:(j<4?2:4));\n            Vertex A={p0,band},B={p1,band},C={p2,band},D={p3,band};
+            Color band=toon_band(col,j<2?0:(j<4?2:4));
+            Vertex A={p0,band},B={p1,band},C={p2,band},D={p3,band};
             tri(fb,A,B,C,0); tri(fb,A,C,D,0);
         }
     }
@@ -274,6 +277,15 @@ static void scene(uint8_t *fb,float eye){
         plaza_scene(fb);
     }
     if(!cinematic){
+    /* Cristales flotantes que marcan el punto de interés de la plaza. */
+    if(mission<=1){
+        for(int i=0;i<3;i++){
+            float sx=-3.0f+(float)i*3.0f;
+            float bob=0.18f*sinf(anim_time*2.0f+(float)i);
+            ellipsoid(fb,sx,1.15f+bob,-4.8f,0.22f,0.32f,0.22f,rgb(103,211,226));
+            ellipsoid(fb,sx,1.15f+bob,-4.8f,0.10f,0.24f,0.10f,rgb(215,249,244));
+        }
+    }
     /* Kat provisional de baja poligonizacion: ropa roja, cabello oscuro y botas.
        Sustituir por el modelo riggeado original cuando se aporte el ZIP. */
     float x=px, z=pz;
@@ -346,20 +358,42 @@ int main(void){
         }
         if(!cinematic && (down&KEY_X))gravity=!gravity;
         if(!cinematic && down&KEY_B && player_y<=0.02f){vy=0.055f;}
-        if(!cinematic && down&KEY_Y && mission<3){mission++;dialogue=true;line=(line+1)%6;}
+        if(!cinematic && down&KEY_Y){dialogue=!dialogue;}
         if(!cinematic && down&KEY_A){dialogue=!dialogue;line=(line+1)%6;}
         if(!cinematic && held&KEY_LEFT)yaw-=0.025f;
         if(!cinematic && held&KEY_RIGHT)yaw+=0.025f;
-        if(!cinematic)px+=((float)pad.dx/156.0f)*0.055f;
-        if(!cinematic)pz-=((float)pad.dy/156.0f)*0.055f;
+        if(!cinematic){
+            float mx=((float)pad.dx/156.0f)*0.055f;
+            float mz=-((float)pad.dy/156.0f)*0.055f;
+            px+=mx*cosf(yaw)+mz*sinf(yaw);
+            pz+=mz*cosf(yaw)-mx*sinf(yaw);
+            if(px < -9.0f) px=-9.0f;
+            if(px > 9.0f) px=9.0f;
+            if(pz < -11.0f) pz=-11.0f;
+            if(pz > 6.0f) pz=6.0f;
+            anim_time+=0.045f;
+        }
         if(!cinematic && (held&KEY_TOUCH)){
             touchPosition t;hidTouchRead(&t);
             yaw=((float)t.px/320.0f-0.5f)*2.0f;
             gravity=true;
         }
         if(!cinematic){if(gravity){vy+=0.0014f;if(vy>0.035f)vy=0.035f;}else{vy-=0.0024f;if(vy< -0.045f)vy=-0.045f;}}
-        /* gravedad de prueba sobre el personaje */
-        if(!cinematic){player_y+=vy; if(player_y<0){player_y=0;vy=0;} if(player_y>7.0f){player_y=7.0f;vy=0;}} 
+        /* Progreso real del capítulo: explorar, elevarse y alcanzar la torre. */
+        if(!cinematic){
+            player_y+=vy;
+            if(player_y<0){player_y=0;vy=0;}
+            if(player_y>7.0f){player_y=7.0f;vy=0;}
+            if(mission==0 && (fabsf(px)>2.2f || fabsf(pz)>2.2f)){
+                mission=1; dialogue=true; line=2;
+            }
+            if(mission==1 && gravity && player_y>1.5f){
+                mission=2; dialogue=true; line=4;
+            }
+            if(mission==2 && pz < -7.2f){
+                mission=3; dialogue=true; line=5;
+            }
+        }
         draw_eye(GFX_LEFT,0.0f);
         consoleClear();
         printf("GRAVITY RUSH 3DS - PROTOTIPO 3D\n");
