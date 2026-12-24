@@ -950,7 +950,7 @@ int main(void){
         }
         if(!cinematic && (down&KEY_TOUCH)){
             touchPosition t;hidTouchRead(&t);
-            if(dialogue && t.px>=74 && t.px<=246 && t.py>=192 && t.py<=228){
+            if(dialogue && t.px>=74 && t.px<=246 && t.py>=184 && t.py<=220){
                 advance_dialogue();
             }
         }
