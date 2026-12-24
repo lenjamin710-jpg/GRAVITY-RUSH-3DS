@@ -224,26 +224,33 @@ static void draw_npc(uint8_t *fb,float x,float z,float phase,Color coat,Color ha
     box(fb,x+0.052f,1.095f,z-0.126f,0.025f,0.035f,0.012f,rgb(54,42,43));
 }
 static void draw_old_man(uint8_t *fb){
-    float x=2.7f,z=-1.8f,sway=0.025f*sinf(anim_time*1.5f);
+    float x=2.7f,z=-1.8f;
+    float breathe=0.025f*sinf(anim_time*1.7f);
+    float gesture=fmaxf(0.0f,sinf(anim_time*1.25f+0.8f))*0.20f;
     ellipsoid(fb,x-0.07f,0.31f,z,0.075f,0.29f,0.08f,rgb(75,62,57));
     ellipsoid(fb,x+0.07f,0.31f,z,0.075f,0.29f,0.08f,rgb(75,62,57));
-    ellipsoid(fb,x,0.76f,z,0.24f,0.34f,0.17f,rgb(105,112,124));
-    ellipsoid(fb,x-0.25f,0.67f,z+sway,0.07f,0.25f,0.08f,rgb(188,151,126));
-    ellipsoid(fb,x+0.25f,0.67f,z-sway,0.07f,0.25f,0.08f,rgb(188,151,126));
-    ellipsoid(fb,x,1.23f,z,0.17f,0.19f,0.15f,rgb(207,168,143));
-    ellipsoid(fb,x,1.34f,z+0.025f,0.18f,0.10f,0.16f,rgb(221,218,203));
-    ellipsoid(fb,x-0.12f,1.19f,z+0.02f,0.07f,0.13f,0.08f,rgb(221,218,203));
-    ellipsoid(fb,x+0.12f,1.19f,z+0.02f,0.07f,0.13f,0.08f,rgb(221,218,203));
+    ellipsoid(fb,x,0.76f+breathe,z,0.24f,0.34f,0.17f,rgb(105,112,124));
+    ellipsoid(fb,x-0.25f,0.67f+breathe,z+0.025f,0.07f,0.25f,0.08f,rgb(188,151,126));
+    ellipsoid(fb,x+0.25f,0.67f+gesture,z-0.08f,0.07f,0.25f,0.08f,rgb(188,151,126));
+    ellipsoid(fb,x,1.23f+breathe,z,0.17f,0.19f,0.15f,rgb(207,168,143));
+    ellipsoid(fb,x,1.34f+breathe,z+0.025f,0.18f,0.10f,0.16f,rgb(221,218,203));
+    ellipsoid(fb,x-0.12f,1.19f+breathe,z+0.02f,0.07f,0.13f,0.08f,rgb(221,218,203));
+    ellipsoid(fb,x+0.12f,1.19f+breathe,z+0.02f,0.07f,0.13f,0.08f,rgb(221,218,203));
     box(fb,x+0.36f,0.0f,z-0.02f,0.045f,0.94f,0.045f,rgb(91,62,45));
     ellipsoid(fb,x+0.36f,0.96f,z-0.02f,0.07f,0.07f,0.07f,rgb(178,143,95));
 }
 static void draw_child(uint8_t *fb){
     float x=child_x,z=child_z;
-    ellipsoid(fb,x-0.06f,0.22f,z,0.06f,0.20f,0.06f,rgb(52,49,64));
-    ellipsoid(fb,x+0.06f,0.22f,z,0.06f,0.20f,0.06f,rgb(52,49,64));
-    ellipsoid(fb,x,0.57f,z,0.17f,0.22f,0.13f,rgb(83,133,154));
-    ellipsoid(fb,x,0.91f,z,0.13f,0.15f,0.12f,rgb(225,185,157));
-    ellipsoid(fb,x,1.02f,z+0.015f,0.14f,0.08f,0.13f,rgb(111,77,56));
+    float walk=chapter_stage>=13? sinf(anim_time*8.0f)*0.13f*move_amount:0.025f*sinf(anim_time*1.4f);
+    float lift=chapter_stage>=13? fmaxf(0.0f,cosf(anim_time*8.0f))*0.075f*move_amount:0.0f;
+    float bob=0.025f*sinf(anim_time*2.2f);
+    ellipsoid(fb,x-0.06f,0.22f+lift,z+walk,0.06f,0.20f,0.06f,rgb(52,49,64));
+    ellipsoid(fb,x+0.06f,0.22f+fmaxf(0.0f,-cosf(anim_time*8.0f))*0.075f*move_amount,z-walk,0.06f,0.20f,0.06f,rgb(52,49,64));
+    ellipsoid(fb,x,0.57f+bob,z,0.17f,0.22f,0.13f,rgb(83,133,154));
+    ellipsoid(fb,x-0.20f,0.57f+bob+walk*0.45f,z,0.045f,0.16f,0.05f,rgb(225,185,157));
+    ellipsoid(fb,x+0.20f,0.57f+bob-walk*0.45f,z,0.045f,0.16f,0.05f,rgb(225,185,157));
+    ellipsoid(fb,x,0.91f+bob,z,0.13f,0.15f,0.12f,rgb(225,185,157));
+    ellipsoid(fb,x,1.02f+bob,z+0.015f,0.14f,0.08f,0.13f,rgb(111,77,56));
 }
 static void draw_family_home(uint8_t *fb){
     if(chapter_stage<10 || house_fall_progress>=1.0f)return;
@@ -253,9 +260,9 @@ static void draw_family_home(uint8_t *fb){
     float y=0.15f-slide*2.2f;
     float tilt=slide*0.52f;
     /* La casa se desliza por el borde, se inclina y cae fuera de la plataforma. */
-    float sx=1.0f-0.28f*slide;
+    float sx=1.0f-0.28f*slide;\n    float roofLean=slide*0.34f;
     box(fb,x,y,z,2.35f*sx,1.75f*sx,1.45f*sx,rgb(151,112,88));
-    box(fb,x,y+1.75f*sx,z,2.55f*sx,0.22f*sx,1.65f*sx,rgb(91,64,75));
+    box(fb,x-roofLean,y+1.75f*sx,z,2.55f*sx,0.22f*sx,1.65f*sx,rgb(91,64,75));
     box(fb,x-0.72f*sx,y+0.55f*sx,z-0.74f*sx,0.42f*sx,0.75f*sx,0.08f*sx,rgb(75,105,116));
     box(fb,x+0.55f*sx,y+0.55f*sx,z-0.74f*sx,0.42f*sx,0.75f*sx,0.08f*sx,rgb(75,105,116));
     box(fb,x,y+0.18f,z+0.80f,2.1f*sx,0.12f,0.12f,rgb(109,79,67));
@@ -292,13 +299,21 @@ static void draw_mystery_door(uint8_t *fb){
 }
 static void draw_navi(uint8_t *fb){
     if(chapter_stage<10 || chapter_stage>=11)return;
+    float lunge=fmaxf(0.0f,sinf(anim_time*2.1f))*0.42f;
     float x=5.0f,z=-6.2f,bob=0.16f*sinf(anim_time*2.8f);
+    float pulse=1.0f+0.07f*sinf(anim_time*5.0f);
     Color core=attack_flash>0.0f?rgb(232,118,105):rgb(49,39,75);
-    ellipsoid(fb,x,1.05f+bob,z,0.48f,0.53f,0.42f,core);
-    ellipsoid(fb,x,1.06f+bob,z-0.30f,0.28f,0.32f,0.18f,rgb(28,25,48));
-    for(int i=0;i<6;i++){float a=(float)i*1.0472f+anim_time*0.22f;ellipsoid(fb,x+cosf(a)*0.53f,1.05f+bob+sinf(a)*0.52f,z,0.15f,0.19f,0.15f,rgb(66,51,94));}
-    ellipsoid(fb,x-0.10f,1.10f+bob,z-0.45f,0.045f,0.055f,0.025f,rgb(245,85,91));
-    ellipsoid(fb,x+0.10f,1.10f+bob,z-0.45f,0.045f,0.055f,0.025f,rgb(245,85,91));
+    ellipsoid(fb,x,1.05f+bob,z-lunge,0.48f*pulse,0.53f*pulse,0.42f,core);
+    ellipsoid(fb,x,1.06f+bob,z-0.30f-lunge,0.28f,0.32f,0.18f,rgb(28,25,48));
+    for(int i=0;i<6;i++){
+        float a=(float)i*1.0472f+anim_time*0.95f;
+        float wave=0.08f*sinf(anim_time*4.0f+(float)i);
+        ellipsoid(fb,x+cosf(a)*(0.53f+wave),1.05f+bob+sinf(a)*0.52f,z-lunge,
+                  0.15f,0.19f,0.15f,rgb(66,51,94));
+    }
+    float blink=(sinf(anim_time*1.7f)>0.94f)?0.018f:0.055f;
+    ellipsoid(fb,x-0.10f,1.10f+bob,z-0.45f-lunge,0.045f,blink,0.025f,rgb(245,85,91));
+    ellipsoid(fb,x+0.10f,1.10f+bob,z-0.45f-lunge,0.045f,blink,0.025f,rgb(245,85,91));
 }
 static void draw_npcs(uint8_t *fb){
     draw_npc(fb,-5.2f,1.1f,0.0f,rgb(73,105,145),rgb(91,57,48));
@@ -487,12 +502,12 @@ static void scene(uint8_t *fb,float eye){
        El pelo y la bufanda reaccionan al movimiento para dar silueta dinamica. */
     float x=px, z=pz;
     float gait=anim_time*10.0f;
-    float legA=sinf(gait)*0.22f*move_amount;
-    float legB=-legA;
-    float liftA=fmaxf(0.0f,cosf(gait))*0.11f*move_amount;
-    float liftB=fmaxf(0.0f,-cosf(gait))*0.11f*move_amount;
-    float armA=-legA*0.72f, armB=-legB*0.72f;
-    float bob=(0.5f-0.5f*cosf(gait*2.0f))*0.055f*move_amount;
+    float air=fminf(1.0f,player_y/2.0f);\n    float legA=sinf(gait)*0.22f*move_amount*(1.0f-air)+0.16f*air;
+    float legB=-sinf(gait)*0.22f*move_amount*(1.0f-air)+0.16f*air;
+    float liftA=fmaxf(0.0f,cosf(gait))*0.11f*move_amount*(1.0f-air)+0.08f*air;
+    float liftB=fmaxf(0.0f,-cosf(gait))*0.11f*move_amount*(1.0f-air)+0.08f*air;
+    float armA=-legA*0.72f-0.12f*air, armB=-legB*0.72f-0.12f*air;
+    float bob=(0.5f-0.5f*cosf(gait*2.0f))*0.055f*move_amount+0.035f*air;
     float ky=player_y+bob;
     float wind=sinf(anim_time*2.2f)*0.12f;
     Color hair=rgb(230,177,73), hairlight=rgb(250,211,125);
@@ -562,14 +577,14 @@ static void scene(uint8_t *fb,float eye){
     kat_box(fb,x,ky+1.365f,z-0.190f,0.018f,0.018f,0.010f,rgb(208,139,126));
     kat_box(fb,x,ky+1.333f,z-0.190f,0.040f,0.010f,0.010f,rgb(137,65,78));
     /* Dusty: pequeño familiar oscuro, con orejas y cola que flotan */
-    float dy=ky+0.24f+0.07f*sinf(anim_time*3.0f);
+    float dy=ky+0.24f+0.07f*sinf(anim_time*3.0f);\n    float tail=sinf(anim_time*4.2f)*0.10f;
     kat_ellipsoid(fb,x+0.72f,dy,z+0.35f,0.23f,0.17f,0.22f,rgb(39,34,59));
     kat_ellipsoid(fb,x+0.72f,dy+0.17f,z+0.34f,0.15f,0.15f,0.15f,rgb(55,48,78));
     kat_ellipsoid(fb,x+0.61f,dy+0.29f,z+0.34f,0.055f,0.17f,0.055f,rgb(47,39,68));
     kat_ellipsoid(fb,x+0.83f,dy+0.29f,z+0.34f,0.055f,0.17f,0.055f,rgb(47,39,68));
     kat_ellipsoid(fb,x+0.66f,dy+0.18f,z+0.205f,0.035f,0.045f,0.025f,rgb(229,224,203));
     kat_ellipsoid(fb,x+0.78f,dy+0.18f,z+0.205f,0.035f,0.045f,0.025f,rgb(229,224,203));
-    kat_ellipsoid(fb,x+0.96f,dy+0.02f,z+0.43f,0.19f,0.055f,0.06f,rgb(54,45,76));
+    kat_ellipsoid(fb,x+0.96f+tail,dy+0.02f,z+0.43f,0.19f,0.055f,0.06f,rgb(54,45,76));
     /* particulas de gravedad alrededor de Kat al activar el poder */
     if(gravity)for(int i=0;i<8;i++){
         float a=anim_time*2.2f+(float)i*0.785398f;
@@ -827,7 +842,7 @@ int main(void){
             if(chapter_stage>=13 && chapter_stage<16){
                 /* La casa se desliza y cae mientras Kat intenta ponerla a salvo. */
                 if(house_fall_progress<1.0f){
-                    house_fall_progress+=0.0060f;
+                    house_fall_progress+=0.0028f;
                     if(house_fall_progress>1.0f)house_fall_progress=1.0f;
                 }
                 /* El hijo sigue a Kat a una distancia corta durante el regreso. */
