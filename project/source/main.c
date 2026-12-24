@@ -149,6 +149,19 @@ static void box(uint8_t *fb,float x,float y,float z,float sx,float sy,float sz,C
     }
 }
 
+static void box_lean(uint8_t *fb,float x,float y,float z,float sx,float sy,float sz,float angle,Color c){
+    V3 p[8]={
+      {x-sx/2,y,z-sz/2},{x+sx/2,y,z-sz/2},{x+sx/2,y+sy,z-sz/2},{x-sx/2,y+sy,z-sz/2},
+      {x-sx/2,y,z+sz/2},{x+sx/2,y,z+sz/2},{x+sx/2,y+sy,z+sz/2},{x-sx/2,y+sy,z+sz/2}};
+    float cy=y+sy*0.5f, cs=cosf(angle), sn=sinf(angle);
+    for(int i=0;i<8;i++){float dx=p[i].x-x,dy=p[i].y-cy;p[i].x=x+dx*cs-dy*sn;p[i].y=cy+dx*sn+dy*cs;}
+    int faces[6][4]={{0,1,2,3},{5,4,7,6},{4,0,3,7},{1,5,6,2},{3,2,6,7},{4,5,1,0}};
+    for(int i=0;i<6;i++){
+        Color fc=toon_band(c,i);
+        Vertex a={p[faces[i][0]],fc},b={p[faces[i][1]],fc},d={p[faces[i][2]],fc},e={p[faces[i][3]],fc};
+        tri(fb,a,b,d,0);tri(fb,a,d,e,0);
+    }
+}
 static void ellipsoid(uint8_t *fb,float cx,float cy,float cz,float rx,float ry,float rz,Color col){
     /* Malla low-poly optimizada para el rasterizador por software de 3DS. */
     const int rings=3, sides=6;
@@ -259,14 +272,13 @@ static void draw_family_home(uint8_t *fb){
     float x=4.15f+slide*2.1f, z=-2.72f+slide*0.9f;
     float y=0.15f-slide*2.2f;
     float tilt=slide*0.52f;
-    /* La casa se desliza por el borde, se inclina y cae fuera de la plataforma. */
-    float sx=1.0f-0.28f*slide;\n    float roofLean=slide*0.34f;
-    box(fb,x,y,z,2.35f*sx,1.75f*sx,1.45f*sx,rgb(151,112,88));
-    box(fb,x-roofLean,y+1.75f*sx,z,2.55f*sx,0.22f*sx,1.65f*sx,rgb(91,64,75));
-    box(fb,x-0.72f*sx,y+0.55f*sx,z-0.74f*sx,0.42f*sx,0.75f*sx,0.08f*sx,rgb(75,105,116));
-    box(fb,x+0.55f*sx,y+0.55f*sx,z-0.74f*sx,0.42f*sx,0.75f*sx,0.08f*sx,rgb(75,105,116));
-    box(fb,x,y+0.18f,z+0.80f,2.1f*sx,0.12f,0.12f,rgb(109,79,67));
-    (void)tilt;
+    /* La casa se inclina de verdad mientras resbala hacia el vacio. */
+    float sx=1.0f-0.20f*slide;
+    box_lean(fb,x,y,z,2.35f*sx,1.75f*sx,1.45f*sx,tilt,rgb(151,112,88));
+    box_lean(fb,x,y+1.75f*sx,z,2.55f*sx,0.22f*sx,1.65f*sx,tilt,rgb(91,64,75));
+    box_lean(fb,x-0.72f*sx,y+0.55f*sx,z-0.74f*sx,0.42f*sx,0.75f*sx,0.08f*sx,tilt,rgb(75,105,116));
+    box_lean(fb,x+0.55f*sx,y+0.55f*sx,z-0.74f*sx,0.42f*sx,0.75f*sx,0.08f*sx,tilt,rgb(75,105,116));
+    box_lean(fb,x,y+0.18f,z+0.80f,2.1f*sx,0.12f,0.12f,tilt,rgb(109,79,67));
 }
 static void draw_fallen_home(uint8_t *fb){
     if(house_fall_progress<1.0f)return;
@@ -502,7 +514,8 @@ static void scene(uint8_t *fb,float eye){
        El pelo y la bufanda reaccionan al movimiento para dar silueta dinamica. */
     float x=px, z=pz;
     float gait=anim_time*10.0f;
-    float air=fminf(1.0f,player_y/2.0f);\n    float legA=sinf(gait)*0.22f*move_amount*(1.0f-air)+0.16f*air;
+    float air=fminf(1.0f,player_y/2.0f);
+    float legA=sinf(gait)*0.22f*move_amount*(1.0f-air)+0.16f*air;
     float legB=-sinf(gait)*0.22f*move_amount*(1.0f-air)+0.16f*air;
     float liftA=fmaxf(0.0f,cosf(gait))*0.11f*move_amount*(1.0f-air)+0.08f*air;
     float liftB=fmaxf(0.0f,-cosf(gait))*0.11f*move_amount*(1.0f-air)+0.08f*air;
@@ -577,7 +590,8 @@ static void scene(uint8_t *fb,float eye){
     kat_box(fb,x,ky+1.365f,z-0.190f,0.018f,0.018f,0.010f,rgb(208,139,126));
     kat_box(fb,x,ky+1.333f,z-0.190f,0.040f,0.010f,0.010f,rgb(137,65,78));
     /* Dusty: pequeño familiar oscuro, con orejas y cola que flotan */
-    float dy=ky+0.24f+0.07f*sinf(anim_time*3.0f);\n    float tail=sinf(anim_time*4.2f)*0.10f;
+    float dy=ky+0.24f+0.07f*sinf(anim_time*3.0f);
+    float tail=sinf(anim_time*4.2f)*0.10f;
     kat_ellipsoid(fb,x+0.72f,dy,z+0.35f,0.23f,0.17f,0.22f,rgb(39,34,59));
     kat_ellipsoid(fb,x+0.72f,dy+0.17f,z+0.34f,0.15f,0.15f,0.15f,rgb(55,48,78));
     kat_ellipsoid(fb,x+0.61f,dy+0.29f,z+0.34f,0.055f,0.17f,0.055f,rgb(47,39,68));
@@ -842,7 +856,7 @@ int main(void){
             if(chapter_stage>=13 && chapter_stage<16){
                 /* La casa se desliza y cae mientras Kat intenta ponerla a salvo. */
                 if(house_fall_progress<1.0f){
-                    house_fall_progress+=0.0028f;
+                    house_fall_progress+=0.0016f;
                     if(house_fall_progress>1.0f)house_fall_progress=1.0f;
                 }
                 /* El hijo sigue a Kat a una distancia corta durante el regreso. */
