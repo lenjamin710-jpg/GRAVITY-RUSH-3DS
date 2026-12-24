@@ -1,0 +1,35 @@
+name: Publish Gravity Rush CIA
+
+on:
+  push:
+    paths:
+      - ".github/workflows/publish-cia.yml"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download compiled CIA artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: GravityRush3DS-CIA
+          run-id: 51661635787
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: ./release-files
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: chapter1-2026-12-24
+          name: Gravity Rush 3DS - Chapter 1
+          body: |
+            Compilación CIA del proyecto Gravity Rush 3DS.
+            Descarga GravityRush3DS.cia y copia el archivo a la tarjeta SD de tu Nintendo 2DS/3DS para instalarlo con tu método habitual.
+          files: ./release-files/GravityRush3DS.cia
+          draft: false
+          prerelease: true
