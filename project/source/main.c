@@ -398,15 +398,15 @@ static void scene(uint8_t *fb,float eye){
     kat_box(fb,x-0.145f,ky+0.39f+liftA,z-0.015f+legA,0.19f,0.055f,0.22f,gold);
     kat_box(fb,x+0.145f,ky+0.39f+liftB,z-0.015f+legB,0.19f,0.055f,0.22f,gold);
     /* Cadera, traje negro ajustado, panel frontal y cinturones. */
-    kat_ellipsoid(fb,x,ky+0.58f,z,0.255f,0.22f,0.19f,suit);
+    kat_ellipsoid(fb,x,ky+0.58f,z,0.265f,0.22f,0.19f,suit);
     kat_box(fb,x,ky+0.70f,z-0.015f,0.43f,0.075f,0.34f,red);
     kat_box(fb,x,ky+0.76f,z-0.02f,0.46f,0.045f,0.36f,gold);
-    kat_ellipsoid(fb,x,ky+0.91f,z,0.225f,0.28f,0.18f,suit);
+    kat_ellipsoid(fb,x,ky+0.91f,z,0.215f,0.28f,0.18f,suit);
     kat_box(fb,x,ky+0.91f,z-0.17f,0.25f,0.22f,0.035f,suitlight);
     kat_box(fb,x,ky+0.84f,z-0.205f,0.12f,0.06f,0.025f,gold);
     /* Hombros, brazos y guantes oscuros con brazaletes. */
-    kat_ellipsoid(fb,x-0.30f,ky+0.94f,z+armA*0.45f,0.105f,0.13f,0.11f,red);
-    kat_ellipsoid(fb,x+0.30f,ky+0.94f,z+armB*0.45f,0.105f,0.13f,0.11f,red);
+    kat_ellipsoid(fb,x-0.29f,ky+0.94f,z+armA*0.45f,0.095f,0.13f,0.11f,red);
+    kat_ellipsoid(fb,x+0.29f,ky+0.94f,z+armB*0.45f,0.095f,0.13f,0.11f,red);
     kat_ellipsoid(fb,x-0.34f,ky+0.72f,z+armA,0.085f,0.25f,0.09f,rgb(224,177,145));
     kat_ellipsoid(fb,x+0.34f,ky+0.72f,z+armB,0.085f,0.25f,0.09f,rgb(224,177,145));
     kat_ellipsoid(fb,x-0.35f,ky+0.49f,z+armA*1.35f,0.095f,0.11f,0.10f,suit);
@@ -419,27 +419,37 @@ static void scene(uint8_t *fb,float eye){
     kat_ellipsoid(fb,x-0.22f-wind,ky+1.06f,z+0.43f,0.22f,0.07f,0.48f,rgb(29,26,43));
     kat_ellipsoid(fb,x+0.10f-wind*1.3f,ky+1.00f,z+0.62f,0.15f,0.055f,0.42f,rgb(43,34,52));
     /* Rostro, ojos rojos, flequillo y melena larga rubia. */
-    kat_ellipsoid(fb,x,ky+1.39f,z,0.205f,0.245f,0.18f,rgb(237,190,160));
+    kat_ellipsoid(fb,x,ky+1.39f,z,0.198f,0.245f,0.18f,rgb(241,198,174));
     kat_ellipsoid(fb,x,ky+1.58f,z+0.015f,0.235f,0.145f,0.205f,hair);
     kat_ellipsoid(fb,x-0.17f,ky+1.35f,z+0.035f,0.075f,0.36f,0.10f,hair);
     kat_ellipsoid(fb,x+0.17f,ky+1.35f,z+0.035f,0.075f,0.36f,0.10f,hair);
     kat_ellipsoid(fb,x-0.12f,ky+1.65f,z-0.045f,0.10f,0.12f,0.11f,hairlight);
     kat_ellipsoid(fb,x+0.08f,ky+1.64f,z-0.055f,0.10f,0.12f,0.11f,hairlight);
     /* Mechones traseros largos, separados para que se lean como cabello. */
-    kat_ellipsoid(fb,x-0.24f-wind,ky+1.23f,z+0.29f,0.10f,0.12f,0.52f,hair);
-    kat_ellipsoid(fb,x+0.22f-wind,ky+1.20f,z+0.31f,0.10f,0.11f,0.48f,hair);
-    kat_ellipsoid(fb,x-0.12f-wind*1.4f,ky+1.10f,z+0.66f,0.085f,0.09f,0.47f,hairlight);
+    kat_ellipsoid(fb,x-0.24f-wind,ky+1.18f,z+0.29f,0.10f,0.14f,0.60f,hair);
+    kat_ellipsoid(fb,x+0.22f-wind,ky+1.16f,z+0.31f,0.10f,0.13f,0.57f,hair);
+    kat_ellipsoid(fb,x-0.12f-wind*1.4f,ky+1.06f,z+0.70f,0.085f,0.10f,0.53f,hairlight);
     /* Diadema oscura y ojos visibles en la cara frontal (-Z). */
     kat_box(fb,x,ky+1.70f,z-0.015f,0.31f,0.055f,0.19f,rgb(35,29,43));
     /* Ojos anime completos: blanco, iris carmesi, pupila y brillo. */
-    kat_box(fb,x-0.075f,ky+1.405f,z-0.181f,0.070f,0.092f,0.018f,rgb(255,235,222));
-    kat_box(fb,x+0.075f,ky+1.405f,z-0.181f,0.070f,0.092f,0.018f,rgb(255,235,222));
+    kat_box(fb,x-0.075f,ky+1.405f,z-0.181f,0.074f,0.096f,0.018f,rgb(255,239,230));
+    kat_box(fb,x+0.075f,ky+1.405f,z-0.181f,0.074f,0.096f,0.018f,rgb(255,239,230));
     kat_box(fb,x-0.075f,ky+1.400f,z-0.194f,0.043f,0.070f,0.012f,rgb(183,43,72));
     kat_box(fb,x+0.075f,ky+1.400f,z-0.194f,0.043f,0.070f,0.012f,rgb(183,43,72));
     kat_box(fb,x-0.075f,ky+1.397f,z-0.203f,0.020f,0.050f,0.010f,rgb(48,31,43));
     kat_box(fb,x+0.075f,ky+1.397f,z-0.203f,0.020f,0.050f,0.010f,rgb(48,31,43));
     kat_box(fb,x-0.086f,ky+1.427f,z-0.211f,0.014f,0.020f,0.008f,rgb(255,255,245));
     kat_box(fb,x+0.064f,ky+1.427f,z-0.211f,0.014f,0.020f,0.008f,rgb(255,255,245));
+    /* Cejas suaves, pestañas superiores y rubor discreto. */
+    kat_box(fb,x-0.078f,ky+1.462f,z-0.205f,0.078f,0.014f,0.012f,rgb(91,57,58));
+    kat_box(fb,x+0.078f,ky+1.462f,z-0.205f,0.078f,0.014f,0.012f,rgb(91,57,58));
+    kat_box(fb,x-0.075f,ky+1.452f,z-0.216f,0.082f,0.012f,0.010f,rgb(55,39,48));
+    kat_box(fb,x+0.075f,ky+1.452f,z-0.216f,0.082f,0.012f,0.010f,rgb(55,39,48));
+    kat_ellipsoid(fb,x-0.135f,ky+1.365f,z-0.178f,0.045f,0.020f,0.012f,rgb(226,139,139));
+    kat_ellipsoid(fb,x+0.135f,ky+1.365f,z-0.178f,0.045f,0.020f,0.012f,rgb(226,139,139));
+    /* Mechones laterales finos que enmarcan el rostro. */
+    kat_ellipsoid(fb,x-0.205f-wind*0.35f,ky+1.29f,z-0.105f,0.045f,0.22f,0.055f,hairlight);
+    kat_ellipsoid(fb,x+0.205f-wind*0.35f,ky+1.29f,z-0.105f,0.045f,0.22f,0.055f,hair);
     /* Nariz y boca sutiles para que el rostro se lea a distancia. */
     kat_box(fb,x,ky+1.365f,z-0.190f,0.018f,0.018f,0.010f,rgb(208,139,126));
     kat_box(fb,x,ky+1.333f,z-0.190f,0.040f,0.010f,0.010f,rgb(137,65,78));
