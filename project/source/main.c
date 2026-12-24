@@ -20,6 +20,7 @@ static float gravity_dir_yaw=0.0f, gravity_dir_pitch=1.5707963f;
 static bool gravity=false, dialogue=false;
 static bool cinematic=true;
 static int cinematic_frame=0;
+static int dialogue_ticks=0;
 static int opening_stage=0; /* 0: manzana, 1: despertar con Dusty, 2: juego */
 static float apple_y=5.8f;
 static float camera_y=2.4f;
@@ -35,15 +36,15 @@ static float move_amount=0.0f;
 static bool crystals[3]={false,false,false};
 static int crystal_count=0;
 static const char *talk[]={
- "KAT: ¿Donde estoy? ¿Que es este lugar?",
+ "KAT: Donde estoy...? Que lugar tan extrano.",
  "DUSTY: Miau.",
- "KAT: Siento que la gravedad esta cambiando...",
- "KAT: Tengo que encontrar un lugar seguro.",
- "KAT: ¡Puedo impulsarme hacia arriba!",
- "KAT: Dusty, creo que podemos controlar la gravedad.",
- "AUJEAN: Por favor, ayuda a mi hijo Eugie. Esta atrapado en la zona baja.",
- "KAT: Que ha pasado? Puedo intentar ayudarlo.",
- "AUJEAN: Una criatura oscura aparecio cerca de el. Traelo de vuelta, por favor.",
+ "KAT: Mi cuerpo... no pesa igual. Que esta pasando?",
+ "KAT: No recuerdo nada. Primero debo orientarme.",
+ "KAT: Estoy flotando... Puedo cambiar mi gravedad!",
+ "KAT: Ese gato... me esta siguiendo. Tu hiciste esto?",
+ "AUJEAN: Tu! Necesito ayuda. Mi hijo, Eugie, sigue ahi abajo.",
+ "KAT: Tranquilo. Lo encontrare y lo traere de vuelta.",
+ "AUJEAN: Algo horrible aparecio entre las casas. Por favor, date prisa.",
  "TUTORIAL: MUEVETE CON EL CIRCLE PAD O LA CRUCETA.",
  "TUTORIAL: PULSA B PARA SALTAR.",
  "TUTORIAL: MANTEN X Y TOCA LA PANTALLA PARA DIRIGIR LA GRAVEDAD.",
@@ -51,13 +52,13 @@ static const char *talk[]={
  "TUTORIAL: ACERCATE Y PULSA A PARA ATACAR.",
  "KAT: Ya esta a salvo. Tengo que encontrar al hijo del anciano.",
  "NAVI: criatura derrotada.",
- "EUGIE: Gracias por ayudarme. Volvamos con mi padre.",
- "EUGIE: Nuestra casa! Se esta deslizando hacia el vacio!",
- "KAT: Aguanta! Intentare devolverla a tierra firme!",
- "EUGIE: No! La casa ha caido... La gravedad la arrastro!",
- "AUJEAN: Salvaste a Eugie, pero hemos perdido nuestro hogar!",
- "KAT: Yo solo queria ayudar... No puedo quedarme aqui.",
- "KAT: Que es esa puerta? Tengo que averiguar que esta pasando.",
+ "EUGIE: Me encontraste! Pense que no podria salir de aqui.",
+ "EUGIE: Espera... esa es nuestra casa! Se esta moviendo!",
+ "KAT: No te alejes! Voy a intentar detenerla!",
+ "EUGIE: No... nuestro hogar... Ya no esta.",
+ "AUJEAN: Mi casa... Todo lo que teniamos... Que has hecho?",
+ "KAT: Yo solo queria ayudar... No se como detenerlo.",
+ "KAT: Una puerta...? No estaba ahi antes. Que habra detras?",
  "KAT: No puedo quedarme. Tengo que escapar de aqui.",
  "DUSTY: Miau...",
  "CAPITULO 1: La puerta misteriosa."
@@ -638,6 +639,7 @@ static void scene(uint8_t *fb,float eye){
     }
     /* camino y marcas */
     for(int i=-2;i<=2;i++)box(fb,(float)i*1.8f,0.0f,3.0f,0.07f,0.015f,2.0f,rgb(204,191,168));
+    if(cinematic){for(int y=0;y<10;y++)for(int x=0;x<W;x++)put(fb,x,y,rgb(13,12,20));for(int y=230;y<H;y++)for(int x=0;x<W;x++)put(fb,x,y,rgb(13,12,20));}
 }
 static void draw_text_any(uint8_t *fb,int w,int h,int x,int y,const char *s,Color c,int scale,int maxw);
 static void map_disc(uint8_t *fb,int w,int h,int cx,int cy,int r,Color c);
@@ -795,25 +797,38 @@ static void draw_dialogue_portrait(uint8_t *fb,int who){
     portrait_rect(fb,39,229,18,5,rgb(158,38,58));
     portrait_rect(fb,46,228,5,3,rgb(220,174,91));
 }
+static const char *dialogue_body(const char *s){const char *p=strchr(s,':');return p?(p[1]==' '?p+2:p+1):s;}
+static const char *dialogue_name(int n){
+    if(n==1)return "DUSTY"; if(n==2)return "AUJEAN"; if(n==3)return "EUGIE";
+    if(n==4)return "NEVI"; if(n==5)return "TUTORIAL"; return "KAT";
+}
+static int dialogue_speaker(int n){
+    if(n==1)return 1; if(n==6 || n==8 || n==20)return 2;
+    if(n==16 || n==17 || n==19)return 3; if(n==15)return 4;
+    if(n==9 || n==10 || n==11 || n==13)return 5; return 0;
+}
 static void draw_dialogue_top(uint8_t *fb){
-    if(!dialogue)return;
+    if(!dialogue || line<0 || line>=24)return;
     for(int y=187;y<239;y++)for(int x=7;x<393;x++)pixel_any(fb,W,H,x,y,rgb(24,19,32));
     for(int x=7;x<393;x++){pixel_any(fb,W,H,x,187,rgb(218,192,153));pixel_any(fb,W,H,x,188,rgb(218,192,153));}
-    int who=0;
-    if(line==1 || line==24)who=1;
-    else if(line==6 || line==8 || line==20)who=2;
-    else if(line==16 || line==17 || line==19)who=3;
-    else if(line==15)who=4;
+    int who=dialogue_speaker(line);
     for(int y=194;y<234;y++)for(int x=18;x<78;x++)pixel_any(fb,W,H,x,y,rgb(58,48,58));
-    draw_dialogue_portrait(fb,who);
-    draw_text_any(fb,W,H,91,198,talk[line],rgb(255,245,224),2,292);
+    draw_dialogue_portrait(fb,who==5?0:who);
+    draw_text_any(fb,W,H,91,192,dialogue_name(who),rgb(218,192,153),1,250);
+    const char *body=dialogue_body(talk[line]); size_t len=strlen(body);
+    size_t shown=(size_t)(dialogue_ticks/2); if(shown>len)shown=len;
+    char visible[128]; if(shown>sizeof(visible)-1)shown=sizeof(visible)-1;
+    memcpy(visible,body,shown); visible[shown]='\0';
+    draw_text_any(fb,W,H,91,202,visible,rgb(255,245,224),2,292);
+    if(shown>=len && ((dialogue_ticks/24)&1)==0){pixel_any(fb,W,H,382,229,rgb(218,192,153));pixel_any(fb,W,H,383,230,rgb(218,192,153));}
 }
-
-static void start_dialogue(int first,int last,int after_stage){dialogue=true;line=first;dialogue_end=last;dialogue_after_stage=after_stage;}
+static void start_dialogue(int first,int last,int after_stage){dialogue=true;line=first;dialogue_end=last;dialogue_after_stage=after_stage;dialogue_ticks=0;}
 static void advance_dialogue(void){
     if(!dialogue)return;
-    if(line<dialogue_end){line++;return;}
-    dialogue=false;if(dialogue_after_stage>=0)chapter_stage=dialogue_after_stage;dialogue_after_stage=-1;
+    size_t len=strlen(dialogue_body(talk[line]));
+    if((size_t)(dialogue_ticks/2)<len){dialogue_ticks=(int)(len*2);return;}
+    if(line<dialogue_end){line++;dialogue_ticks=0;return;}
+    dialogue=false;if(dialogue_after_stage>=0)chapter_stage=dialogue_after_stage;dialogue_after_stage=-1;dialogue_ticks=0;
 }
 static void map_pixel(uint8_t *fb,int w,int h,int x,int y,Color c){
     if(x<0||x>=w||y<0||y>=h)return;
@@ -863,7 +878,7 @@ static void draw_map(void){
 
 static void draw_eye(gfx3dSide_t side,float eye){
     u16 w=0,h=0; uint8_t *fb=gfxGetFramebuffer(GFX_TOP,side,&w,&h);
-    if(fb){scene(fb,eye);hud(fb,gravity?"GRAVEDAD ALTERADA":"HEKSEVILLE");draw_dialogue_top(fb);}
+    if(fb){scene(fb,eye);if(!cinematic)hud(fb,gravity?"GRAVEDAD ALTERADA":"HEKSEVILLE");draw_dialogue_top(fb);}
 }
 typedef struct {
     uint32_t magic,version;
@@ -962,6 +977,7 @@ int main(void){
                 camera_y=1.85f; cinematic_focal=205.0f; yaw=0.0f;
             }
         }
+        if(dialogue && !paused && !cinematic)dialogue_ticks++;
         if(!cinematic && (down&KEY_START))paused=!paused;
         if(paused && (down&KEY_B)){paused=false;save_notice=0;}
         if(paused && (down&KEY_A)){
