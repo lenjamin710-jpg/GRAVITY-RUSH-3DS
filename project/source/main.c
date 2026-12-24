@@ -1022,7 +1022,7 @@ static void scan_slots(void){
         save_exists=save_exists||slot_exists[i];
     }
     /* Importacion unica del guardado antiguo a la ranura 1. */
-    if(!save_exists && valid_save_file(SAVE_PATH)){
+    if(!save_exists && valid_save_file("sdmc:/3ds/GravityRush3DS/save.dat")){
         FILE *src=fopen(SAVE_PATH,"rb");
         FILE *dst=fopen(slot_file(0),"wb");
         if(src && dst){
