@@ -812,7 +812,7 @@ int main(void){
             if(chapter_stage==6 && !dialogue && (down&KEY_B))start_dialogue(11,11,8);
             if(chapter_stage==8 && gravity && player_y>0.7f)start_dialogue(12,14,10);
             if(chapter_stage==12 && !dialogue){float dx=px-child_x,dz=pz-child_z;if(dx*dx+dz*dz<2.2f)start_dialogue(16,16,13);}
-            if(chapter_stage==13 || chapter_stage==14){
+            if(chapter_stage>=13 && chapter_stage<16){
                 /* El portal avanza en tiempo real mientras Kat regresa con el niño. */
                 if(portal_progress<1.0f){
                     portal_progress+=0.0038f;
