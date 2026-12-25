@@ -1682,15 +1682,21 @@ int main(void){
                 else stair_blend=(stair_blend-0.18f)/0.64f;
                 player_y=0.205f*(stair_level+stair_blend);
             }else if(chapter_stage<8){player_y=0.0f;}
-            /* Los cristales son coleccionables, no obstaculos: se absorben al
-               acercarse desde que Kat llega a la plaza, sin exigir una mision tardia. */
-            if(chapter_stage>=3){
+            /* Cristales: recogida magnetica por proximidad en 3D.
+               No tienen colision fisica: Kat puede atravesar su posicion.
+               El radio amplio evita tener que alinearse pixel por pixel. */
+            if(chapter_stage>=0){
                 for(int i=0;i<3;i++)if(!crystals[i]){
                     float cx=-3.0f+(float)i*3.0f;
                     float dx=px-cx, dz=pz+4.8f;
-                    if(dx*dx+dz*dz<1.05f && fabsf(player_y-1.15f)<1.55f){
-                        crystals[i]=true; crystal_count++;
-                        gravity_energy=fminf(100.0f,gravity_energy+12.0f);
+                    float dy=(player_y+0.85f)-1.15f;
+                    float dist2=dx*dx+dz*dz+dy*dy;
+                    if(dist2<2.35f*2.35f){
+                        crystals[i]=true;
+                        crystal_count++;
+                        gravity_energy=fminf(100.0f,gravity_energy+18.0f);
+                        gravity_flash=0.72f;
+                        landing_flash=fmaxf(landing_flash,0.28f);
                     }
                 }
             }
