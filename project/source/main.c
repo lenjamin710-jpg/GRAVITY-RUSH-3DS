@@ -39,6 +39,7 @@ static float gravity_energy=100.0f;
 static float dodge_cooldown=0.0f;
 static float gravity_kick_cooldown=0.0f;
 static float nevi_hit_flash=0.0f;
+static float nevi_ai_phase=0.0f;
 static bool nevi_locked=false;
 static float anim_time=0.0f;
 static float night_amount(void){
@@ -1511,6 +1512,18 @@ int main(void){
             while(turn>PI)turn-=2.0f*PI; while(turn< -PI)turn+=2.0f*PI;
             yaw+=turn*0.12f;
         }else if(chapter_stage!=10 || navi_hp<=0){nevi_locked=false;}
+        /* IA ligera del Nevi: persigue a Kat y cambia de lado para no quedarse quieto. */
+        if(!title_screen && !cinematic && !paused && chapter_stage==10 && navi_hp>0){
+            nevi_ai_phase+=0.060f;
+            float ax=px-nevi_x, az=pz-nevi_z;
+            float ad=sqrtf(fmaxf(0.01f,ax*ax+az*az));
+            float move=ad>3.1f?0.010f:(ad<2.0f?-0.008f:0.0f);
+            nevi_x+=(ax/ad)*move;
+            nevi_z+=(az/ad)*move;
+            float strafe=sinf(nevi_ai_phase*1.7f)*0.0045f;
+            nevi_x+=(-az/ad)*strafe;
+            nevi_z+=(ax/ad)*strafe;
+        }
         if(chapter_stage<8){gravity=false;vx=0.0f;vz=0.0f;}
         if(!title_screen && !cinematic && !paused && down&KEY_B && player_y<=0.02f){vy=0.055f;landing_flash=0.0f;}
         if(!title_screen && !cinematic && !paused && down&KEY_Y){dialogue=!dialogue;}
