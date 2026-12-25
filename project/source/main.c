@@ -42,6 +42,7 @@ static float nevi_hit_flash=0.0f;
 static float nevi_ai_phase=0.0f;
 static bool nevi_locked=false;
 static float anim_time=0.0f;
+static float flight_pose_blend=0.0f;
 static float night_amount(void){
     /* Ciclo visual lento: amanecer, dia, atardecer y noche. */
     float phase=anim_time*0.0008f;
@@ -853,7 +854,10 @@ static void scene(uint8_t *fb,float eye){
     float gait=anim_time*10.0f;
     float air=fminf(1.0f,player_y/2.0f);
     float momentum=sqrtf(vx*vx+vy*vy+vz*vz);
-    float flight_pose=fmaxf(air,(chapter_stage>=8 && gravity)?fminf(1.0f,0.25f+momentum*18.0f):0.0f);
+    float flight_target=fmaxf(air,(chapter_stage>=8 && gravity)?fminf(1.0f,0.25f+momentum*18.0f):0.0f);
+    /* Mezcla gradual entre caida libre y vuelo gravitatorio. */
+    flight_pose_blend+=(flight_target-flight_pose_blend)*(flight_target>flight_pose_blend?0.13f:0.085f);
+    float flight_pose=flight_pose_blend;
     /* Pose de vuelo: piernas relajadas y alternadas, brazos abiertos para estabilizar. */
     float flight_cycle=sinf(anim_time*2.6f);
     float legA=sinf(gait)*0.22f*move_amount*(1.0f-flight_pose)+(0.13f+flight_cycle*0.055f)*flight_pose;
@@ -1721,8 +1725,8 @@ int main(void){
             /* La camara acompana la altura de Kat sin saltos bruscos. */
             /* Seguimiento vertical estable: centra a Kat sin que la camara
                caiga hacia el suelo cuando vuelve a altura cero. */
-            float camera_target=1.68f+player_y*0.36f;
-            camera_y+=(camera_target-camera_y)*0.16f;
+            float camera_target=1.68f+player_y*0.36f+vy*2.0f;
+            camera_y+=(camera_target-camera_y)*0.12f;
             if(camera_y<1.55f)camera_y=1.55f;
             if(camera_y>4.6f)camera_y=4.6f;
             if(chapter_stage>=13){
