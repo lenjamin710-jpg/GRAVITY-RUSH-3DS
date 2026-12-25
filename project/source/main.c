@@ -1127,7 +1127,7 @@ static void hud(uint8_t *fb,const char *s){
     draw_text_any(fb,W,H,178,216,"CRISTALES",rgb(205,231,234),1,58);
     for(int i=0;i<3;i++)map_disc(fb,W,H,244+i*13,220,3,
                   i<crystal_count?rgb(105,229,238):rgb(73,79,91));
-    draw_text_any(fb,W,H,294,216,"ALTURA",rgb(220,205,180),1,22);
+    draw_text_any(fb,W,H,284,216,"ALTURA",rgb(220,205,180),1,36);
     int bar=(int)(fminf(7.0f,player_y)/7.0f*48.0f);
     for(int i=0;i<50;i++)put(fb,323+i,220,(i<bar)?rgb(111,220,238):rgb(65,66,78));
     (void)s;
