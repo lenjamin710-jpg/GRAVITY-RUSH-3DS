@@ -817,11 +817,20 @@ static void scene(uint8_t *fb,float eye){
     float liftB=fmaxf(0.0f,-cosf(gait))*0.11f*move_amount*(1.0f-flight_pose)+0.08f*flight_pose;
     float armA=-legA*0.72f-(gravity?0.22f:0.12f)*flight_pose;
     float armB=-legB*0.72f-(gravity?0.22f:0.12f)*flight_pose;
-    /* Kat reacciona a Dusty durante la conversacion inicial. */
+    /* Gestos suaves: Kat acompana sus expresiones con el cuerpo. */
+    float idle_gesture=sinf(anim_time*1.7f)*0.018f* (1.0f-fmaxf(move_amount,flight_pose));
+    armA+=idle_gesture;
+    armB-=idle_gesture*0.75f;
     if(dialogue && opening_stage==2 && chapter_stage==1){
-        float curious=0.5f+0.5f*sinf(anim_time*2.0f);
-        armA-=0.10f+0.07f*curious;
-        armB+=0.035f*curious;
+        /* Al conocer a Dusty, levanta un poco una mano y responde con curiosidad. */
+        float curious_wave=0.5f+0.5f*sinf(anim_time*2.0f);
+        armA-=0.12f+0.045f*curious_wave;
+        armB+=0.045f*curious_wave;
+    }else if(dialogue && opening_stage==2 && chapter_stage>=2 && chapter_stage<=3){
+        /* Mientras escucha las indicaciones, mantiene una postura atenta. */
+        float attentive=0.5f+0.5f*sinf(anim_time*1.35f);
+        armA-=0.035f+0.025f*attentive;
+        armB-=0.020f;
     }
     float idle_factor=1.0f-fmaxf(move_amount,flight_pose);
     float idle_breath=0.018f*sinf(anim_time*1.55f)*idle_factor;
@@ -877,22 +886,51 @@ static void scene(uint8_t *fb,float eye){
     kat_ellipsoid(fb,x-0.12f-wind*1.4f,ky+1.06f+hair_sway,z+0.70f+hair_sway*1.35f,0.085f,0.10f,0.53f,hairlight);
     /* Diadema oscura y ojos visibles en la cara frontal (-Z). */
     kat_ellipsoid(fb,x,ky+1.70f,z-0.015f,0.20f,0.045f,0.13f,rgb(35,29,43));
-    /* Ojos anime redondeados: blanco, iris carmesi, pupila y brillo. */
-    kat_ellipsoid(fb,x-0.075f,ky+1.405f,z-0.181f,0.043f,0.060f,0.018f,rgb(255,239,230));
-    kat_ellipsoid(fb,x+0.075f,ky+1.405f,z-0.181f,0.043f,0.060f,0.018f,rgb(255,239,230));
-    kat_ellipsoid(fb,x-0.075f,ky+1.400f,z-0.194f,0.026f,0.046f,0.012f,rgb(183,43,72));
-    kat_ellipsoid(fb,x+0.075f,ky+1.400f,z-0.194f,0.026f,0.046f,0.012f,rgb(183,43,72));
-    kat_ellipsoid(fb,x-0.075f,ky+1.397f,z-0.203f,0.013f,0.034f,0.010f,rgb(48,31,43));
-    kat_ellipsoid(fb,x+0.075f,ky+1.397f,z-0.203f,0.013f,0.034f,0.010f,rgb(48,31,43));
-    kat_ellipsoid(fb,x-0.086f,ky+1.427f,z-0.211f,0.010f,0.014f,0.008f,rgb(255,255,245));
-    kat_ellipsoid(fb,x+0.064f,ky+1.427f,z-0.211f,0.010f,0.014f,0.008f,rgb(255,255,245));
-    /* Parpadeo breve y espaciado: se desactiva al moverse o volar. */
+    /* Sistema reutilizable de expresiones: el rostro responde al contexto. */
+    float look_x=0.0f, eye_h=0.060f, mouth_h=0.010f, mouth_w=0.040f;
+    float brow_y=1.462f, brow_h=0.014f, brow_tilt=0.0f;
+    bool surprised=false, worried=false, happy=false;
+    if(dialogue && opening_stage==2){
+        if(chapter_stage==1){ /* Primer encuentro con Dusty. */
+            look_x=0.025f; eye_h=0.064f;
+            if(line==26){surprised=true;eye_h=0.075f;mouth_h=0.024f;mouth_w=0.030f;}
+            else if(line==27){look_x=0.035f;eye_h=0.057f;mouth_h=0.012f;}
+        }else if(line==6 || line==8 || line==20){ /* Escucha una mala noticia. */
+            worried=true; eye_h=0.052f; brow_y=1.451f; brow_tilt=0.025f; mouth_h=0.008f;
+        }else if(line==7 || line==14 || line==16){ /* Responde con confianza/alivio. */
+            happy=true; eye_h=0.055f; mouth_h=0.016f; mouth_w=0.050f;
+        }else if(line==18 || line==21 || line==23){ /* Peligro o incertidumbre. */
+            worried=true; eye_h=0.050f; brow_y=1.450f; brow_tilt=-0.018f; mouth_h=0.014f;
+        }else{
+            eye_h=0.060f; mouth_h=0.012f;
+        }
+    }else if(chapter_stage==1){
+        look_x=0.018f;
+    }else if(move_amount>0.18f){
+        /* Al caminar, Kat mira al frente con una expresion concentrada. */
+        eye_h=0.054f; brow_y=1.458f;
+    }
+    if(surprised){brow_y=1.478f;brow_h=0.018f;}
+    if(happy){brow_y=1.466f;brow_h=0.010f;}
+    if(worried){brow_h=0.016f;}
     float blink_phase=fmodf(anim_time+0.35f,5.4f);
-    if(idle_factor>0.72f && blink_phase<0.13f)
-        kat_box(fb,x,ky+1.402f,z-0.228f,0.205f,0.060f,0.025f,rgb(241,198,174));
-    /* Cejas suaves, pestañas superiores y rubor discreto. */
-    kat_box(fb,x-0.078f,ky+1.462f,z-0.205f,0.078f,0.014f,0.012f,rgb(91,57,58));
-    kat_box(fb,x+0.078f,ky+1.462f,z-0.205f,0.078f,0.014f,0.012f,rgb(91,57,58));
+    bool kat_blink=(idle_factor>0.30f && blink_phase<0.13f) ||
+                   (dialogue && fmodf(anim_time+0.8f,3.8f)<0.10f);
+    if(!kat_blink){
+        kat_ellipsoid(fb,x-0.075f,ky+1.405f,z-0.181f,0.043f,eye_h,0.018f,rgb(255,239,230));
+        kat_ellipsoid(fb,x+0.075f,ky+1.405f,z-0.181f,0.043f,eye_h,0.018f,rgb(255,239,230));
+        kat_ellipsoid(fb,x-0.075f+look_x,ky+1.400f,z-0.194f,0.026f,eye_h*0.76f,0.012f,rgb(183,43,72));
+        kat_ellipsoid(fb,x+0.075f+look_x,ky+1.400f,z-0.194f,0.026f,eye_h*0.76f,0.012f,rgb(183,43,72));
+        kat_ellipsoid(fb,x-0.075f+look_x,ky+1.397f,z-0.203f,0.013f,eye_h*0.56f,0.010f,rgb(48,31,43));
+        kat_ellipsoid(fb,x+0.075f+look_x,ky+1.397f,z-0.203f,0.013f,eye_h*0.56f,0.010f,rgb(48,31,43));
+        kat_ellipsoid(fb,x-0.086f+look_x,ky+1.427f,z-0.211f,0.010f,0.014f,0.008f,rgb(255,255,245));
+        kat_ellipsoid(fb,x+0.064f+look_x,ky+1.427f,z-0.211f,0.010f,0.014f,0.008f,rgb(255,255,245));
+    }else{
+        kat_box(fb,x,ky+1.402f,z-0.228f,0.205f,0.018f,0.025f,rgb(91,57,58));
+    }
+    /* Cejas con inclinacion segun la emocion. */
+    box_lean(fb,x-0.078f,ky+brow_y,z-0.205f,0.078f,brow_h,0.012f,brow_tilt,rgb(91,57,58));
+    box_lean(fb,x+0.078f,ky+brow_y,z-0.205f,0.078f,brow_h,0.012f,-brow_tilt,rgb(91,57,58));
     kat_box(fb,x-0.075f,ky+1.452f,z-0.216f,0.082f,0.012f,0.010f,rgb(55,39,48));
     kat_box(fb,x+0.075f,ky+1.452f,z-0.216f,0.082f,0.012f,0.010f,rgb(55,39,48));
     kat_ellipsoid(fb,x-0.135f,ky+1.365f,z-0.178f,0.045f,0.020f,0.012f,rgb(226,139,139));
@@ -902,45 +940,48 @@ static void scene(uint8_t *fb,float eye){
     kat_ellipsoid(fb,x+0.205f-wind*0.35f,ky+1.29f,z-0.105f,0.045f,0.22f,0.055f,hair);
     /* Nariz y boca sutiles para que el rostro se lea a distancia. */
     kat_box(fb,x,ky+1.365f,z-0.190f,0.018f,0.018f,0.010f,rgb(208,139,126));
-    kat_box(fb,x,ky+1.333f,z-0.190f,0.040f,0.010f,0.010f,rgb(137,65,78));
+    kat_box(fb,x,ky+1.333f,z-0.190f,mouth_w,mouth_h,0.010f,rgb(137,65,78));
     /* Dusty: silueta felina mas definida, ojos luminosos y cola articulada.
        Se conserva intacto el modelo y la apariencia de Kat. */
     /* Dusty flota a la altura de Kat, con deriva lateral y profundidad suaves. */
     float dusty_drift=0.12f*sinf(anim_time*1.35f)+0.035f*sinf(anim_time*3.1f);
+    /* Tras el dialogo, Dusty se coloca delante de Kat para guiarla a las escaleras. */
+    float dusty_lead=(opening_stage==2 && chapter_stage==2)?-1.05f:-0.02f;
     float dusty_depth=0.075f*cosf(anim_time*1.65f);
     float dy=ky+0.28f+0.095f*sinf(anim_time*2.7f)+0.025f*sinf(anim_time*5.1f);
     float tail=sinf(anim_time*3.5f)*0.18f+0.035f*sinf(anim_time*6.0f);
     float tail2=sinf(anim_time*3.5f+0.65f)*0.14f;
     Color dusty_shadow=rgb(24,22,39), dusty_mid=rgb(43,38,64), dusty_light=rgb(67,57,91);
     /* cuerpo compacto y pecho */
-    kat_ellipsoid(fb,x+dusty_drift+0.72f,dy,z+dusty_depth+0.37f,0.25f,0.16f,0.22f,dusty_shadow);
-    kat_ellipsoid(fb,x+dusty_drift+0.70f,dy+0.035f,z+dusty_depth+0.205f,0.15f,0.12f,0.10f,dusty_mid);
+    kat_ellipsoid(fb,x+dusty_drift+0.72f,dy,z+dusty_depth+dusty_lead+0.37f,0.25f,0.16f,0.22f,dusty_shadow);
+    kat_ellipsoid(fb,x+dusty_drift+0.70f,dy+0.035f,z+dusty_depth+dusty_lead+0.205f,0.15f,0.12f,0.10f,dusty_mid);
     /* cabeza y mejillas */
-    kat_ellipsoid(fb,x+dusty_drift+0.72f,dy+0.19f,z+dusty_depth+0.29f,0.17f,0.16f,0.15f,dusty_mid);
-    kat_ellipsoid(fb,x+dusty_drift+0.62f,dy+0.145f,z+dusty_depth+0.18f,0.075f,0.065f,0.07f,dusty_light);
-    kat_ellipsoid(fb,x+dusty_drift+0.82f,dy+0.145f,z+dusty_depth+0.18f,0.075f,0.065f,0.07f,dusty_light);
+    kat_ellipsoid(fb,x+dusty_drift+0.72f,dy+0.19f,z+dusty_depth+dusty_lead+0.29f,0.17f,0.16f,0.15f,dusty_mid);
+    kat_ellipsoid(fb,x+dusty_drift+0.62f,dy+0.145f,z+dusty_depth+dusty_lead+0.18f,0.075f,0.065f,0.07f,dusty_light);
+    kat_ellipsoid(fb,x+dusty_drift+0.82f,dy+0.145f,z+dusty_depth+dusty_lead+0.18f,0.075f,0.065f,0.07f,dusty_light);
     /* orejas triangulares construidas con segmentos de malla */
-    kat_ellipsoid(fb,x+dusty_drift+0.615f,dy+0.345f,z+dusty_depth+0.31f,0.055f,0.13f,0.055f,dusty_shadow);
-    kat_ellipsoid(fb,x+dusty_drift+0.825f,dy+0.345f,z+dusty_depth+0.31f,0.055f,0.13f,0.055f,dusty_shadow);
-    kat_ellipsoid(fb,x+dusty_drift+0.615f,dy+0.355f,z+dusty_depth+0.255f,0.025f,0.075f,0.018f,rgb(119,83,111));
-    kat_ellipsoid(fb,x+dusty_drift+0.825f,dy+0.355f,z+dusty_depth+0.255f,0.025f,0.075f,0.018f,rgb(119,83,111));
+    float ear_twitch=0.035f*sinf(anim_time*5.4f)+(dialogue?0.025f*sinf(anim_time*8.0f):0.0f);
+    kat_ellipsoid(fb,x+dusty_drift+0.615f,dy+0.345f+ear_twitch,z+dusty_depth+dusty_lead+0.31f,0.055f,0.13f,0.055f,dusty_shadow);
+    kat_ellipsoid(fb,x+dusty_drift+0.825f,dy+0.345f-ear_twitch,z+dusty_depth+dusty_lead+0.31f,0.055f,0.13f,0.055f,dusty_shadow);
+    kat_ellipsoid(fb,x+dusty_drift+0.615f,dy+0.355f+ear_twitch,z+dusty_depth+dusty_lead+0.255f,0.025f,0.075f,0.018f,rgb(119,83,111));
+    kat_ellipsoid(fb,x+dusty_drift+0.825f,dy+0.355f-ear_twitch,z+dusty_depth+dusty_lead+0.255f,0.025f,0.075f,0.018f,rgb(119,83,111));
     /* ojos claros y pupilas oscuras orientadas hacia la camara */
-    kat_ellipsoid(fb,x+dusty_drift+0.665f,dy+0.205f,z+dusty_depth+0.145f,0.043f,0.052f,0.025f,rgb(228,211,155));
-    kat_ellipsoid(fb,x+dusty_drift+0.775f,dy+0.205f,z+dusty_depth+0.145f,0.043f,0.052f,0.025f,rgb(228,211,155));
-    kat_ellipsoid(fb,x+dusty_drift+0.670f,dy+0.205f,z+dusty_depth+0.119f,0.014f,0.035f,0.012f,rgb(35,29,48));
-    kat_ellipsoid(fb,x+dusty_drift+0.780f,dy+0.205f,z+dusty_depth+0.119f,0.014f,0.035f,0.012f,rgb(35,29,48));
-    kat_ellipsoid(fb,x+dusty_drift+0.72f,dy+0.115f,z+dusty_depth+0.115f,0.025f,0.018f,0.018f,rgb(190,132,151));
+    kat_ellipsoid(fb,x+dusty_drift+0.665f,dy+0.205f,z+dusty_depth+dusty_lead+0.145f,0.043f,0.052f,0.025f,rgb(228,211,155));
+    kat_ellipsoid(fb,x+dusty_drift+0.775f,dy+0.205f,z+dusty_depth+dusty_lead+0.145f,0.043f,0.052f,0.025f,rgb(228,211,155));
+    kat_ellipsoid(fb,x+dusty_drift+0.670f,dy+0.205f,z+dusty_depth+dusty_lead+0.119f,0.014f,0.035f,0.012f,rgb(35,29,48));
+    kat_ellipsoid(fb,x+dusty_drift+0.780f,dy+0.205f,z+dusty_depth+dusty_lead+0.119f,0.014f,0.035f,0.012f,rgb(35,29,48));
+    kat_ellipsoid(fb,x+dusty_drift+0.72f,dy+0.115f,z+dusty_depth+dusty_lead+0.115f,0.025f,0.018f,0.018f,rgb(190,132,151));
     /* patas pequeñas visibles bajo el cuerpo */
-    kat_ellipsoid(fb,x+dusty_drift+0.59f,dy-0.105f,z+dusty_depth+0.28f,0.055f,0.10f,0.06f,dusty_shadow);
-    kat_ellipsoid(fb,x+dusty_drift+0.84f,dy-0.105f,z+dusty_depth+0.28f,0.055f,0.10f,0.06f,dusty_shadow);
+    kat_ellipsoid(fb,x+dusty_drift+0.59f,dy-0.105f,z+dusty_depth+dusty_lead+0.28f,0.055f,0.10f,0.06f,dusty_shadow);
+    kat_ellipsoid(fb,x+dusty_drift+0.84f,dy-0.105f,z+dusty_depth+dusty_lead+0.28f,0.055f,0.10f,0.06f,dusty_shadow);
     /* cola curvada en dos segmentos para dar movimiento */
-    kat_ellipsoid(fb,x+dusty_drift+0.94f+tail*0.4f,dy+0.015f,z+dusty_depth+0.45f,0.14f,0.055f,0.06f,dusty_mid);
-    kat_ellipsoid(fb,x+dusty_drift+1.06f+tail,dy+0.075f+tail2,z+dusty_depth+0.49f,0.12f,0.045f,0.05f,dusty_light);
+    kat_ellipsoid(fb,x+dusty_drift+0.94f+tail*0.4f,dy+0.015f,z+dusty_depth+dusty_lead+0.45f,0.14f,0.055f,0.06f,dusty_mid);
+    kat_ellipsoid(fb,x+dusty_drift+1.06f+tail,dy+0.075f+tail2,z+dusty_depth+dusty_lead+0.49f,0.12f,0.045f,0.05f,dusty_light);
     /* brillo tenue de gravedad alrededor de Dusty */
     if(gravity || opening_stage<2){
         for(int q=0;q<3;q++){
             float pulse=0.5f+0.5f*sinf(anim_time*3.2f+(float)q*2.1f);
-            kat_ellipsoid(fb,x+dusty_drift+0.48f+(float)q*0.23f,dy+0.42f+pulse*0.045f,z+dusty_depth+0.30f,
+            kat_ellipsoid(fb,x+dusty_drift+0.48f+(float)q*0.23f,dy+0.42f+pulse*0.045f,z+dusty_depth+dusty_lead+0.30f,
                           0.018f,0.025f,0.018f,rgb(118,205,220));
         }
     }
