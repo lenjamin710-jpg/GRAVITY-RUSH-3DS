@@ -28,6 +28,7 @@ static float camera_pitch=0.28f;
 static float cinematic_focal=190.0f;
 static int line=0, mission=0;
 static int chapter_stage=0, dialogue_end=5, dialogue_after_stage=-1, navi_hp=3;
+static bool dumpster_exit=false;
 static float attack_flash=0.0f;
 static float child_x=5.6f, child_z=-7.4f;
 static float anim_time=0.0f;
@@ -68,7 +69,10 @@ static const char *talk[]={
  "KAT: Una puerta...? No estaba ahi antes. Que habra detras?",
  "KAT: No puedo quedarme. Tengo que escapar de aqui.",
  "DUSTY: Miau...",
- "CAPITULO 1: La puerta misteriosa."
+ "CAPITULO 1: La puerta misteriosa.",
+ "KAT: Dusty... creo que quieres que te siga. Vamos, ensename el camino.",
+ "DUSTY: Miau! (Dusty corre hacia unas escaleras entre los escombros.)",
+ "KAT: Es la unica salida. Subire por aqui hasta llegar a la ciudad."
 };
 static const char *objectives[]={
  "OBJETIVO: Explora la plaza.",
@@ -602,6 +606,56 @@ static void wake_scene(uint8_t *fb){
     box_lean(fb,6.65f,0.55f,2.0f,1.35f,0.10f,0.48f,0.16f,rgb(119,128,124));
     ellipsoid(fb,-5.75f,0.035f,3.1f,0.72f,0.022f,0.30f,rgb(76,82,78));
     ellipsoid(fb,5.25f,0.038f,3.6f,0.55f,0.020f,0.24f,rgb(82,86,80));
+    /* Escalinata de Hekseville inspirada en su arquitectura del juego original:
+       piedra envejecida, terrazas, barandas ornamentales y faroles calidos. */
+    box(fb,-2.02f,0.78f,-6.42f,0.28f,1.08f,4.70f,rgb(111,91,82));
+    box(fb, 2.02f,0.78f,-6.42f,0.28f,1.08f,4.70f,rgb(111,91,82));
+    /* Zocalos y molduras de piedra en los laterales. */
+    box(fb,-1.82f,0.28f,-6.40f,0.09f,0.12f,4.58f,rgb(157,130,105));
+    box(fb, 1.82f,0.28f,-6.40f,0.09f,0.12f,4.58f,rgb(157,130,105));
+    for(int step=0;step<10;step++){
+        float z=-4.48f-(float)step*0.405f;
+        float y=0.105f+(float)step*0.205f;
+        Color tread=(step%2)?rgb(139,119,105):rgb(153,130,111);
+        box(fb,0.0f,y,z,1.76f,0.14f,0.245f,tread);
+        box(fb,0.0f,y-0.075f,z+0.105f,1.76f,0.055f,0.035f,rgb(91,76,69));
+        /* Borde claro gastado, como piedra pulida por el paso. */
+        box(fb,0.0f,y+0.071f,z-0.112f,1.64f,0.018f,0.025f,rgb(184,157,127));
+    }
+    /* Descansillo y plataforma superior conectada a la ciudad. */
+    box(fb,0.0f,2.12f,-8.62f,2.55f,0.20f,0.92f,rgb(145,122,105));
+    box(fb,0.0f,2.235f,-8.62f,2.46f,0.035f,0.86f,rgb(169,145,122));
+    /* Barandas de hierro oscuro con postes de piedra en los extremos. */
+    for(int rail=0;rail<2;rail++){
+        float x=rail?1.18f:-1.18f;
+        for(int post=0;post<6;post++){
+            float z=-4.55f-(float)post*0.72f;
+            float y=0.48f+(float)post*0.34f;
+            box(fb,x,y,z,0.065f,0.43f,0.065f,rgb(65,62,60));
+            box(fb,x,y+0.23f,z,0.13f,0.055f,0.13f,rgb(151,126,103));
+        }
+        box_lean(fb,x,1.22f,-6.38f,0.045f,0.045f,2.18f,0.0f,rgb(79,72,67));
+        box(fb,x,0.34f,-4.55f,0.22f,0.34f,0.22f,rgb(137,111,91));
+        box(fb,x,2.16f,-8.15f,0.22f,0.34f,0.22f,rgb(137,111,91));
+    }
+    /* Faroles clasicos de Hekseville en la entrada, luz ambar. */
+    for(int lamp=0;lamp<2;lamp++){
+        float x=lamp?1.72f:-1.72f;
+        box(fb,x,2.48f,-8.10f,0.055f,0.55f,0.055f,rgb(58,55,54));
+        box(fb,x,2.78f,-8.10f,0.20f,0.16f,0.16f,rgb(221,174,91));
+        box(fb,x,2.91f,-8.10f,0.25f,0.045f,0.20f,rgb(66,61,57));
+    }
+    /* Arco de mamposteria sencillo: sin marquesina ni letreros modernos. */
+    box(fb,0.0f,3.04f,-8.98f,2.35f,0.18f,0.32f,rgb(118,94,81));
+    box(fb,-1.12f,2.70f,-8.98f,0.16f,0.52f,0.30f,rgb(118,94,81));
+    box(fb, 1.12f,2.70f,-8.98f,0.16f,0.52f,0.30f,rgb(118,94,81));
+    /* Pequeños bloques decorativos en el arco. */
+    for(int ornament=0;ornament<5;ornament++){
+        float x=-0.80f+(float)ornament*0.40f;
+        box(fb,x,3.17f,-8.78f,0.12f,0.055f,0.055f,rgb(174,142,112));
+    }
+    /* Kat y Dusty estaticos solo durante la cinematica; en juego se dibujan sus modelos animados. */
+    if(cinematic){
     /* Kat sigue siendo la misma: solo cambia el escenario del despertar. */
     float rise=fminf(1.0f,(float)cinematic_frame/190.0f); rise=rise*rise*(3.0f-2.0f*rise);
     /* Kat pasa gradualmente de estar tendida a incorporarse al despertar. */
@@ -617,7 +671,11 @@ static void wake_scene(uint8_t *fb){
     float headY=bodyY+0.04f+rise*0.35f;
     float headZ=0.72f+rise*0.16f;
     ellipsoid(fb,-0.65f,headY,headZ,0.19f,0.19f,0.19f,rgb(237,190,160));
-    ellipsoid(fb,-0.80f,headY+0.16f,headZ-0.02f,0.19f,0.08f,0.19f,rgb(230,177,73));
+    /* Rostro visible tambien en la toma del despertar: ojos mirando hacia Dusty. */
+    ellipsoid(fb,-0.715f,headY+0.025f,headZ-0.178f,0.022f,0.034f,0.012f,rgb(183,43,72));
+    ellipsoid(fb,-0.585f,headY+0.025f,headZ-0.178f,0.022f,0.034f,0.012f,rgb(183,43,72));
+    ellipsoid(fb,-0.65f,headY-0.055f,headZ-0.187f,0.022f,0.009f,0.008f,rgb(137,65,78));
+    ellipsoid(fb,-0.80f,headY+0.16f,headZ+0.055f,0.19f,0.08f,0.19f,rgb(230,177,73));
     ellipsoid(fb,-0.85f,bodyY-0.08f+rise*0.10f,1.65f-rise*0.20f,
               0.10f,0.09f,0.42f,rgb(230,177,73));
     float approach=fminf(1.0f,(float)cinematic_frame/250.0f);
@@ -640,6 +698,20 @@ static void wake_scene(uint8_t *fb){
             box(fb,catX+cosf(a)*rr,0.72f+catBob+sinf(a)*0.34f,catZ+sinf(a)*rr,
                 0.055f,0.055f,0.055f,rgb(151,205,239));
         }
+    }
+    } else if(opening_stage==2 && chapter_stage<=2){
+        /* Dusty permanece visible al tomar el control; espera junto a Kat y
+           conserva un pequeño movimiento de respiracion/cola. */
+        float bob=0.035f*sinf(anim_time*2.8f);
+        float catX=1.15f, catZ=0.55f;
+        ellipsoid(fb,catX,0.43f+bob,catZ,0.28f,0.18f,0.25f,rgb(39,34,59));
+        ellipsoid(fb,catX,0.63f+bob,catZ-0.06f,0.17f,0.16f,0.16f,rgb(55,48,78));
+        ellipsoid(fb,catX-0.12f,0.81f+bob,catZ-0.07f,0.06f,0.17f,0.06f,rgb(47,39,68));
+        ellipsoid(fb,catX+0.12f,0.81f+bob,catZ-0.07f,0.06f,0.17f,0.06f,rgb(47,39,68));
+        ellipsoid(fb,catX+0.27f,0.45f+bob,catZ+0.20f,0.22f,0.055f,0.06f,rgb(54,45,76));
+        float glow=0.5f+0.5f*sinf(anim_time*1.7f);
+        ellipsoid(fb,catX,0.55f+bob,catZ,0.34f+0.035f*glow,0.23f,0.31f,
+                  rgb(43+(int)(9*glow),47+(int)(15*glow),69+(int)(25*glow)));
     }
 }
 static void scene(uint8_t *fb,float eye){
@@ -706,6 +778,10 @@ static void scene(uint8_t *fb,float eye){
         box(fb,7,0,-4,3,7,3,rgb(104,119,146));
         box(fb,-10,0,5,3,3,3,rgb(132,116,142));
     } else if(cinematic && opening_stage==1){
+        wake_scene(fb);
+    } else if(opening_stage==2 && !dumpster_exit){
+        /* El basurero permanece activo hasta cruzar realmente las escaleras.
+           No dependemos del numero de dialogo/etapa para cambiar de escenario. */
         wake_scene(fb);
     } else {
         plaza_scene(fb);
@@ -781,7 +857,8 @@ static void scene(uint8_t *fb,float eye){
     kat_ellipsoid(fb,x+0.10f-wind*1.3f,ky+1.00f-scarf_flutter*0.7f,z+0.62f+hair_sway,0.15f,0.055f,0.42f,rgb(43,34,52));
     /* Rostro, ojos rojos, flequillo y melena larga rubia. */
     kat_ellipsoid(fb,x,ky+1.39f,z,0.205f,0.255f,0.185f,rgb(241,198,174));
-    kat_ellipsoid(fb,x,ky+1.58f,z+0.015f,0.245f,0.16f,0.215f,hair);
+    /* El flequillo queda elevado y hacia atras para no tapar los ojos. */
+    kat_ellipsoid(fb,x,ky+1.58f,z+0.105f,0.235f,0.145f,0.145f,hair);
     kat_ellipsoid(fb,x-0.17f,ky+1.35f,z+0.035f,0.065f,0.34f,0.095f,hair);
     kat_ellipsoid(fb,x+0.17f,ky+1.35f,z+0.035f,0.065f,0.34f,0.095f,hair);
     kat_ellipsoid(fb,x-0.12f,ky+1.65f,z-0.045f,0.11f,0.13f,0.12f,hairlight);
@@ -897,7 +974,9 @@ static void hud(uint8_t *fb,const char *s){
     }
     for(int x=8;x<392;x++)put(fb,x,194,rgb(218,192,153));
     const char *goal="EXPLORE PLAZA";
-    if(chapter_stage<=2)goal="EXPLORE PLAZA";
+    if(chapter_stage==1)goal="FOLLOW DUSTY TO STAIRS";
+    else if(chapter_stage==2)goal="CLIMB THE STAIRS";
+    else if(chapter_stage<=2)goal="EXPLORE PLAZA";
     else if(chapter_stage<=5)goal="FIND AUJEAN";
     else if(chapter_stage<=8)goal="LEARN GRAVITY";
     else if(chapter_stage<=11)goal="STOP THE NEVI";
@@ -1226,7 +1305,7 @@ static bool load_game(void){
        d.px < -9.5f || d.px > 9.5f || d.pz < -11.5f || d.pz > 6.5f ||
        d.player_y < 0.0f || d.player_y > 7.5f || d.house_fall_progress < 0.0f ||
        d.house_fall_progress > 1.01f)return false;
-    chapter_stage=d.chapter_stage; mission=d.mission; navi_hp=d.navi_hp;
+    chapter_stage=d.chapter_stage; dumpster_exit=(d.chapter_stage>=3); mission=d.mission; navi_hp=d.navi_hp;
     crystal_count=d.crystal_count;
     px=d.px; pz=d.pz; player_y=d.player_y; vy=d.vy; vx=d.vx; vz=d.vz; yaw=d.yaw;
     house_fall_progress=d.house_fall_progress; child_x=d.child_x; child_z=d.child_z;
@@ -1255,7 +1334,7 @@ int main(void){
                 }else{
                     title_screen=false;cinematic=true;cinematic_frame=0;opening_stage=0;apple_y=5.8f;
                     px=0;pz=0;player_y=0;vy=0;vx=0;vz=0;yaw=0;gravity=false;
-                    chapter_stage=0;mission=0;navi_hp=3;crystal_count=0;house_fall_progress=0;house_resist=0;
+                    chapter_stage=0;dumpster_exit=false;mission=0;navi_hp=3;crystal_count=0;house_fall_progress=0;house_resist=0;
                     child_x=5.6f;child_z=-7.4f;for(int i=0;i<3;i++)crystals[i]=false;
                     dialogue=false;line=0;camera_y=2.05f;camera_pitch=0.22f;cinematic_focal=205.0f;
                 }
@@ -1275,23 +1354,34 @@ int main(void){
         if(!title_screen && cinematic){
             cinematic_frame++;
             if(opening_stage==1){
-                /* Tres encuadres: Kat despierta, descubre a Dusty y ambos quedan en plano. */
-                if(cinematic_frame<90){
-                    float t=(float)cinematic_frame/90.0f;
-                    camera_y=1.55f+0.12f*sinf((float)cinematic_frame*0.035f);
-                    cinematic_focal=224.0f-10.0f*t; yaw=-0.035f+0.025f*t;
-                }else if(cinematic_frame<205){
-                    float t=(float)(cinematic_frame-90)/115.0f;
-                    camera_y=1.62f+0.42f*(t*t*(3.0f-2.0f*t));
-                    cinematic_focal=214.0f-28.0f*t; yaw=-0.01f-0.035f*t;
+                /* Plano cinematografico: primerisimo plano del rostro de Kat y
+                   zoom-out continuo que revela el basurero y a Dusty a su lado. */
+                if(cinematic_frame<78){
+                    float t=(float)cinematic_frame/78.0f;
+                    camera_y=1.47f+0.025f*sinf((float)cinematic_frame*0.035f);
+                    cinematic_focal=318.0f+5.0f*sinf(t*PI);
+                    yaw=-0.018f+0.012f*t;
+                }else if(cinematic_frame<245){
+                    float t=(float)(cinematic_frame-78)/167.0f;
+                    float ease=t*t*(3.0f-2.0f*t);
+                    camera_y=1.49f+0.52f*ease;
+                    cinematic_focal=318.0f-140.0f*ease;
+                    yaw=-0.006f-0.035f*ease;
                 }else{
-                    float t=fminf(1.0f,(float)(cinematic_frame-205)/125.0f);
-                    camera_y=2.04f+0.06f*sinf((float)cinematic_frame*0.022f);
-                    cinematic_focal=186.0f+7.0f*t; yaw=-0.045f+0.055f*t;
+                    float t=fminf(1.0f,(float)(cinematic_frame-245)/85.0f);
+                    camera_y=2.01f+0.035f*sinf((float)cinematic_frame*0.022f);
+                    cinematic_focal=178.0f+2.0f*t;
+                    yaw=-0.041f+0.035f*t;
                 }
                 if(cinematic_frame>=330){
-                    cinematic=false; opening_stage=2; camera_y=1.95f; camera_pitch=0.22f;
-                    cinematic_focal=178.0f; yaw=0.0f; start_dialogue(0,5,1);
+                    /* Entregar el control con Kat ya de pie y la fisica reiniciada.
+                       Evita heredar una pose/velocidad residual de la escena de despertar. */
+                    cinematic=false; opening_stage=2; chapter_stage=0;
+                    px=0.0f; pz=0.0f; player_y=0.0f; vy=0.0f;
+                    vx=0.0f; vz=0.0f; walk_vx=0.0f; walk_vz=0.0f; move_amount=0.0f;
+                    camera_y=1.95f; camera_pitch=0.22f;
+                    cinematic_focal=178.0f; yaw=0.0f;
+                    start_dialogue(0,5,1);
                 }
             } else if(cinematic_frame<100){
                 float t=(float)cinematic_frame/100.0f;                cinematic_focal=166.0f+26.0f*t;
@@ -1319,7 +1409,7 @@ int main(void){
                 camera_y=1.85f; cinematic_focal=205.0f; yaw=0.0f;
             }
         }
-        if(!title_screen && dialogue && !paused && !cinematic)dialogue_ticks++;
+        if(!title_screen && dialogue && !paused && !cinematic)dialogue_ticks+=2;
         if(!title_screen && !cinematic && (down&KEY_START)){paused=!paused;pause_page=0;pause_selection=0;}
         if(paused){
             if(pause_page==0){
@@ -1398,6 +1488,13 @@ int main(void){
             if(px > 9.0f) px=9.0f;
             if(pz < -11.0f) pz=-11.0f;
             if(pz > 6.0f) pz=6.0f;
+            /* La altura acompana cada peldano con una rampa suave y reversible. */
+            if(chapter_stage==2){
+                float stair_progress=(-pz-4.55f)/3.45f;
+                if(stair_progress<0.0f)stair_progress=0.0f;
+                if(stair_progress>1.0f)stair_progress=1.0f;
+                player_y=2.05f*stair_progress;
+            }else if(chapter_stage<8){player_y=0.0f;}
             for(int i=0;i<3;i++)if(chapter_stage>=13 && !crystals[i]){
                 float cx=-3.0f+(float)i*3.0f;
                 float dx=px-cx, dz=pz+4.8f;
@@ -1443,7 +1540,16 @@ int main(void){
         }
         if(!cinematic && !paused){
             if(attack_flash>0.0f)attack_flash-=0.06f;
-            if(chapter_stage==1 && !dialogue){float dx=px-2.7f,dz=pz+1.8f;if(dx*dx+dz*dz<2.0f)start_dialogue(6,8,3);}
+            if(chapter_stage==1 && !dialogue && pz<-3.75f){
+                start_dialogue(26,28,2);
+            }
+            if(chapter_stage==2 && !dumpster_exit && !dialogue && pz<-8.25f){
+                /* Solo aqui, al completar fisicamente las escaleras, cambia el escenario. */
+                dumpster_exit=true; chapter_stage=3; px=0.0f; pz=0.0f; player_y=0.0f; vy=0.0f;
+                walk_vx=0.0f; walk_vz=0.0f; move_amount=0.0f;
+                camera_y=1.95f; camera_pitch=0.22f; yaw=0.0f;
+                start_dialogue(9,9,4);
+            }
             if(chapter_stage==3 && !dialogue)start_dialogue(9,9,4);
             if(chapter_stage==4 && move_amount>0.15f)start_dialogue(10,10,6);
             if(chapter_stage==6 && !dialogue && (down&KEY_B))start_dialogue(11,11,8);
@@ -1514,8 +1620,10 @@ int main(void){
              draw_text_any(bf,bw,bh,205,7,"MAPA",rgb(188,211,215),1,70);
              /* Objetivo y leyenda de controles, siempre visibles. */
              draw_text_any(bf,bw,bh,10,26,"OBJ:",rgb(255,225,183),1,28);
-             const char *map_goal="EXPLORE PLAZA";
-             if(chapter_stage<=2)map_goal="EXPLORA LA PLAZA";
+             const char *map_goal="EXPLORA LA PLAZA";
+             if(chapter_stage==0)map_goal="EXPLORA EL BASURERO";
+             else if(chapter_stage==1)map_goal="SIGUE A DUSTY";
+             else if(chapter_stage==2)map_goal="SUBE LAS ESCALERAS";
              else if(chapter_stage<=5)map_goal="ENCUENTRA A AUJEAN";
              else if(chapter_stage<=8)map_goal="APRENDE LA GRAVEDAD";
              else if(chapter_stage<=11)map_goal="DETEN A LOS NEVI";
@@ -1525,8 +1633,11 @@ int main(void){
              else map_goal="CAPITULO COMPLETADO";
              draw_text_any(bf,bw,bh,43,26,map_goal,rgb(255,245,224),1,260);
              map_rect(bf,bw,bh,8,220,304,16,rgb(24,23,34));
-             draw_text_any(bf,bw,bh,12,225,"PAD MOVE  B JUMP  X GRAVITY",rgb(220,205,180),1,170);
-             draw_text_any(bf,bw,bh,226,225,"A ACTION",rgb(255,225,183),1,72);
+             const char *map_controls=chapter_stage<4?"PAD / CRUCETA: MOVER":
+                                      chapter_stage<8?"PAD MOVER   B SALTAR":
+                                      "PAD MOVER  B SALTAR  X GRAVEDAD";
+             draw_text_any(bf,bw,bh,12,225,map_controls,rgb(220,205,180),1,205);
+             draw_text_any(bf,bw,bh,226,225,dialogue?"A / TOCAR":"A ACCION",rgb(255,225,183),1,72);
              if(dialogue){
                  map_rect(bf,bw,bh,74,184,172,36,rgb(40,31,48));
                  map_rect(bf,bw,bh,76,186,168,32,rgb(179,126,87));
