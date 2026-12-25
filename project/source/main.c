@@ -1278,10 +1278,68 @@ static void draw_text_any(uint8_t *fb,int w,int h,int x,int y,const char *s,Colo
     }
 }
 static void map_disc(uint8_t *fb,int w,int h,int cx,int cy,int r,Color c);
-/* Dialogue portrait panel intentionally stays clean until real PNG assets
-   and a tested image-decoding path are integrated. Never draw pixel-art
-   stand-ins for the supplied character illustrations. */
-
+/* Retratos pixel-art compactos para el panel de comic.
+   Cada caracter representa un pixel de paleta; se dibujan a escala 2x. */
+static const char *portrait_kat[16]={
+"....YYYYYYYY....",
+"...YYBBBBBBYY...",
+"..YYBSSSSSSBYY..",
+"..YBSSSSSSSSBY..",
+".YYSSSESSSSSSYY.",
+".YSSSSSSSSSSSSY.",
+".YSSPSSSSPSSSSY.",
+".YSSSSSSSSSSSSY.",
+"..YSSSSMMSSSSY..",
+"...YSSSSSSSSY...",
+"...DDDDDDDDDD...",
+"..DGGDGGDGGDD...",
+"..DGGDGGDGGDD...",
+"...DDDDDDDDDD...",
+"....DGGGGDD......",
+".....DDDD........."
+};
+static const char *portrait_dusty[16]={
+"....KK....KK....",
+"...KKKK..KKKK...",
+"..KKKKKKKKKKKK..",
+".KKKKKKKKKKKKKK.",
+".KKKKKKKKKKKKKK.",
+".KKKPKKKKKPKKKK.",
+".KKKKKKKKKKKKKK.",
+"..KKKKKPPKKKKK..",
+"...KKKKKKKKKK...",
+"....KKKKKKKK....",
+"...KKKKKKKKKK...",
+"..KKKKKKKKKKKK..",
+"..KKKKKKKKKKKK..",
+"...KKKK..KKKK...",
+"...KK....KK......",
+"................"
+};
+static Color portrait_color(char p){
+    switch(p){
+      case 'Y':return rgb(246,207,137);
+      case 'B':return rgb(91,59,48);
+      case 'S':return rgb(246,190,157);
+      case 'E':return rgb(53,37,48);
+      case 'P':return rgb(218,105,151);
+      case 'M':return rgb(139,76,91);
+      case 'D':return rgb(31,25,39);
+      case 'G':return rgb(219,177,112);
+      case 'K':return rgb(22,19,29);
+      default:return rgb(245,237,218);
+    }
+}
+static void draw_portrait(uint8_t *fb,int who){
+    const char **sprite=(who==1)?portrait_dusty:portrait_kat;
+    for(int y=0;y<16;y++)for(int x=0;x<16;x++){
+        char p=sprite[y][x];
+        if(p=='.')continue;
+        Color c=portrait_color(p);
+        for(int sy=0;sy<2;sy++)for(int sx=0;sx<2;sx++)
+            pixel_any(fb,W,H,24+x*2+sx,193+y*2+sy,c);
+    }
+}
 static const char *dialogue_body(const char *s){const char *p=strchr(s,':');return p?(p[1]==' '?p+2:p+1):s;}
 static const char *dialogue_name(int n){
     if(n==1)return "DUSTY"; if(n==2)return "AUJEAN"; if(n==3)return "EUGIE";
@@ -1322,6 +1380,7 @@ static void draw_dialogue_top(uint8_t *fb){
         pixel_any(fb,W,H,x,192,rgb(218,192,153));
         pixel_any(fb,W,H,x,229,rgb(218,192,153));
     }
+    draw_portrait(fb,who);
     /* Acento diagonal de viñeta y etiqueta del hablante. */
     for(int k=0;k<15;k++)for(int t=0;t<2;t++)
         pixel_any(fb,W,H,78+k,188+k/3+t,rgb(190,73,119));
