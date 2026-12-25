@@ -671,7 +671,11 @@ static void wake_scene(uint8_t *fb){
     float headY=bodyY+0.04f+rise*0.35f;
     float headZ=0.72f+rise*0.16f;
     ellipsoid(fb,-0.65f,headY,headZ,0.19f,0.19f,0.19f,rgb(237,190,160));
-    ellipsoid(fb,-0.80f,headY+0.16f,headZ-0.02f,0.19f,0.08f,0.19f,rgb(230,177,73));
+    /* Rostro visible tambien en la toma del despertar: ojos mirando hacia Dusty. */
+    ellipsoid(fb,-0.715f,headY+0.025f,headZ-0.178f,0.022f,0.034f,0.012f,rgb(183,43,72));
+    ellipsoid(fb,-0.585f,headY+0.025f,headZ-0.178f,0.022f,0.034f,0.012f,rgb(183,43,72));
+    ellipsoid(fb,-0.65f,headY-0.055f,headZ-0.187f,0.022f,0.009f,0.008f,rgb(137,65,78));
+    ellipsoid(fb,-0.80f,headY+0.16f,headZ+0.055f,0.19f,0.08f,0.19f,rgb(230,177,73));
     ellipsoid(fb,-0.85f,bodyY-0.08f+rise*0.10f,1.65f-rise*0.20f,
               0.10f,0.09f,0.42f,rgb(230,177,73));
     float approach=fminf(1.0f,(float)cinematic_frame/250.0f);
@@ -853,7 +857,8 @@ static void scene(uint8_t *fb,float eye){
     kat_ellipsoid(fb,x+0.10f-wind*1.3f,ky+1.00f-scarf_flutter*0.7f,z+0.62f+hair_sway,0.15f,0.055f,0.42f,rgb(43,34,52));
     /* Rostro, ojos rojos, flequillo y melena larga rubia. */
     kat_ellipsoid(fb,x,ky+1.39f,z,0.205f,0.255f,0.185f,rgb(241,198,174));
-    kat_ellipsoid(fb,x,ky+1.58f,z+0.015f,0.245f,0.16f,0.215f,hair);
+    /* El flequillo queda elevado y hacia atras para no tapar los ojos. */
+    kat_ellipsoid(fb,x,ky+1.58f,z+0.105f,0.235f,0.145f,0.145f,hair);
     kat_ellipsoid(fb,x-0.17f,ky+1.35f,z+0.035f,0.065f,0.34f,0.095f,hair);
     kat_ellipsoid(fb,x+0.17f,ky+1.35f,z+0.035f,0.065f,0.34f,0.095f,hair);
     kat_ellipsoid(fb,x-0.12f,ky+1.65f,z-0.045f,0.11f,0.13f,0.12f,hairlight);
