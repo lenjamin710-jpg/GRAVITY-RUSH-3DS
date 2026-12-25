@@ -1324,7 +1324,7 @@ int main(void){
     while(aptMainLoop()){
         hidScanInput(); u32 down=hidKeysDown(),held=hidKeysHeld();
         /* Reloj global de animacion: NPC, Dusty y efectos siguen vivos incluso sin mover a Kat. */
-        if(!paused && !title_screen) anim_time+=0.060f;
+        if(!paused) anim_time+=0.060f;
         circlePosition pad; hidCircleRead(&pad);
         circlePosition cpad; hidCstickRead(&cpad);
         if(title_screen){
@@ -1727,54 +1727,81 @@ int main(void){
         if(title_screen){
             u16 tw=0,th=0;uint8_t *tf=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,&tw,&th);
             if(tf){tw=400;th=240;
-                /* Portada nocturna sin inventar retratos pixelados de Kat o Dusty. */
-                map_rect(tf,tw,th,0,0,tw,th,rgb(18,20,37));
-                for(int i=0;i<28;i++){
-                    int sx=(i*73+19)%(int)tw, sy=(i*41+13)%(int)(th*0.72f);
-                    map_disc(tf,tw,th,sx,sy,1,rgb(190,180,165));
+                /* Portada nocturna animada: cielo por bandas, estrellas y resplandor gravitatorio. */
+                for(int y=0;y<240;y+=12){
+                    float t=(float)y/240.0f;
+                    Color sky=rgb((int)(18+18*t),(int)(21+9*t),(int)(43+15*t));
+                    map_rect(tf,tw,th,0,y,tw,12,sky);
                 }
-                map_rect(tf,tw,th,0,(int)(th*0.70f),tw,(int)(th*0.30f),rgb(36,31,52));
-                for(int x=0;x<(int)tw;x+=24){
-                    int bh=18+(x*17%42);
-                    map_rect(tf,tw,th,x,(int)(th*0.70f)-bh,18,bh,rgb(29,29,47));
-                    map_rect(tf,tw,th,x+5,(int)(th*0.70f)-bh+7,3,3,rgb(184,145,111));
+                for(int i=0;i<34;i++){
+                    int sx=(i*73+19)%(int)tw, sy=(i*41+13)%166;
+                    int twinkle=(int)(3.0f+2.0f*sinf(anim_time*1.8f+i));
+                    map_disc(tf,tw,th,sx,sy,twinkle>3?2:1,rgb(206,198,190));
                 }
-                map_rect(tf,tw,th,(int)(tw*0.12f),(int)(th*0.08f),(int)(tw*0.76f),2,rgb(218,192,153));
-                draw_text_any(tf,tw,th,(int)(tw*0.18f),(int)(th*0.10f),"GRAVITY RUSH",rgb(246,224,183),3,(int)(tw*0.64f));
-                draw_text_any(tf,tw,th,(int)(tw*0.43f),(int)(th*0.59f),"3DS",rgb(230,164,111),2,(int)(tw*0.18f));
-                draw_text_any(tf,tw,th,(int)(tw*0.20f),(int)(th*0.89f),"UNA AVENTURA DE GRAVEDAD",rgb(220,207,190),1,(int)(tw*0.60f));
-                map_rect(tf,tw,th,(int)(tw*0.12f),(int)(th*0.95f),(int)(tw*0.76f),2,rgb(218,192,153));
+                /* Halo rosa y tres fragmentos que orbitan lentamente. */
+                int hx=200,hy=126;
+                map_disc(tf,tw,th,hx,hy,43,rgb(53,38,66));
+                map_disc(tf,tw,th,hx,hy,35,rgb(25,27,48));
+                for(int i=0;i<3;i++){
+                    float a=anim_time*0.75f+(float)i*2.0943951f;
+                    int gx=hx+(int)(54.0f*cosf(a));
+                    int gy=hy+(int)(25.0f*sinf(a));
+                    map_disc(tf,tw,th,gx,gy,6,rgb(111,54,104));
+                    map_disc(tf,tw,th,gx,gy,3,rgb(235,116,184));
+                }
+                /* Silueta escalonada de Hekseville al fondo. */
+                map_rect(tf,tw,th,0,169,tw,71,rgb(29,29,49));
+                for(int x=0;x<400;x+=20){
+                    int bh=22+(x*17%43);
+                    map_rect(tf,tw,th,x,169-bh,16,bh,rgb(25,27,45));
+                    for(int wy=0;wy<bh-8;wy+=13)
+                        map_rect(tf,tw,th,x+5,169-bh+6+wy,3,4,rgb(168,128,105));
+                }
+                map_rect(tf,tw,th,0,169,tw,2,rgb(116,83,112));
+                draw_text_any(tf,tw,th,47,28,"GRAVITY",rgb(255,232,205),3,306);
+                draw_text_any(tf,tw,th,111,66,"RUSH",rgb(246,169,204),3,180);
+                draw_text_any(tf,tw,th,143,103,"3DS",rgb(238,196,148),1,100);
+                draw_text_any(tf,tw,th,89,218,"UNA AVENTURA DE GRAVEDAD",rgb(218,205,195),1,240);
+                map_rect(tf,tw,th,54,18,292,1,rgb(218,192,153));
+                map_rect(tf,tw,th,54,233,292,1,rgb(218,192,153));
             }
             u16 bw=0,bh=0;uint8_t *bf=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&bw,&bh);
             if(bf){bw=320;bh=240;
-                map_rect(bf,bw,bh,0,0,bw,bh,rgb(20,22,36));
-                map_rect(bf,bw,bh,0,0,bw,(int)(bh*0.13f),rgb(43,35,53));
-                draw_text_any(bf,bw,bh,(int)(bw*0.06f),(int)(bh*0.035f),"SELECCION DE PARTIDA",rgb(246,224,183),1,(int)(bw*0.88f));
+                map_rect(bf,bw,bh,0,0,bw,bh,rgb(19,21,35));
+                map_rect(bf,bw,bh,0,0,bw,25,rgb(43,35,53));
+                map_rect(bf,bw,bh,0,24,bw,2,rgb(218,192,153));
+                draw_text_any(bf,bw,bh,12,8,"GRAVITY RUSH",rgb(255,239,205),1,170);
+                draw_text_any(bf,bw,bh,222,8,"PARTIDA",rgb(188,211,215),1,85);
                 for(int i=0;i<3;i++){
-                    int yy=(int)(bh*(0.19f+(float)i*0.245f));
-                    int cardh=(int)(bh*0.205f);
-                    if(i==selected_slot){
-                        map_rect(bf,bw,bh,6,yy-3,bw-12,cardh+6,rgb(111,83,79));
-                        map_rect(bf,bw,bh,9,yy,bw-18,cardh,rgb(48,42,57));
-                        map_rect(bf,bw,bh,9,yy,3,cardh,rgb(235,190,126));
+                    int yy=39+i*57;
+                    int cardh=49;
+                    bool active=i==selected_slot;
+                    if(active){
+                        map_rect(bf,bw,bh,7,yy-2,bw-14,cardh+4,rgb(130,78,111));
+                        map_rect(bf,bw,bh,10,yy,bw-20,cardh,rgb(49,39,57));
+                        map_rect(bf,bw,bh,10,yy,3,cardh,rgb(245,165,205));
                     }else{
-                        map_rect(bf,bw,bh,9,yy,bw-18,cardh,rgb(31,33,49));
-                        map_rect(bf,bw,bh,9,yy,bw-18,1,rgb(91,83,83));
+                        map_rect(bf,bw,bh,10,yy,bw-20,cardh,rgb(30,32,48));
+                        map_rect(bf,bw,bh,10,yy,bw-20,1,rgb(83,76,87));
                     }
                     char slotlabel[24];
                     snprintf(slotlabel,sizeof(slotlabel),"ESPACIO %d",i+1);
-                    draw_text_any(bf,bw,bh,(int)(bw*0.09f),yy+(int)(cardh*0.16f),slotlabel,
-                                  i==selected_slot?rgb(255,224,177):rgb(220,207,190),1,(int)(bw*0.42f));
-                    draw_text_any(bf,bw,bh,(int)(bw*0.09f),yy+(int)(cardh*0.57f),
+                    draw_text_any(bf,bw,bh,21,yy+8,slotlabel,
+                                  active?rgb(255,224,225):rgb(205,195,190),1,115);
+                    draw_text_any(bf,bw,bh,21,yy+27,
                                   slot_exists[i]?"PARTIDA GUARDADA":"NUEVA PARTIDA",
-                                  slot_exists[i]?rgb(177,218,207):rgb(184,178,174),1,(int)(bw*0.60f));
-                    draw_text_any(bf,bw,bh,(int)(bw*0.70f),yy+(int)(cardh*0.34f),
+                                  slot_exists[i]?rgb(177,218,207):rgb(184,178,174),1,165);
+                    draw_text_any(bf,bw,bh,226,yy+18,
                                   slot_exists[i]?"CONTINUAR":"INICIAR",
-                                  rgb(246,224,183),1,(int)(bw*0.24f));
+                                  active?rgb(255,210,229):rgb(230,205,174),1,82);
+                    if(active){
+                        int pulse=(int)(2.0f+2.0f*sinf(anim_time*3.0f));
+                        map_disc(bf,bw,bh,300,yy+24,pulse,rgb(246,169,204));
+                    }
                 }
-                map_rect(bf,bw,bh,6,(int)(bh*0.965f),bw-12,1,rgb(116,96,91));
-                draw_text_any(bf,bw,bh,(int)(bw*0.05f),(int)(bh*0.925f),"ARRIBA/ABAJO: ELEGIR   A: ABRIR",
-                              rgb(206,194,184),1,(int)(bw*0.90f));
+                map_rect(bf,bw,bh,8,215,bw-16,1,rgb(91,77,91));
+                draw_text_any(bf,bw,bh,14,222,"ARRIBA/ABAJO: ELEGIR   A: ABRIR",
+                              rgb(206,194,184),1,292);
             }
         }
         if(save_notice>0)save_notice--; else if(save_notice<0)save_notice++;
