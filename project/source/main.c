@@ -31,6 +31,11 @@ static int chapter_stage=0, dialogue_end=5, dialogue_after_stage=-1, navi_hp=3;
 static float attack_flash=0.0f;
 static float child_x=5.6f, child_z=-7.4f;
 static float anim_time=0.0f;
+static float night_amount(void){
+    /* Ciclo visual lento: amanecer, dia, atardecer y noche. */
+    float phase=anim_time*0.0008f;
+    return 0.5f-0.5f*cosf(phase);
+}
 static float house_fall_progress=0.0f;
 static float house_resist=0.0f;
 static float move_amount=0.0f;
@@ -408,13 +413,23 @@ static void draw_navi(uint8_t *fb){
     ellipsoid(fb,x,0.98f+bob,z-0.435f-lunge,0.035f,0.055f,0.018f,rgb(191,105,177));
 }
 static void draw_npcs(uint8_t *fb){
-    draw_npc(fb,-5.2f,1.1f,0.0f,rgb(73,105,145),rgb(91,57,48));
-    draw_npc(fb,5.1f,1.8f,1.7f,rgb(151,83,76),rgb(220,179,91));
-    draw_npc(fb,-5.8f,-7.0f,3.1f,rgb(87,132,104),rgb(65,49,43));
-    draw_npc(fb,5.8f,-7.2f,4.4f,rgb(132,91,145),rgb(54,47,62));
-    draw_npc(fb,2.8f,5.0f,5.2f,rgb(181,132,76),rgb(120,75,48));
+    /* Rutas cortas y cerradas por la plaza: peatones lejos de Aujean
+       y de la ruta del nino de la mision. */
+    float t=anim_time*0.16f;
+    float a=sinf(t), b=cosf(t*0.82f+0.7f);
+    float c=sinf(t*0.68f+2.0f), d=cosf(t*0.74f+1.3f);
+    draw_npc(fb,-4.0f+1.15f*a,1.1f+0.35f*b,0.0f,rgb(73,105,145),rgb(91,57,48));
+    draw_npc(fb,4.0f+1.05f*b,1.8f+0.30f*a,1.7f,rgb(151,83,76),rgb(220,179,91));
+    draw_npc(fb,-5.8f+0.65f*c,-7.0f+0.45f*d,3.1f,rgb(87,132,104),rgb(65,49,43));
+    draw_npc(fb,5.8f+0.55f*d,-7.2f+0.40f*c,4.4f,rgb(132,91,145),rgb(54,47,62));
+    draw_npc(fb,2.8f+1.20f*sinf(t*0.55f+3.0f),5.0f+0.22f*cosf(t),5.2f,rgb(181,132,76),rgb(120,75,48));
 }
 static void plaza_scene(uint8_t *fb){
+    float night=night_amount();
+    float flicker=0.5f+0.5f*sinf(anim_time*0.31f);
+    int glow=(int)(night*(0.72f+0.28f*flicker)*150.0f);
+    Color window_glow=rgb(85+glow,113+(int)(glow*0.72f),112+(int)(glow*0.30f));
+    Color side_glow=rgb(76+glow,111+(int)(glow*0.70f),119+(int)(glow*0.28f));
     /* Plaza de piedra y losas visibles, con canal a un costado. */
     box(fb,0.0f,-0.12f,-1.0f,22.0f,0.22f,19.0f,rgb(157,119,88));
     for(int i=-4;i<=4;i++){
@@ -447,6 +462,12 @@ static void plaza_scene(uint8_t *fb){
     lamp(fb,-5.8f,-3.0f); lamp(fb,5.8f,-3.0f);
     market_stall(fb,-7.2f,-1.8f,rgb(145,72,62));
     market_stall(fb,7.0f,-1.4f,rgb(119,69,58));
+    /* Detalles animados de la plaza: toldos y banderin al viento. */
+    float breeze=sinf(anim_time*1.35f)*0.075f;
+    box_lean(fb,-7.2f,1.82f,-1.8f,2.55f,0.10f,1.55f,breeze,rgb(145,72,62));
+    box_lean(fb,7.0f,1.82f,-1.4f,2.55f,0.10f,1.55f,-breeze*0.85f,rgb(119,69,58));
+    box(fb,-5.8f,2.82f,-3.0f,0.045f,0.48f,0.045f,rgb(82,62,54));
+    box_lean(fb,-5.8f,2.62f,-3.0f,0.72f,0.26f,0.08f,breeze*1.8f,rgb(190,91,72));
     /* Kiosco abovedado a la izquierda. */
     box(fb,-7.0f,0.0f,-5.2f,2.4f,1.55f,2.1f,rgb(119,83,69));
     ellipsoid(fb,-7.0f,1.72f,-5.2f,1.28f,0.92f,1.15f,rgb(111,82,81));
@@ -460,7 +481,7 @@ static void plaza_scene(uint8_t *fb){
         float h=5.0f+(float)((i*3)%4)*0.75f;
         box(fb,x,0.0f,-10.0f,2.75f,h,1.8f,rgb(113,91,88));
         for(int j=0;j<2;j++)
-            box(fb,x-0.62f+(float)j*1.24f,1.8f,-8.98f,0.48f,1.05f,0.08f,rgb(85,113,112));
+            box(fb,x-0.62f+(float)j*1.24f,1.8f,-8.98f,0.48f,1.05f,0.08f,window_glow);
         box(fb,x,h,-10.0f,2.95f,0.18f,2.0f,rgb(82,65,60));
     }
     box(fb,0.0f,4.0f,-8.8f,18.0f,0.22f,0.28f,rgb(88,69,58));
@@ -511,8 +532,8 @@ static void plaza_scene(uint8_t *fb){
             box(fb,x,h+0.06f,z,2.18f,0.16f,1.78f,trim);
             for(int row=0;row<2;row++){
                 float wy=1.25f+(float)row*1.55f;
-                box(fb,x-0.48f,wy,z-0.84f,0.48f,0.78f,0.06f,rgb(76,111,119));
-                box(fb,x+0.48f,wy,z-0.84f,0.48f,0.78f,0.06f,rgb(76,111,119));
+                box(fb,x-0.48f,wy,z-0.84f,0.48f,0.78f,0.06f,side_glow);
+                box(fb,x+0.48f,wy,z-0.84f,0.48f,0.78f,0.06f,side_glow);
                 box(fb,x,wy+0.43f,z-0.90f,1.22f,0.10f,0.18f,trim);
                 box(fb,x,wy-0.43f,z-0.90f,1.22f,0.10f,0.18f,trim);
             }
@@ -636,9 +657,11 @@ static void scene(uint8_t *fb,float eye){
     }
     /* Sol y nubes solo en exteriores: ahorra rasterizado en el basurero. */
     if(!(cinematic && opening_stage==1)){
-        ellipsoid(fb,5.8f,8.0f,-18.0f,2.4f,2.4f,0.35f,rgb(246,190,132));
+        float night=night_amount();
+        Color sun_color=rgb(246-(int)(night*85.0f),190-(int)(night*70.0f),132+(int)(night*38.0f));
+        ellipsoid(fb,5.8f,8.0f,-18.0f,2.4f,2.4f,0.35f,sun_color);
         for(int c=0;c<5;c++){
-            float drift=cinematic?sinf((float)cinematic_frame*0.008f+c)*0.45f:0.0f;
+            float drift=cinematic?sinf((float)cinematic_frame*0.008f+c)*0.45f:sinf(anim_time*0.018f+(float)c*0.9f)*0.72f;
             float cx=-10.0f+(float)c*5.0f+drift;
             ellipsoid(fb,cx,5.0f+(float)(c%2)*1.2f,-13.0f,2.4f,0.35f,0.65f,rgb(218,190,184));
             ellipsoid(fb,cx+1.3f,5.15f+(float)(c%2)*1.2f,-13.1f,1.8f,0.28f,0.58f,rgb(226,199,190));
