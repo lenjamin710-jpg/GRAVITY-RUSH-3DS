@@ -569,6 +569,11 @@ static void wake_scene(uint8_t *fb){
     box(fb,-1.8f,0.025f,1.8f,0.9f,0.035f,0.55f,rgb(151,128,99));
     box(fb,2.0f,0.03f,2.5f,0.65f,0.04f,0.42f,rgb(105,105,99));
     box(fb,4.8f,0.025f,0.8f,0.75f,0.035f,0.50f,rgb(137,116,91));
+    /* Detalles de silueta: cables, placas dobladas y reflejos en metal mojado. */
+    box_lean(fb,-6.9f,1.05f,1.2f,0.10f,2.1f,0.12f,-0.12f,rgb(120,105,91));
+    box_lean(fb,6.65f,0.55f,2.0f,1.35f,0.10f,0.48f,0.16f,rgb(119,128,124));
+    ellipsoid(fb,-5.75f,0.035f,3.1f,0.72f,0.022f,0.30f,rgb(76,82,78));
+    ellipsoid(fb,5.25f,0.038f,3.6f,0.55f,0.020f,0.24f,rgb(82,86,80));
     /* Kat sigue siendo la misma: solo cambia el escenario del despertar. */
     float rise=fminf(1.0f,(float)cinematic_frame/190.0f); rise=rise*rise*(3.0f-2.0f*rise);
     /* Kat pasa gradualmente de estar tendida a incorporarse al despertar. */
@@ -600,10 +605,12 @@ static void wake_scene(uint8_t *fb){
         float glow=0.5f+0.5f*sinf((float)cinematic_frame*0.075f);
         Color aura=rgb(45+(int)(22*glow),48+(int)(30*glow),76+(int)(48*glow));
         ellipsoid(fb,catX,0.60f+catBob,catZ,0.43f+0.08f*glow,0.30f+0.05f*glow,0.40f,aura);
-        for(int i=0;i<6;i++){
-            float a=(float)i*1.0472f+(float)cinematic_frame*0.025f;
-            float rr=0.48f+0.08f*sinf((float)cinematic_frame*0.04f+i);
-            ellipsoid(fb,catX+cosf(a)*rr,0.72f+catBob+sinf(a)*0.36f,catZ+sinf(a)*rr,0.035f,0.045f,0.035f,rgb(132,183,222));
+        /* Cuatro destellos ligeros: movimiento legible con menos coste que seis mallas. */
+        for(int i=0;i<4;i++){
+            float a=(float)i*1.5708f+(float)cinematic_frame*0.025f;
+            float rr=0.50f+0.07f*sinf((float)cinematic_frame*0.04f+i);
+            box(fb,catX+cosf(a)*rr,0.72f+catBob+sinf(a)*0.34f,catZ+sinf(a)*rr,
+                0.055f,0.055f,0.055f,rgb(151,205,239));
         }
     }
 }
@@ -626,13 +633,15 @@ static void scene(uint8_t *fb,float eye){
             fb[i]=b; fb[i+1]=g; fb[i+2]=r;
         }
     }
-    /* Sol bajo y nubes escalonadas para dar profundidad al horizonte. */
-    ellipsoid(fb,5.8f,8.0f,-18.0f,2.4f,2.4f,0.35f,rgb(246,190,132));
-    for(int c=0;c<5;c++){
-        float drift=cinematic?sinf((float)cinematic_frame*0.008f+c)*0.45f:0.0f;
-        float cx=-10.0f+(float)c*5.0f+drift;
-        ellipsoid(fb,cx,5.0f+(float)(c%2)*1.2f,-13.0f,2.4f,0.35f,0.65f,rgb(218,190,184));
-        ellipsoid(fb,cx+1.3f,5.15f+(float)(c%2)*1.2f,-13.1f,1.8f,0.28f,0.58f,rgb(226,199,190));
+    /* Sol y nubes solo en exteriores: ahorra rasterizado en el basurero. */
+    if(!(cinematic && opening_stage==1)){
+        ellipsoid(fb,5.8f,8.0f,-18.0f,2.4f,2.4f,0.35f,rgb(246,190,132));
+        for(int c=0;c<5;c++){
+            float drift=cinematic?sinf((float)cinematic_frame*0.008f+c)*0.45f:0.0f;
+            float cx=-10.0f+(float)c*5.0f+drift;
+            ellipsoid(fb,cx,5.0f+(float)(c%2)*1.2f,-13.0f,2.4f,0.35f,0.65f,rgb(218,190,184));
+            ellipsoid(fb,cx+1.3f,5.15f+(float)(c%2)*1.2f,-13.1f,1.8f,0.28f,0.58f,rgb(226,199,190));
+        }
     }
     /* Silueta de Hekseville: torres lejanas y tejados a distintas alturas. */
     for(int i=0;i<11;i++){
