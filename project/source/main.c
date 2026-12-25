@@ -96,10 +96,12 @@ static const char *objectives[]={
 static V3 v3(float x,float y,float z){ V3 v={x,y,z}; return v; }
 static Color rgb(int r,int g,int b){ Color c={(uint8_t)r,(uint8_t)g,(uint8_t)b}; return c; }
 static Color lit(Color c,float light){
-    /* Iluminacion por bandas: sombra ambiental, tono medio y luz calida. */
-    float r=(float)c.r*light*1.045f;
-    float g=(float)c.g*light*1.015f;
-    float b=(float)c.b*light*0.965f;
+    /* Ambiente tenue con matiz frio; conserva contraste y legibilidad. */
+    float night=night_amount();
+    float ambient=0.84f-0.10f*night;
+    float r=(float)c.r*light*ambient*1.025f;
+    float g=(float)c.g*light*ambient*1.015f;
+    float b=(float)c.b*light*(ambient+0.035f)*1.045f;
     Color out={(uint8_t)fminf(255.0f,r),(uint8_t)fminf(255.0f,g),(uint8_t)fminf(255.0f,b)};
     return out;
 }
@@ -292,9 +294,12 @@ static void bench(uint8_t *fb,float x,float z){
     box(fb,x+0.52f,0.05f,z,0.10f,0.48f,0.10f,iron);
 }
 static void lamp(uint8_t *fb,float x,float z){
+    /* Pequeno charco de luz calida en el suelo y farol visible a distancia. */
+    box(fb,x,0.012f,z,1.05f,0.018f,1.05f,rgb(91,75,59));
     box(fb,x,0.0f,z,0.12f,2.5f,0.12f,rgb(61,52,48));
     box(fb,x,2.45f,z,0.42f,0.22f,0.42f,rgb(83,65,53));
-    ellipsoid(fb,x,2.78f,z,0.22f,0.28f,0.22f,rgb(238,196,123));
+    ellipsoid(fb,x,2.78f,z,0.30f,0.36f,0.30f,rgb(118,91,61));
+    ellipsoid(fb,x,2.78f,z,0.19f,0.24f,0.19f,rgb(255,211,143));
 }
 static void market_stall(uint8_t *fb,float x,float z,Color roof){
     box(fb,x,0.0f,z,2.45f,0.95f,1.25f,rgb(105,66,48));
