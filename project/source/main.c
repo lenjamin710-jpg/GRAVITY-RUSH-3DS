@@ -1047,6 +1047,17 @@ static void draw_eye(gfx3dSide_t side,float eye){
             map_rect(fb,w,h,0,12,w,1,rgb(94,78,91));
             map_rect(fb,w,h,0,227,w,1,rgb(94,78,91));
         }
+        /* Fundido cinematografico: oculta el corte entre la manzana y el despertar. */
+        int fade=0;
+        if(cinematic && opening_stage==0 && cinematic_frame>=490)
+            fade=(cinematic_frame-490)*255/20;
+        else if(cinematic && opening_stage==1 && cinematic_frame<24)
+            fade=(24-cinematic_frame)*255/24;
+        if(fade>255)fade=255;
+        if(fade>0){
+            int keep=255-fade;
+            for(int p=0;p<W*H*3;p++)fb[p]=(uint8_t)(((int)fb[p]*keep)/255);
+        }
     }
 }
 typedef struct {
