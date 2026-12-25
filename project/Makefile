@@ -61,6 +61,9 @@ clean:
 	@rm -rf $(BUILD) $(TARGET).3dsx $(TARGET).elf $(TARGET).smdh $(TARGET).lst
 
 else
+# The first target in this nested make must build the executable, not only metadata.
+.DEFAULT_GOAL := $(OUTPUT).3dsx
+
 # Define the SMDH target explicitly so the nested build always creates
 # the metadata file containing Kat's custom HOME Menu icon.
 $(OUTPUT).smdh: $(APP_ICON) $(MAKEFILE_LIST)
