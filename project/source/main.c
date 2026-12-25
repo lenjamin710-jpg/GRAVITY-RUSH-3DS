@@ -455,18 +455,43 @@ static void plaza_scene(uint8_t *fb){
 }
 
 static void wake_scene(uint8_t *fb){
-    box(fb,0.0f,-0.18f,-1.0f,15.0f,0.25f,17.0f,rgb(76,73,79));
-    box(fb,-7.0f,0.0f,-2.0f,1.0f,5.5f,18.0f,rgb(100,83,91));
-    box(fb,7.0f,0.0f,-2.0f,1.0f,5.5f,18.0f,rgb(104,86,91));
-    box(fb,0.0f,4.9f,-8.0f,14.0f,0.45f,1.0f,rgb(82,72,82));
-    box(fb,-3.7f,0.0f,-3.0f,1.5f,1.1f,1.2f,rgb(111,75,53));
-    box(fb,-3.2f,1.1f,-3.1f,1.1f,1.0f,1.0f,rgb(133,91,61));
-    box(fb,4.0f,0.0f,-5.0f,1.6f,1.4f,1.4f,rgb(92,88,83));
-    ellipsoid(fb,3.0f,0.35f,-1.7f,0.48f,0.38f,0.42f,rgb(93,119,91));
-    ellipsoid(fb,3.4f,0.30f,-1.3f,0.40f,0.32f,0.36f,rgb(117,139,103));
-    box(fb,-1.8f,0.015f,1.8f,0.9f,0.025f,0.55f,rgb(194,178,150));
-    box(fb,2.0f,0.02f,2.5f,0.65f,0.03f,0.42f,rgb(154,151,143));
-    box(fb,4.8f,0.02f,0.8f,0.75f,0.025f,0.50f,rgb(185,164,137));
+    /* Basurero de Hekseville: suelo irregular, muros de contencion y chatarra acumulada. */
+    box(fb,0.0f,-0.22f,-1.0f,17.0f,0.30f,19.0f,rgb(65,65,69));
+    box(fb,-7.8f,0.0f,-2.0f,0.85f,5.2f,19.0f,rgb(79,75,78));
+    box(fb,7.8f,0.0f,-2.0f,0.85f,5.2f,19.0f,rgb(84,77,78));
+    box(fb,0.0f,4.7f,-8.8f,16.0f,0.42f,0.9f,rgb(72,67,73));
+    /* Montones de escombros al fondo: hormigon, madera y metal oxidado. */
+    ellipsoid(fb,-5.2f,0.38f,-5.2f,1.25f,0.62f,1.05f,rgb(91,84,79));
+    ellipsoid(fb,-4.3f,0.42f,-5.5f,0.90f,0.55f,0.82f,rgb(111,91,76));
+    box_lean(fb,-5.0f,0.35f,-4.4f,1.8f,0.18f,0.38f,-0.24f,rgb(117,79,57));
+    box_lean(fb,-3.7f,0.25f,-5.0f,1.4f,0.16f,0.30f,0.38f,rgb(75,91,94));
+    ellipsoid(fb,5.0f,0.38f,-6.2f,1.55f,0.65f,1.0f,rgb(83,80,77));
+    ellipsoid(fb,4.1f,0.28f,-5.5f,0.85f,0.40f,0.70f,rgb(112,91,72));
+    box_lean(fb,5.4f,0.18f,-4.8f,1.7f,0.16f,0.32f,-0.34f,rgb(91,103,101));
+    /* Contenedor volcado y su tapa abollada. */
+    box(fb,-5.8f,0.0f,-1.6f,2.0f,1.35f,1.35f,rgb(65,88,83));
+    box(fb,-5.8f,1.34f,-1.6f,2.12f,0.12f,1.43f,rgb(48,66,65));
+    box(fb,-6.78f,0.20f,-0.88f,0.10f,0.75f,0.08f,rgb(137,111,83));
+    /* Sacos de basura reconocibles, agrupados junto al contenedor. */
+    ellipsoid(fb,-4.0f,0.34f,-1.7f,0.43f,0.42f,0.40f,rgb(48,53,57));
+    ellipsoid(fb,-3.55f,0.30f,-1.95f,0.38f,0.34f,0.36f,rgb(61,62,64));
+    ellipsoid(fb,3.7f,0.34f,-3.5f,0.48f,0.43f,0.42f,rgb(48,53,57));
+    ellipsoid(fb,4.25f,0.27f,-3.25f,0.38f,0.32f,0.34f,rgb(66,62,58));
+    ellipsoid(fb,5.0f,0.28f,-2.8f,0.34f,0.30f,0.32f,rgb(52,58,57));
+    /* Neumaticos, tubos y planchas rotas para romper la silueta limpia del lugar. */
+    ellipsoid(fb,5.8f,0.22f,-1.0f,0.52f,0.22f,0.52f,rgb(38,39,42));
+    ellipsoid(fb,5.8f,0.24f,-1.0f,0.27f,0.24f,0.27f,rgb(83,78,72));
+    box_lean(fb,2.9f,0.12f,-5.0f,2.0f,0.10f,0.48f,0.20f,rgb(104,91,75));
+    box_lean(fb,2.2f,0.18f,-4.65f,1.2f,0.12f,0.24f,-0.48f,rgb(76,91,94));
+    box(fb,-1.9f,0.10f,-4.0f,0.18f,0.22f,1.35f,rgb(119,91,65));
+    box(fb,-1.65f,0.10f,-3.8f,0.16f,0.16f,1.05f,rgb(87,100,99));
+    /* Charcos oscuros y residuos pequeños alrededor de Kat. */
+    ellipsoid(fb,3.0f,0.012f,-1.7f,0.90f,0.018f,0.48f,rgb(48,62,61));
+    ellipsoid(fb,-2.4f,0.014f,2.0f,0.72f,0.018f,0.36f,rgb(55,65,62));
+    box(fb,-1.8f,0.025f,1.8f,0.9f,0.035f,0.55f,rgb(151,128,99));
+    box(fb,2.0f,0.03f,2.5f,0.65f,0.04f,0.42f,rgb(105,105,99));
+    box(fb,4.8f,0.025f,0.8f,0.75f,0.035f,0.50f,rgb(137,116,91));
+    /* Kat sigue siendo la misma: solo cambia el escenario del despertar. */
     float rise=fminf(1.0f,(float)cinematic_frame/190.0f); rise=rise*rise*(3.0f-2.0f*rise);
     /* Kat pasa gradualmente de estar tendida a incorporarse al despertar. */
     float bodyY=0.20f+rise*0.42f;
@@ -514,9 +539,10 @@ static void scene(uint8_t *fb,float eye){
     for(int y=0;y<H;y++){
         float horizon=1.0f-(float)y/(float)H;
         int storm=(!cinematic && chapter_stage>=10);
-        uint8_t r=(uint8_t)(cinematic?190.0f+35.0f*horizon:(storm?62.0f+15.0f*horizon:150.0f+20.0f*horizon));
-        uint8_t g=(uint8_t)(cinematic?112.0f+42.0f*horizon:(storm?68.0f+17.0f*horizon:105.0f+24.0f*horizon));
-        uint8_t b=(uint8_t)(cinematic?91.0f+48.0f*horizon:(storm?91.0f+24.0f*horizon:65.0f+30.0f*horizon));
+        int wake_dump=(cinematic && opening_stage==1);
+        uint8_t r=(uint8_t)(wake_dump?112.0f+24.0f*horizon:(cinematic?190.0f+35.0f*horizon:(storm?62.0f+15.0f*horizon:150.0f+20.0f*horizon)));
+        uint8_t g=(uint8_t)(wake_dump?105.0f+22.0f*horizon:(cinematic?112.0f+42.0f*horizon:(storm?68.0f+17.0f*horizon:105.0f+24.0f*horizon)));
+        uint8_t b=(uint8_t)(wake_dump?101.0f+20.0f*horizon:(cinematic?91.0f+48.0f*horizon:(storm?91.0f+24.0f*horizon:65.0f+30.0f*horizon)));
         for(int x=0;x<W;x++){
             int i=(x*H+y)*3;
             fb[i]=b; fb[i+1]=g; fb[i+2]=r;
