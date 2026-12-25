@@ -1297,19 +1297,24 @@ int main(void){
         if(!title_screen && cinematic){
             cinematic_frame++;
             if(opening_stage==1){
-                /* Tres encuadres: Kat despierta, descubre a Dusty y ambos quedan en plano. */
-                if(cinematic_frame<90){
-                    float t=(float)cinematic_frame/90.0f;
-                    camera_y=1.55f+0.12f*sinf((float)cinematic_frame*0.035f);
-                    cinematic_focal=224.0f-10.0f*t; yaw=-0.035f+0.025f*t;
-                }else if(cinematic_frame<205){
-                    float t=(float)(cinematic_frame-90)/115.0f;
-                    camera_y=1.62f+0.42f*(t*t*(3.0f-2.0f*t));
-                    cinematic_focal=214.0f-28.0f*t; yaw=-0.01f-0.035f*t;
+                /* Plano cinematografico: primerisimo plano del rostro de Kat y
+                   zoom-out continuo que revela el basurero y a Dusty a su lado. */
+                if(cinematic_frame<78){
+                    float t=(float)cinematic_frame/78.0f;
+                    camera_y=1.47f+0.025f*sinf((float)cinematic_frame*0.035f);
+                    cinematic_focal=318.0f+5.0f*sinf(t*PI);
+                    yaw=-0.018f+0.012f*t;
+                }else if(cinematic_frame<245){
+                    float t=(float)(cinematic_frame-78)/167.0f;
+                    float ease=t*t*(3.0f-2.0f*t);
+                    camera_y=1.49f+0.52f*ease;
+                    cinematic_focal=318.0f-140.0f*ease;
+                    yaw=-0.006f-0.035f*ease;
                 }else{
-                    float t=fminf(1.0f,(float)(cinematic_frame-205)/125.0f);
-                    camera_y=2.04f+0.06f*sinf((float)cinematic_frame*0.022f);
-                    cinematic_focal=186.0f+7.0f*t; yaw=-0.045f+0.055f*t;
+                    float t=fminf(1.0f,(float)(cinematic_frame-245)/85.0f);
+                    camera_y=2.01f+0.035f*sinf((float)cinematic_frame*0.022f);
+                    cinematic_focal=178.0f+2.0f*t;
+                    yaw=-0.041f+0.035f*t;
                 }
                 if(cinematic_frame>=330){
                     cinematic=false; opening_stage=2; camera_y=1.95f; camera_pitch=0.22f;
