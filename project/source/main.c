@@ -43,6 +43,7 @@ static float move_amount=0.0f;
 static float walk_vx=0.0f, walk_vz=0.0f;
 static bool crystals[3]={false,false,false};
 static int crystal_count=0;
+static int gem_pickup_flash=0, gem_pickup_index=0;
 static const char *talk[]={
  "KAT: Donde estoy...? Que lugar tan extrano.",
  "DUSTY: Miau.",
@@ -1603,6 +1604,7 @@ int main(void){
                 if(dx*dx+dz*dz<0.72f && fabsf(player_y-0.35f)<1.25f){
                     crystals[i]=true;
                     if(crystal_count<3)crystal_count++;
+                    gem_pickup_flash=48; gem_pickup_index=i;
                     save_notice=75;
                     save_game();
                 }
@@ -1757,6 +1759,18 @@ int main(void){
                  draw_text_any(bf,bw,bh,188,216,"DIRIGIR",rgb(220,205,180),1,65);
              }
          }}
+        if(!paused && gem_pickup_flash>0){
+            u16 pw=0,ph=0; uint8_t *pf=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,&pw,&ph);
+            if(pf){pw=400;ph=240;
+                int pulse=gem_pickup_flash>24?48-gem_pickup_flash:gem_pickup_flash;
+                int radius=3+(pulse/4);
+                map_disc(pf,pw,ph,328,28,radius+3,rgb(112,48,91));
+                map_disc(pf,pw,ph,328,28,radius,rgb(255,139,198));
+                map_disc(pf,pw,ph,328,28,2,rgb(255,242,250));
+                map_rect(pf,pw,ph,246,45,142,22,rgb(38,27,45));
+                draw_text_any(pf,pw,ph,254,52,"GEMA ROSA +1",rgb(255,190,220),1,130);
+            }
+        }
         if(paused){
             u16 tw=0,th=0; uint8_t *tf=gfxGetFramebuffer(GFX_TOP,GFX_LEFT,&tw,&th);
             if(tf){tw=400;th=240;
@@ -1820,8 +1834,13 @@ int main(void){
                 draw_text_any(bf2,bw2,bh2,18,58,pause_page==0?"USA ARRIBA Y ABAJO":pause_page==3?"AJUSTES DE CAMARA":"INFORMACION",rgb(230,164,111),1,230);
                 draw_text_any(bf2,bw2,bh2,18,91,"A: SELECCIONAR",rgb(220,205,180),1,180);
                 draw_text_any(bf2,bw2,bh2,18,117,"B: VOLVER",rgb(220,205,180),1,150);
-                draw_text_any(bf2,bw2,bh2,18,174,"PROGRESO DEL CAPITULO",rgb(255,239,205),1,230);
-                draw_text_any(bf2,bw2,bh2,18,198,save_exists?"GUARDADO DISPONIBLE":"SE GUARDA AL COMPLETAR",rgb(188,211,215),1,260);
+                draw_text_any(bf2,bw2,bh2,18,153,"CRISTALES ROSAS",rgb(255,190,220),1,220);
+                for(int g=0;g<3;g++){
+                    map_disc(bf2,bw2,bh2,26+g*18,178,5,g<crystal_count?rgb(255,139,198):rgb(82,67,82));
+                    if(g<crystal_count)map_disc(bf2,bw2,bh2,26+g*18,178,2,rgb(255,242,250));
+                }
+                draw_text_any(bf2,bw2,bh2,91,174,crystal_count==3?"3 / 3":crystal_count==2?"2 / 3":crystal_count==1?"1 / 3":"0 / 3",rgb(255,225,239),1,70);
+                draw_text_any(bf2,bw2,bh2,18,204,save_exists?"PARTIDA GUARDADA":"GUARDADO AL PROGRESAR",rgb(188,211,215),1,285);
             }else if(bf2){
                 map_rect(bf2,bw2,bh2,0,0,bw2,22,rgb(43,35,53));
                 draw_text_any(bf2,bw2,bh2,12,7,"MAPA - B PARA VOLVER",rgb(255,239,205),1,240);
@@ -1881,6 +1900,7 @@ int main(void){
             }
         }
         if(save_notice>0)save_notice--; else if(save_notice<0)save_notice++;
+        if(gem_pickup_flash>0)gem_pickup_flash--;
         gfxFlushBuffers();gfxSwapBuffers();gspWaitForVBlank();
     }
     gfxExit();return 0;
