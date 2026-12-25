@@ -204,6 +204,47 @@ static void ellipsoid(uint8_t *fb,float cx,float cy,float cz,float rx,float ry,f
 }
 
 
+/* Manzana de la cinematica: malla propia de alta resolucion, con cintura,
+   hombros anchos y una pequena hendidura en la parte superior. */
+static void draw_opening_apple(uint8_t *fb,float cy,int frame){
+    const int rings=14, sides=20;
+    const float spin=(float)frame*0.018f;
+    const float cs=cosf(spin), sn=sinf(spin);
+    for(int j=0;j<rings;j++){
+        float t0=-1.5707963f+PI*(float)j/(float)rings;
+        float t1=-1.5707963f+PI*(float)(j+1)/(float)rings;
+        for(int i=0;i<sides;i++){
+            float a0=2.0f*PI*(float)i/(float)sides;
+            float a1=2.0f*PI*(float)(i+1)/(float)sides;
+            float ts[2]={t0,t1}, as[2]={a0,a1};
+            V3 p[4];
+            int k=0;
+            for(int q=0;q<2;q++)for(int w=0;w<2;w++){
+                float t=ts[q], a=as[w];
+                float st=sinf(t), ct=cosf(t);
+                float shoulder=1.0f+0.16f*ct-0.08f*st;
+                float radius=0.53f*ct*shoulder;
+                float yy=cy+0.61f*st;
+                /* Hundimiento central en la corona superior e inferior. */
+                if(st>0.82f) yy-=0.075f*((st-0.82f)/0.18f)*(1.0f-0.25f*cosf(5.0f*a));
+                if(st< -0.88f) yy+=0.035f*((-st-0.88f)/0.12f);
+                float x=radius*cosf(a), z=radius*sinf(a);
+                p[k++]=v3(-0.25f+x*cs-z*sn,yy,1.2f+x*sn+z*cs);
+            }
+            Color shade=toon_band(rgb(211,31,43),j<3?0:(j>10?3:1));
+            Vertex A={p[0],shade},B={p[1],shade},C={p[3],shade},D={p[2],shade};
+            tri(fb,A,B,C,0); tri(fb,A,C,D,0);
+        }
+    }
+    /* Tallo y hoja giran junto con el fruto para que no parezcan separados. */
+    float hx=-0.25f, hz=1.2f;
+    float sx=hx+0.04f*cs, sz=hz+0.04f*sn;
+    ellipsoid(fb,sx,cy+0.585f,sz,0.045f,0.13f,0.045f,rgb(104,65,35));
+    ellipsoid(fb,sx+0.13f*cs,cy+0.64f,sz+0.13f*sn,0.19f,0.035f,0.085f,rgb(67,145,65));
+    ellipsoid(fb,sx+0.13f*cs,cy+0.65f,sz+0.13f*sn,0.12f,0.012f,0.045f,rgb(123,184,83));
+}
+
+
 /* Transformacion de coordenadas locales de Kat para que mire hacia
    delante respecto a la camara, como en una camara de seguimiento. */
 static void kat_point(float x,float z,float *wx,float *wz){
@@ -603,22 +644,8 @@ static void scene(uint8_t *fb,float eye){
     if(cinematic && opening_stage==0){
         /* Plataforma flotante bajo la manzana, vista durante la caida. */
         box(fb,-0.25f,-0.12f,1.2f,3.2f,0.18f,2.8f,rgb(102,91,120));
-        /* Manzana reconocible: cuerpo con hombros y lobulos, no una esfera lisa. */
-        Color apple_red=rgb(190,24,39);
-        Color apple_light=rgb(226,43,49);
-        /* Volumen central y cuatro lobulos suaves que forman la silueta clasica. */
-        ellipsoid(fb,-0.25f,apple_y-0.015f,1.2f,0.45f,0.48f,0.40f,apple_red);
-        ellipsoid(fb,-0.405f,apple_y+0.17f,1.2f,0.255f,0.30f,0.365f,apple_light);
-        ellipsoid(fb,-0.095f,apple_y+0.17f,1.2f,0.255f,0.30f,0.365f,apple_light);
-        ellipsoid(fb,-0.385f,apple_y-0.19f,1.2f,0.245f,0.27f,0.35f,apple_red);
-        ellipsoid(fb,-0.115f,apple_y-0.19f,1.2f,0.245f,0.27f,0.35f,apple_red);
-        /* Pequena hendidura superior y reflejo frontal para dar volumen. */
-        ellipsoid(fb,-0.25f,apple_y+0.405f,1.2f,0.105f,0.035f,0.12f,rgb(112,20,31));
-        ellipsoid(fb,-0.405f,apple_y+0.105f,0.805f,0.055f,0.13f,0.022f,rgb(255,132,119));
-        ellipsoid(fb,-0.25f,apple_y+0.485f,1.2f,0.035f,0.105f,0.035f,rgb(112,67,34));
-        /* Hoja ovalada verde, inclinada visualmente hacia un costado. */
-        ellipsoid(fb,-0.075f,apple_y+0.555f,1.18f,0.17f,0.045f,0.075f,rgb(76,151,63));
-        ellipsoid(fb,-0.075f,apple_y+0.565f,1.155f,0.12f,0.018f,0.035f,rgb(119,184,79));
+        /* Fruto suave y redondeado con giro continuo durante la caida. */
+        draw_opening_apple(fb,apple_y,cinematic_frame);
         /* Particulas doradas que acompañan la caida. */
         for(int i=0;i<14;i++){
             float a=(float)i*0.449f+(float)cinematic_frame*0.025f;
