@@ -231,7 +231,7 @@ static void draw_opening_apple(uint8_t *fb,float cy,int frame){
                 float x=radius*cosf(a), z=radius*sinf(a);
                 p[k++]=v3(-0.25f+x*cs-z*sn,yy,1.2f+x*sn+z*cs);
             }
-            Color shade=toon_band(rgb(211,31,43),j<3?0:(j>10?3:1));
+            Color shade=toon_band(rgb(238,18,32),j<3?0:(j>10?3:1));
             Vertex A={p[0],shade},B={p[1],shade},C={p[3],shade},D={p[2],shade};
             tri(fb,A,B,C,0); tri(fb,A,C,D,0);
         }
