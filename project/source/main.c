@@ -1605,12 +1605,21 @@ int main(void){
                 if(camera_pitch>0.42f)camera_pitch=0.42f;}
         }
         if(!title_screen && !cinematic && !paused && !dialogue){
-            /* Movimiento robusto: Circle Pad con zona muerta y cruceta como respaldo. */
+            /* Circle Pad analogico: zona muerta radial para evitar drift,
+               conservar el recorrido fino y normalizar diagonales. */
             float rawx=(float)pad.dx, rawy=(float)pad.dy;
-            if(fabsf(rawx)<18.0f)rawx=0.0f;
-            if(fabsf(rawy)<18.0f)rawy=0.0f;
-            float mx=(rawx/156.0f)*0.085f;
-            float mz=-(rawy/156.0f)*0.085f;
+            float pad_len=sqrtf(rawx*rawx+rawy*rawy);
+            const float pad_deadzone=24.0f;
+            const float pad_max=156.0f;
+            float analog_scale=0.0f;
+            if(pad_len>pad_deadzone){
+                float usable=(pad_len-pad_deadzone)/(pad_max-pad_deadzone);
+                if(usable>1.0f)usable=1.0f;
+                analog_scale=usable/pad_len;
+            }
+            float mx=rawx*analog_scale*0.085f;
+            float mz=-rawy*analog_scale*0.085f;
+            /* La cruceta complementa el stick; el vector final siempre queda limitado. */
             if(held&KEY_LEFT)mx-=0.085f;
             if(held&KEY_RIGHT)mx+=0.085f;
             if(!(held&KEY_L) && (held&KEY_UP))mz+=0.085f;
