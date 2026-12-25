@@ -59,7 +59,18 @@ jobs:
             EnableCrypt: false
             EnableCompress: true
           EOF
-          makerom -v -f cia -o GravityRush3DS.cia -rsf GravityRush3DS.rsf -target t -exefslogo -elf GravityRush3DS.elf -icon GravityRush3DS.smdh -desc app:4 -ver 0
+          echo "=== MakeROM version and supported options ==="
+          makerom -help || true
+          echo "=== Input files ==="
+          ls -lh GravityRush3DS.elf GravityRush3DS.smdh GravityRush3DS.rsf
+          echo "=== Build CIA (capture complete diagnostics) ==="
+          set +e
+          makerom -v -f cia -o GravityRush3DS.cia -rsf GravityRush3DS.rsf -target t -exefslogo -elf GravityRush3DS.elf -icon GravityRush3DS.smdh -desc app:4 -ver 0 > makerom.log 2>&1
+          result=$?
+          cat makerom.log
+          echo "MakeROM exit code: $result"
+          set -e
+          test "$result" -eq 0
           test -s GravityRush3DS.cia
           ls -lh GravityRush3DS.cia
 
