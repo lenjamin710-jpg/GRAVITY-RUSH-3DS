@@ -101,6 +101,18 @@ jobs:
           test -s GravityRush3DS.cia
           ls -lh GravityRush3DS.cia
 
+      - name: Upload CIA diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GravityRush3DS-CIA-Diagnostics
+          path: |
+            project/makerom.log
+            project/GravityRush3DS.rsf
+            project/GravityRush3DS.elf
+            project/GravityRush3DS.smdh
+          if-no-files-found: warn
+
       - name: Upload CIA
         uses: actions/upload-artifact@v4
         with:
