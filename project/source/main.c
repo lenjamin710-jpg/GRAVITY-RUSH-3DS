@@ -1380,6 +1380,7 @@ static void draw_dialogue_top(uint8_t *fb){
         pixel_any(fb,W,H,x,192,rgb(218,192,153));
         pixel_any(fb,W,H,x,229,rgb(218,192,153));
     }
+    draw_portrait(fb,who);
     /* Acento diagonal de viñeta y etiqueta del hablante. */
     for(int k=0;k<15;k++)for(int t=0;t<2;t++)
         pixel_any(fb,W,H,78+k,188+k/3+t,rgb(190,73,119));
