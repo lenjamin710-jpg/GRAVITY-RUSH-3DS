@@ -1027,7 +1027,7 @@ static void scene(uint8_t *fb,float eye){
     float momentum=sqrtf(vx*vx+vy*vy+vz*vz);
     float flight_target=fmaxf(air,(chapter_stage>=8 && gravity)?fminf(1.0f,0.25f+momentum*18.0f):0.0f);
     /* Mezcla gradual entre caida libre y vuelo gravitatorio. */
-    flight_pose_blend+=(flight_target-flight_pose_blend)*(flight_target>flight_pose_blend?0.105f:0.075f);
+    flight_pose_blend+=(flight_target-flight_pose_blend)*(flight_target>flight_pose_blend?0.13f:0.095f);
     float flight_pose=flight_pose_blend;
     /* Pose de vuelo: piernas relajadas y alternadas, brazos abiertos para estabilizar. */
     float flight_cycle=sinf(anim_time*2.6f);
@@ -1810,8 +1810,8 @@ int main(void){
             float move_len=sqrtf(mx*mx+mz*mz);
             if(move_len>0.085f){mx*=0.085f/move_len;mz*=0.085f/move_len;}
             /* Respuesta mas directa: acelera y frena sin dejar a Kat patinando. */
-            walk_vx+=(mx-walk_vx)*0.44f;
-            walk_vz+=(mz-walk_vz)*0.44f;
+            walk_vx+=(mx-walk_vx)*0.50f;
+            walk_vz+=(mz-walk_vz)*0.50f;
             float smooth_len=sqrtf(walk_vx*walk_vx+walk_vz*walk_vz);
             move_amount=fminf(1.0f,smooth_len/0.085f);
             px+=walk_vx*cosf(yaw)+walk_vz*sinf(yaw);
@@ -1890,7 +1890,7 @@ int main(void){
                 if(vy>0.035f)vy=0.035f;if(vy< -0.035f)vy=-0.035f;
                 if(vz>0.035f)vz=0.035f;if(vz< -0.035f)vz=-0.035f;
             }else{
-                gravity_energy=fminf(100.0f,gravity_energy+0.045f);
+                gravity_energy=fminf(100.0f,gravity_energy+0.052f);
                 vy-=0.0024f;if(vy< -0.045f)vy=-0.045f;
                 vx*=0.94f;vz*=0.94f;
             }
@@ -1986,7 +1986,7 @@ int main(void){
             float tx=px-sinf(yaw)*1.15f, tz=pz+cosf(yaw)*1.15f;
             float fx=tx-dusty_x, fz=tz-dusty_z;
             float fd=sqrtf(fx*fx+fz*fz);
-            if(fd>0.72f){float step=fminf(0.048f,(fd-0.72f)*0.075f);dusty_x+=fx/fd*step;dusty_z+=fz/fd*step;}
+            if(fd>0.72f){float step=fminf(0.065f,(fd-0.72f)*0.10f);dusty_x+=fx/fd*step;dusty_z+=fz/fd*step;}
         }
         if(gravity_flash>0.0f)gravity_flash=fmaxf(0.0f,gravity_flash-0.045f);
         /* Calcular seno/coseno de camara una vez por frame, no por vertice. */
