@@ -447,6 +447,34 @@ static void plaza_scene(uint8_t *fb){
     box(fb,0.0f,6.75f,-2.0f,18.8f,0.34f,0.62f,rgb(133,101,88));
     box(fb,0.0f,6.95f,-2.0f,18.2f,0.08f,0.72f,rgb(190,151,111));
 
+    /* Volumen urbano lateral: fachadas escalonadas para enmarcar la plaza
+       sin cerrar el campo de vision ni tapar a Kat. */
+    for(int side=-1;side<=1;side+=2){
+        for(int i=0;i<3;i++){
+            float x=(float)side*(8.8f+(float)i*1.15f);
+            float z=3.8f-(float)i*4.1f;
+            float h=4.4f+(float)((i+1)%3)*1.15f;
+            Color wall=(i%2)?rgb(139,104,91):rgb(158,119,96);
+            Color trim=(i%2)?rgb(210,174,137):rgb(218,187,151);
+            box(fb,x,h*0.5f,z,2.0f,h,1.65f,wall);
+            box(fb,x,h+0.06f,z,2.18f,0.16f,1.78f,trim);
+            for(int row=0;row<2;row++){
+                float wy=1.25f+(float)row*1.55f;
+                box(fb,x-0.48f,wy,z-0.84f,0.48f,0.78f,0.06f,rgb(76,111,119));
+                box(fb,x+0.48f,wy,z-0.84f,0.48f,0.78f,0.06f,rgb(76,111,119));
+                box(fb,x,wy+0.43f,z-0.90f,1.22f,0.10f,0.18f,trim);
+                box(fb,x,wy-0.43f,z-0.90f,1.22f,0.10f,0.18f,trim);
+            }
+            box(fb,x,0.24f,z-0.92f,2.12f,0.18f,0.16f,rgb(91,66,57));
+        }
+    }
+    /* Faroles colgantes y banderines para romper las masas lisas. */
+    for(int i=0;i<4;i++){
+        float x=-5.4f+(float)i*3.6f;
+        box(fb,x,4.15f,-6.2f,0.07f,0.9f,0.07f,rgb(73,58,57));
+        ellipsoid(fb,x,3.68f,-6.2f,0.16f,0.20f,0.16f,rgb(245,202,133));
+    }
+
     /* Reflejos del canal: geometria minima, sin efectos costosos. */
     for(int z=-8;z<=6;z+=2){
         box(fb,-11.25f,-0.175f,(float)z,1.10f,0.018f,0.055f,rgb(92,151,153));
@@ -1084,7 +1112,7 @@ static bool load_game(void){
     house_fall_progress=d.house_fall_progress; child_x=d.child_x; child_z=d.child_z;
     for(int i=0;i<3;i++)crystals[i]=d.crystals[i]!=0;
     cinematic=false; opening_stage=2; dialogue=false; gravity=false;
-    camera_y=1.95f; camera_pitch=0.22f; cinematic_focal=178.0f;
+    camera_y=2.05f; camera_pitch=0.22f; cinematic_focal=205.0f;
     slot_exists[selected_slot]=true;
     save_exists=true;
     return true;
@@ -1107,7 +1135,7 @@ int main(void){
                     px=0;pz=0;player_y=0;vy=0;vx=0;vz=0;yaw=0;gravity=false;
                     chapter_stage=0;mission=0;navi_hp=3;crystal_count=0;house_fall_progress=0;house_resist=0;
                     child_x=5.6f;child_z=-7.4f;for(int i=0;i<3;i++)crystals[i]=false;
-                    dialogue=false;line=0;camera_y=1.95f;camera_pitch=0.22f;cinematic_focal=178.0f;
+                    dialogue=false;line=0;camera_y=2.05f;camera_pitch=0.22f;cinematic_focal=205.0f;
                 }
             }
         }
