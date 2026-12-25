@@ -28,6 +28,7 @@ static float camera_pitch=0.28f;
 static float cinematic_focal=190.0f;
 static int line=0, mission=0;
 static int chapter_stage=0, dialogue_end=5, dialogue_after_stage=-1, navi_hp=3;
+static bool dumpster_exit=false;
 static float attack_flash=0.0f;
 static float child_x=5.6f, child_z=-7.4f;
 static float anim_time=0.0f;
@@ -736,9 +737,9 @@ static void scene(uint8_t *fb,float eye){
         box(fb,-10,0,5,3,3,3,rgb(132,116,142));
     } else if(cinematic && opening_stage==1){
         wake_scene(fb);
-    } else if(opening_stage==2 && chapter_stage<=2){
-        /* Mantener el basurero tambien durante el dialogo inicial (chapter_stage aun es 0).
-           Asi Kat termina de incorporarse en el mismo lugar, sin corte prematuro a la plaza. */
+    } else if(opening_stage==2 && !dumpster_exit){
+        /* El basurero permanece activo hasta cruzar realmente las escaleras.
+           No dependemos del numero de dialogo/etapa para cambiar de escenario. */
         wake_scene(fb);
     } else {
         plaza_scene(fb);
@@ -1261,7 +1262,7 @@ static bool load_game(void){
        d.px < -9.5f || d.px > 9.5f || d.pz < -11.5f || d.pz > 6.5f ||
        d.player_y < 0.0f || d.player_y > 7.5f || d.house_fall_progress < 0.0f ||
        d.house_fall_progress > 1.01f)return false;
-    chapter_stage=d.chapter_stage; mission=d.mission; navi_hp=d.navi_hp;
+    chapter_stage=d.chapter_stage; dumpster_exit=(d.chapter_stage>=3); mission=d.mission; navi_hp=d.navi_hp;
     crystal_count=d.crystal_count;
     px=d.px; pz=d.pz; player_y=d.player_y; vy=d.vy; vx=d.vx; vz=d.vz; yaw=d.yaw;
     house_fall_progress=d.house_fall_progress; child_x=d.child_x; child_z=d.child_z;
@@ -1290,7 +1291,7 @@ int main(void){
                 }else{
                     title_screen=false;cinematic=true;cinematic_frame=0;opening_stage=0;apple_y=5.8f;
                     px=0;pz=0;player_y=0;vy=0;vx=0;vz=0;yaw=0;gravity=false;
-                    chapter_stage=0;mission=0;navi_hp=3;crystal_count=0;house_fall_progress=0;house_resist=0;
+                    chapter_stage=0;dumpster_exit=false;mission=0;navi_hp=3;crystal_count=0;house_fall_progress=0;house_resist=0;
                     child_x=5.6f;child_z=-7.4f;for(int i=0;i<3;i++)crystals[i]=false;
                     dialogue=false;line=0;camera_y=2.05f;camera_pitch=0.22f;cinematic_focal=205.0f;
                 }
@@ -1499,9 +1500,9 @@ int main(void){
             if(chapter_stage==1 && !dialogue && pz<-3.75f){
                 start_dialogue(26,28,2);
             }
-            if(chapter_stage==2 && !dialogue && pz<-8.25f){
-                /* Salida del basurero: raccord limpio hacia la plaza de Hekseville. */
-                chapter_stage=3; px=0.0f; pz=0.0f; player_y=0.0f; vy=0.0f;
+            if(chapter_stage==2 && !dumpster_exit && !dialogue && pz<-8.25f){
+                /* Solo aqui, al completar fisicamente las escaleras, cambia el escenario. */
+                dumpster_exit=true; chapter_stage=3; px=0.0f; pz=0.0f; player_y=0.0f; vy=0.0f;
                 walk_vx=0.0f; walk_vz=0.0f; move_amount=0.0f;
                 camera_y=1.95f; camera_pitch=0.22f; yaw=0.0f;
                 start_dialogue(9,9,4);
