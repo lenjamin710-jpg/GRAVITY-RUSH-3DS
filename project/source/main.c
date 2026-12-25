@@ -880,10 +880,10 @@ static void scene(uint8_t *fb,float eye){
     /* Sistema reutilizable de expresiones: el rostro responde al contexto. */
     float look_x=0.0f, eye_h=0.060f, mouth_h=0.010f, mouth_w=0.040f;
     float brow_y=1.462f, brow_h=0.014f, brow_tilt=0.0f;
-    bool surprised=false, worried=false, happy=false, curious=false;
+    bool surprised=false, worried=false, happy=false;
     if(dialogue && opening_stage==2){
         if(chapter_stage==1){ /* Primer encuentro con Dusty. */
-            curious=true; look_x=0.025f; eye_h=0.064f;
+            look_x=0.025f; eye_h=0.064f;
             if(line==26){surprised=true;eye_h=0.075f;mouth_h=0.024f;mouth_w=0.030f;}
             else if(line==27){look_x=0.035f;eye_h=0.057f;mouth_h=0.012f;}
         }else if(line==6 || line==8 || line==20){ /* Escucha una mala noticia. */
@@ -896,7 +896,7 @@ static void scene(uint8_t *fb,float eye){
             eye_h=0.060f; mouth_h=0.012f;
         }
     }else if(chapter_stage==1){
-        curious=true; look_x=0.018f;
+        look_x=0.018f;
     }else if(move_amount>0.18f){
         /* Al caminar, Kat mira al frente con una expresion concentrada. */
         eye_h=0.054f; brow_y=1.458f;
