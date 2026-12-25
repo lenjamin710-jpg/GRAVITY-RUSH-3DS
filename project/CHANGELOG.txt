@@ -11,3 +11,4 @@ v0.3
 v0.2
 - Added Circle Pad movement, gravity toggle, touchscreen direction selection,
   Gravity Kick test impulse and basic floor collision.
+- Build pipeline: update MakeROM to 0.18.4 for CIA generation.
