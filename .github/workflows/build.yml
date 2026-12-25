@@ -92,7 +92,7 @@ jobs:
           ls -lh GravityRush3DS.elf GravityRush3DS.smdh GravityRush3DS.rsf
           echo "=== Build CIA (capture complete diagnostics) ==="
           set +e
-          makerom -v -f cia -o GravityRush3DS.cia -rsf GravityRush3DS.rsf -target t -exefslogo -elf GravityRush3DS.elf -icon GravityRush3DS.smdh -desc app:4 -ver 0 > makerom.log 2>&1
+          makerom -v -f cia -o GravityRush3DS.cia -rsf GravityRush3DS.rsf -target t -exefslogo -elf GravityRush3DS.elf -icon GravityRush3DS.smdh -desc app:4 > makerom.log 2>&1
           result=$?
           cat makerom.log
           echo "MakeROM exit code: $result"
