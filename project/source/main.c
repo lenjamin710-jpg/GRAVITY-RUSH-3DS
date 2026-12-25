@@ -31,6 +31,10 @@ static int chapter_stage=0, dialogue_end=5, dialogue_after_stage=-1, navi_hp=3;
 static bool dumpster_exit=false;
 static float attack_flash=0.0f;
 static float child_x=5.6f, child_z=-7.4f;
+static float nevi_x=5.0f, nevi_z=-6.2f;
+static int touch_aim_x=160, touch_aim_y=120;
+static bool touch_aim_active=false;
+static float landing_flash=0.0f, gravity_flash=0.0f;
 static float anim_time=0.0f;
 static float night_amount(void){
     /* Ciclo visual lento: amanecer, dia, atardecer y noche. */
@@ -299,7 +303,9 @@ static void draw_npc(uint8_t *fb,float x,float z,float phase,Color coat,Color ha
     Color skin=rgb(218,169,139), shadow=rgb(54,46,57);
     ellipsoid(fb,x-0.075f,0.30f+lift,z+walk,0.075f,0.25f,0.085f,shadow);
     ellipsoid(fb,x+0.075f,0.30f-lift,z-walk,0.075f,0.25f,0.085f,shadow);
-    ellipsoid(fb,x,0.70f,z,0.205f,0.25f,0.16f,coat);
+    float react_dx=x-px, react_dz=z-pz;
+    float react=(react_dx*react_dx+react_dz*react_dz<5.0f && move_amount>0.35f) ? 0.045f*sinf(anim_time*5.0f) : 0.0f;
+    ellipsoid(fb,x,0.70f+react,z,0.205f,0.25f,0.16f,coat);
     ellipsoid(fb,x,0.77f,z-0.015f,0.15f,0.17f,0.145f,coat);
     ellipsoid(fb,x-0.205f,0.68f,z+walk*0.5f,0.075f,0.19f,0.08f,skin);
     ellipsoid(fb,x+0.205f,0.68f,z-walk*0.5f,0.075f,0.19f,0.08f,skin);
@@ -394,7 +400,7 @@ static void draw_mystery_door(uint8_t *fb){
 static void draw_navi(uint8_t *fb){
     if(chapter_stage<10 || chapter_stage>=11)return;
     float lunge=fmaxf(0.0f,sinf(anim_time*2.1f))*0.42f;
-    float x=5.0f,z=-6.2f,bob=0.16f*sinf(anim_time*2.8f);
+    float x=nevi_x,z=nevi_z,bob=0.16f*sinf(anim_time*2.8f);
     float pulse=1.0f+0.07f*sinf(anim_time*5.0f);
     Color core=attack_flash>0.0f?rgb(232,118,105):rgb(49,39,75);
     /* Nevi organico: nucleo ovalado, placas suaves y apendices curvos. */
@@ -432,10 +438,22 @@ static void plaza_scene(uint8_t *fb){
     float night=night_amount();
     float flicker=0.5f+0.5f*sinf(anim_time*0.31f);
     int glow=(int)(night*(0.72f+0.28f*flicker)*150.0f);
-    Color window_glow=rgb(85+glow,113+(int)(glow*0.72f),112+(int)(glow*0.30f));
     Color side_glow=rgb(76+glow,111+(int)(glow*0.70f),119+(int)(glow*0.28f));
     /* Plaza de piedra y losas visibles, con canal a un costado. */
     box(fb,0.0f,-0.12f,-1.0f,22.0f,0.22f,19.0f,rgb(157,119,88));
+    /* Nuevos callejones laterales: arcos, faroles bajos y adoquines. */
+    for(int side=-1;side<=1;side+=2){
+        float ax=(float)side*8.1f;
+        box(fb,ax,0.0f,-5.8f,0.32f,2.9f,0.34f,rgb(119,88,83));
+        box(fb,ax,2.75f,-5.8f,2.4f,0.28f,0.42f,rgb(151,111,93));
+        box(fb,ax,0.0f,-8.0f,2.2f,0.08f,0.06f,rgb(196,153,112));
+    }
+    /* Anden y pequeno tranvia decorativo al fondo de la plaza. */
+    box(fb,-6.6f,0.05f,-10.4f,4.8f,0.12f,1.4f,rgb(74,66,75));
+    box(fb,-6.6f,0.72f,-10.4f,3.8f,1.25f,1.15f,rgb(112,91,126));
+    box(fb,-6.6f,1.08f,-9.79f,2.8f,0.48f,0.06f,rgb(168,205,205));
+    box(fb,-8.1f,0.10f,-10.4f,0.12f,0.10f,1.55f,rgb(42,39,49));
+    box(fb,-5.1f,0.10f,-10.4f,0.12f,0.10f,1.55f,rgb(42,39,49));
     for(int i=-4;i<=4;i++){
         box(fb,(float)i*2.25f,0.012f,2.0f,0.035f,0.012f,8.0f,rgb(190,151,111));
         box(fb,(float)i*2.25f,0.014f,-5.0f,0.035f,0.012f,4.0f,rgb(190,151,111));
@@ -797,12 +815,22 @@ static void scene(uint8_t *fb,float eye){
         draw_navi(fb);
     }
     if(!cinematic){
+    /* Destello breve de gravedad alrededor de Kat y onda al aterrizar. */
+    if(gravity_flash>0.01f){
+        float pulse=0.55f+gravity_flash*0.55f;
+        ellipsoid(fb,px,player_y+0.9f,pz,0.58f*pulse,0.10f,0.58f*pulse,rgb(205,104,176));
+    }
+    if(landing_flash>0.01f){
+        float spread=(1.0f-landing_flash)*1.35f+0.25f;
+        ellipsoid(fb,px,0.035f,pz,spread,0.025f,spread,rgb(224,166,196));
+    }
     /* Cristales flotantes que marcan el punto de interés de la plaza. */
     for(int i=0;i<3;i++)if(!crystals[i]){
         float sx=-3.0f+(float)i*3.0f;
         float bob=0.18f*sinf(anim_time*2.0f+(float)i);
-        ellipsoid(fb,sx,1.15f+bob,-4.8f,0.22f,0.32f,0.22f,rgb(103,211,226));
-        ellipsoid(fb,sx,1.15f+bob,-4.8f,0.10f,0.24f,0.10f,rgb(215,249,244));
+        /* Cristales gravitatorios rosas, con núcleo luminoso. */
+        ellipsoid(fb,sx,1.15f+bob,-4.8f,0.22f,0.32f,0.22f,rgb(205,91,164));
+        ellipsoid(fb,sx,1.15f+bob,-4.8f,0.10f,0.24f,0.10f,rgb(255,205,232));
     }
     /* Kat: modelo low-poly mas definido, inspirado en su atuendo original.
        El pelo y la bufanda reaccionan al movimiento para dar silueta dinamica. */
@@ -818,11 +846,12 @@ static void scene(uint8_t *fb,float eye){
     float armA=-legA*0.72f-(gravity?0.22f:0.12f)*flight_pose;
     float armB=-legB*0.72f-(gravity?0.22f:0.12f)*flight_pose;
     float idle_factor=1.0f-fmaxf(move_amount,flight_pose);
+    float run_lean=move_amount*0.075f;
     float idle_breath=0.018f*sinf(anim_time*1.55f)*idle_factor;
     float idle_sway=0.035f*sinf(anim_time*1.1f)*idle_factor;
-    float bob=(0.5f-0.5f*cosf(gait*2.0f))*0.055f*move_amount+0.035f*flight_pose+idle_breath;
+    float bob=(0.5f-0.5f*cosf(gait*2.0f))*0.070f*move_amount+0.035f*flight_pose+idle_breath;
     float ky=player_y+bob;
-    float wind=sinf(anim_time*2.2f)*0.12f+fminf(0.10f,momentum*1.8f)+idle_sway;
+    float wind=sinf(anim_time*2.2f)*0.12f+fminf(0.14f,momentum*2.2f)+idle_sway+run_lean;
     /* Movimiento secundario independiente para mechones y bufanda. */
     float hair_sway=sinf(anim_time*2.8f+momentum*2.0f)*0.045f+wind*0.32f;
     float scarf_flutter=sinf(anim_time*4.1f+momentum*3.0f)*0.035f+wind*0.48f;
@@ -871,16 +900,19 @@ static void scene(uint8_t *fb,float eye){
     kat_ellipsoid(fb,x-0.12f-wind*1.4f,ky+1.06f+hair_sway,z+0.70f+hair_sway*1.35f,0.085f,0.10f,0.53f,hairlight);
     /* Diadema oscura y ojos visibles en la cara frontal (-Z). */
     kat_ellipsoid(fb,x,ky+1.70f,z-0.015f,0.20f,0.045f,0.13f,rgb(35,29,43));
+    /* Mirada contextual: se calcula antes de dibujar iris y pupilas. */
+    float glance=idle_factor>0.72f ? 0.030f*sinf(anim_time*0.48f) : 0.0f;
     /* Ojos anime redondeados: blanco, iris carmesi, pupila y brillo. */
     kat_ellipsoid(fb,x-0.075f,ky+1.405f,z-0.181f,0.043f,0.060f,0.018f,rgb(255,239,230));
     kat_ellipsoid(fb,x+0.075f,ky+1.405f,z-0.181f,0.043f,0.060f,0.018f,rgb(255,239,230));
-    kat_ellipsoid(fb,x-0.075f,ky+1.400f,z-0.194f,0.026f,0.046f,0.012f,rgb(183,43,72));
-    kat_ellipsoid(fb,x+0.075f,ky+1.400f,z-0.194f,0.026f,0.046f,0.012f,rgb(183,43,72));
-    kat_ellipsoid(fb,x-0.075f,ky+1.397f,z-0.203f,0.013f,0.034f,0.010f,rgb(48,31,43));
-    kat_ellipsoid(fb,x+0.075f,ky+1.397f,z-0.203f,0.013f,0.034f,0.010f,rgb(48,31,43));
-    kat_ellipsoid(fb,x-0.086f,ky+1.427f,z-0.211f,0.010f,0.014f,0.008f,rgb(255,255,245));
-    kat_ellipsoid(fb,x+0.064f,ky+1.427f,z-0.211f,0.010f,0.014f,0.008f,rgb(255,255,245));
+    kat_ellipsoid(fb,x-0.075f+glance,ky+1.400f,z-0.194f,0.026f,0.046f,0.012f,rgb(183,43,72));
+    kat_ellipsoid(fb,x+0.075f+glance,ky+1.400f,z-0.194f,0.026f,0.046f,0.012f,rgb(183,43,72));
+    kat_ellipsoid(fb,x-0.075f+glance,ky+1.397f,z-0.203f,0.013f,0.034f,0.010f,rgb(48,31,43));
+    kat_ellipsoid(fb,x+0.075f+glance,ky+1.397f,z-0.203f,0.013f,0.034f,0.010f,rgb(48,31,43));
+    kat_ellipsoid(fb,x-0.086f+glance,ky+1.427f,z-0.211f,0.010f,0.014f,0.008f,rgb(255,255,245));
+    kat_ellipsoid(fb,x+0.064f+glance,ky+1.427f,z-0.211f,0.010f,0.014f,0.008f,rgb(255,255,245));
     /* Parpadeo breve y espaciado: se desactiva al moverse o volar. */
+    /* Miradas breves a los lados cuando Kat descansa. */
     float blink_phase=fmodf(anim_time+0.35f,5.4f);
     if(idle_factor>0.72f && blink_phase<0.13f)
         kat_box(fb,x,ky+1.402f,z-0.228f,0.205f,0.060f,0.025f,rgb(241,198,174));
@@ -1336,6 +1368,7 @@ int main(void){
                 }else{
                     title_screen=false;cinematic=true;cinematic_frame=0;opening_stage=0;apple_y=5.8f;
                     px=0;pz=0;player_y=0;vy=0;vx=0;vz=0;yaw=0;gravity=false;
+                    nevi_x=5.0f;nevi_z=-6.2f;touch_aim_active=false;
                     chapter_stage=0;dumpster_exit=false;mission=0;navi_hp=3;crystal_count=0;house_fall_progress=0;house_resist=0;
                     child_x=5.6f;child_z=-7.4f;for(int i=0;i<3;i++)crystals[i]=false;
                     dialogue=false;line=0;camera_y=2.05f;camera_pitch=0.22f;cinematic_focal=205.0f;
@@ -1443,11 +1476,11 @@ int main(void){
             }
         }
 
-        if(!title_screen && !cinematic && !paused && chapter_stage>=8 && (down&KEY_X))gravity=!gravity;
+        if(!title_screen && !cinematic && !paused && chapter_stage>=8 && (down&KEY_X)){gravity=!gravity;gravity_flash=1.0f;}
         if(chapter_stage<8){gravity=false;vx=0.0f;vz=0.0f;}
-        if(!title_screen && !cinematic && !paused && down&KEY_B && player_y<=0.02f){vy=0.055f;}
+        if(!title_screen && !cinematic && !paused && down&KEY_B && player_y<=0.02f){vy=0.055f;landing_flash=0.0f;}
         if(!title_screen && !cinematic && !paused && down&KEY_Y){dialogue=!dialogue;}
-        if(!title_screen && !cinematic && !paused && (down&KEY_A)){if(dialogue)advance_dialogue();else if(chapter_stage==10){float dx=px-5.0f,dz=pz+6.2f;if(dx*dx+dz*dz<5.0f && navi_hp>0){navi_hp--;attack_flash=0.18f;if(navi_hp<=0)start_dialogue(15,15,12);}}}
+        if(!title_screen && !cinematic && !paused && (down&KEY_A)){if(dialogue)advance_dialogue();else if(chapter_stage==10){float dx=px-nevi_x,dz=pz-nevi_z;if(dx*dx+dz*dz<5.0f && navi_hp>0){navi_hp--;attack_flash=0.18f;if(navi_hp<=0)start_dialogue(15,15,12);}}}
         if(!title_screen && !cinematic && !paused && (held&KEY_L) && !(held&(KEY_UP|KEY_DOWN)))yaw+=(invert_camera?1.0f:-1.0f)*(0.0070f*(float)camera_sensitivity);
         if(!title_screen && !cinematic && !paused && (held&KEY_R))yaw+=(invert_camera?-1.0f:1.0f)*(0.0070f*(float)camera_sensitivity);
         /* En 2DS original, L + cruceta arriba/abajo inclina la camara. */
@@ -1515,11 +1548,22 @@ int main(void){
             touchPosition t;hidTouchRead(&t);
             /* La pantalla tactil apunta el impulso gravitatorio:
                izquierda/derecha orienta el rumbo; arriba/abajo inclina el impulso. */
+            touch_aim_x=(int)t.px; touch_aim_y=(int)t.py; touch_aim_active=true;
             gravity_dir_yaw=((float)t.px/320.0f-0.5f)*PI;
             gravity_dir_pitch=(0.5f-(float)t.py/240.0f)*PI;
             if(gravity_dir_pitch>1.45f)gravity_dir_pitch=1.45f;
             if(gravity_dir_pitch< -1.45f)gravity_dir_pitch=-1.45f;
             gravity=true;
+        }
+        if(!(held&KEY_TOUCH))touch_aim_active=false;
+        /* Nevi detecta a Kat y se acerca despacio cuando entra en su zona. */
+        if(!title_screen && !cinematic && !paused && !dialogue && chapter_stage==10){
+            float ndx=px-nevi_x, ndz=pz-nevi_z;
+            float nd=sqrtf(ndx*ndx+ndz*ndz);
+            if(nd>1.65f && nd<8.5f){
+                float step=fminf(0.010f,nd-1.65f);
+                nevi_x+=(ndx/nd)*step; nevi_z+=(ndz/nd)*step;
+            }
         }
         /* La fisica gravitatoria solo existe tras el tutorial de Dusty.
            Antes de obtener poderes, Kat camina sin acumular velocidad vertical. */
@@ -1592,9 +1636,10 @@ int main(void){
         }
         /* La mision de rescate reemplaza temporalmente los objetivos de prueba. */
         if(!title_screen && !cinematic && !paused && !dialogue){
+            float previous_height=player_y;
             player_y+=vy;
             px+=vx;pz+=vz;
-            if(player_y<0){player_y=0;vy=0;}
+            if(player_y<0){player_y=0;vy=0;if(previous_height>0.08f)landing_flash=1.0f;}
             if(player_y>7.0f){player_y=7.0f;vy=0;}
             if(px < -9.0f){px=-9.0f;vx=0;} if(px > 9.0f){px=9.0f;vx=0;}
             if(pz < -11.0f){pz=-11.0f;vz=0;} if(pz > 6.0f){pz=6.0f;vz=0;}
@@ -1611,6 +1656,8 @@ int main(void){
                 if(mission==2 && pz < -7.2f)mission=3;
             }
         }
+        if(landing_flash>0.0f)landing_flash=fmaxf(0.0f,landing_flash-0.035f);
+        if(gravity_flash>0.0f)gravity_flash=fmaxf(0.0f,gravity_flash-0.045f);
         /* Calcular seno/coseno de camara una vez por frame, no por vertice. */
         yaw_sin=sinf(yaw); yaw_cos=cosf(yaw);
         /* Render mono estable: el rasterizador por software no debe dibujar
@@ -1652,6 +1699,20 @@ int main(void){
              }else{
                  draw_text_any(bf,bw,bh,188,207,"TOCA PARA",rgb(220,205,180),1,65);
                  draw_text_any(bf,bw,bh,188,216,"DIRIGIR",rgb(220,205,180),1,65);
+             }
+             if(chapter_stage>=8 && !dialogue){
+                 map_disc(bf,bw,bh,270,170,28,rgb(80,49,82));
+                 map_disc(bf,bw,bh,270,170,23,rgb(24,25,39));
+                 map_disc(bf,bw,bh,270,170,15,rgb(91,54,98));
+                 map_rect(bf,bw,bh,267,145,6,50,rgb(124,91,130));
+                 map_rect(bf,bw,bh,245,167,50,6,rgb(124,91,130));
+                 if(touch_aim_active){
+                     map_disc(bf,bw,bh,touch_aim_x,touch_aim_y,10,rgb(246,169,204));
+                     map_disc(bf,bw,bh,touch_aim_x,touch_aim_y,6,rgb(40,30,51));
+                     map_rect(bf,bw,bh,touch_aim_x-1,touch_aim_y-13,2,26,rgb(255,218,236));
+                     map_rect(bf,bw,bh,touch_aim_x-13,touch_aim_y-1,26,2,rgb(255,218,236));
+                 }
+                 draw_text_any(bf,bw,bh,188,185,"APUNTA GRAVEDAD",rgb(246,196,220),1,125);
              }
          }}
         if(paused){
