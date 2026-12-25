@@ -817,6 +817,12 @@ static void scene(uint8_t *fb,float eye){
     float liftB=fmaxf(0.0f,-cosf(gait))*0.11f*move_amount*(1.0f-flight_pose)+0.08f*flight_pose;
     float armA=-legA*0.72f-(gravity?0.22f:0.12f)*flight_pose;
     float armB=-legB*0.72f-(gravity?0.22f:0.12f)*flight_pose;
+    /* Kat reacciona a Dusty durante la conversacion inicial. */
+    if(dialogue && opening_stage==2 && chapter_stage==1){
+        float curious=0.5f+0.5f*sinf(anim_time*2.0f);
+        armA-=0.10f+0.07f*curious;
+        armB+=0.035f*curious;
+    }
     float idle_factor=1.0f-fmaxf(move_amount,flight_pose);
     float idle_breath=0.018f*sinf(anim_time*1.55f)*idle_factor;
     float idle_sway=0.035f*sinf(anim_time*1.1f)*idle_factor;
@@ -899,39 +905,42 @@ static void scene(uint8_t *fb,float eye){
     kat_box(fb,x,ky+1.333f,z-0.190f,0.040f,0.010f,0.010f,rgb(137,65,78));
     /* Dusty: silueta felina mas definida, ojos luminosos y cola articulada.
        Se conserva intacto el modelo y la apariencia de Kat. */
-    float dy=ky+0.25f+0.055f*sinf(anim_time*2.7f);
-    float tail=sinf(anim_time*3.5f)*0.13f;
-    float tail2=sinf(anim_time*3.5f+0.65f)*0.10f;
+    /* Dusty flota a la altura de Kat, con deriva lateral y profundidad suaves. */
+    float dusty_drift=0.12f*sinf(anim_time*1.35f)+0.035f*sinf(anim_time*3.1f);
+    float dusty_depth=0.075f*cosf(anim_time*1.65f);
+    float dy=ky+0.28f+0.095f*sinf(anim_time*2.7f)+0.025f*sinf(anim_time*5.1f);
+    float tail=sinf(anim_time*3.5f)*0.18f+0.035f*sinf(anim_time*6.0f);
+    float tail2=sinf(anim_time*3.5f+0.65f)*0.14f;
     Color dusty_shadow=rgb(24,22,39), dusty_mid=rgb(43,38,64), dusty_light=rgb(67,57,91);
     /* cuerpo compacto y pecho */
-    kat_ellipsoid(fb,x+0.72f,dy,z+0.37f,0.25f,0.16f,0.22f,dusty_shadow);
-    kat_ellipsoid(fb,x+0.70f,dy+0.035f,z+0.205f,0.15f,0.12f,0.10f,dusty_mid);
+    kat_ellipsoid(fb,x+dusty_drift+0.72f,dy,z+dusty_depth+0.37f,0.25f,0.16f,0.22f,dusty_shadow);
+    kat_ellipsoid(fb,x+dusty_drift+0.70f,dy+0.035f,z+dusty_depth+0.205f,0.15f,0.12f,0.10f,dusty_mid);
     /* cabeza y mejillas */
-    kat_ellipsoid(fb,x+0.72f,dy+0.19f,z+0.29f,0.17f,0.16f,0.15f,dusty_mid);
-    kat_ellipsoid(fb,x+0.62f,dy+0.145f,z+0.18f,0.075f,0.065f,0.07f,dusty_light);
-    kat_ellipsoid(fb,x+0.82f,dy+0.145f,z+0.18f,0.075f,0.065f,0.07f,dusty_light);
+    kat_ellipsoid(fb,x+dusty_drift+0.72f,dy+0.19f,z+dusty_depth+0.29f,0.17f,0.16f,0.15f,dusty_mid);
+    kat_ellipsoid(fb,x+dusty_drift+0.62f,dy+0.145f,z+dusty_depth+0.18f,0.075f,0.065f,0.07f,dusty_light);
+    kat_ellipsoid(fb,x+dusty_drift+0.82f,dy+0.145f,z+dusty_depth+0.18f,0.075f,0.065f,0.07f,dusty_light);
     /* orejas triangulares construidas con segmentos de malla */
-    kat_ellipsoid(fb,x+0.615f,dy+0.345f,z+0.31f,0.055f,0.13f,0.055f,dusty_shadow);
-    kat_ellipsoid(fb,x+0.825f,dy+0.345f,z+0.31f,0.055f,0.13f,0.055f,dusty_shadow);
-    kat_ellipsoid(fb,x+0.615f,dy+0.355f,z+0.255f,0.025f,0.075f,0.018f,rgb(119,83,111));
-    kat_ellipsoid(fb,x+0.825f,dy+0.355f,z+0.255f,0.025f,0.075f,0.018f,rgb(119,83,111));
+    kat_ellipsoid(fb,x+dusty_drift+0.615f,dy+0.345f,z+dusty_depth+0.31f,0.055f,0.13f,0.055f,dusty_shadow);
+    kat_ellipsoid(fb,x+dusty_drift+0.825f,dy+0.345f,z+dusty_depth+0.31f,0.055f,0.13f,0.055f,dusty_shadow);
+    kat_ellipsoid(fb,x+dusty_drift+0.615f,dy+0.355f,z+dusty_depth+0.255f,0.025f,0.075f,0.018f,rgb(119,83,111));
+    kat_ellipsoid(fb,x+dusty_drift+0.825f,dy+0.355f,z+dusty_depth+0.255f,0.025f,0.075f,0.018f,rgb(119,83,111));
     /* ojos claros y pupilas oscuras orientadas hacia la camara */
-    kat_ellipsoid(fb,x+0.665f,dy+0.205f,z+0.145f,0.043f,0.052f,0.025f,rgb(228,211,155));
-    kat_ellipsoid(fb,x+0.775f,dy+0.205f,z+0.145f,0.043f,0.052f,0.025f,rgb(228,211,155));
-    kat_ellipsoid(fb,x+0.670f,dy+0.205f,z+0.119f,0.014f,0.035f,0.012f,rgb(35,29,48));
-    kat_ellipsoid(fb,x+0.780f,dy+0.205f,z+0.119f,0.014f,0.035f,0.012f,rgb(35,29,48));
-    kat_ellipsoid(fb,x+0.72f,dy+0.115f,z+0.115f,0.025f,0.018f,0.018f,rgb(190,132,151));
+    kat_ellipsoid(fb,x+dusty_drift+0.665f,dy+0.205f,z+dusty_depth+0.145f,0.043f,0.052f,0.025f,rgb(228,211,155));
+    kat_ellipsoid(fb,x+dusty_drift+0.775f,dy+0.205f,z+dusty_depth+0.145f,0.043f,0.052f,0.025f,rgb(228,211,155));
+    kat_ellipsoid(fb,x+dusty_drift+0.670f,dy+0.205f,z+dusty_depth+0.119f,0.014f,0.035f,0.012f,rgb(35,29,48));
+    kat_ellipsoid(fb,x+dusty_drift+0.780f,dy+0.205f,z+dusty_depth+0.119f,0.014f,0.035f,0.012f,rgb(35,29,48));
+    kat_ellipsoid(fb,x+dusty_drift+0.72f,dy+0.115f,z+dusty_depth+0.115f,0.025f,0.018f,0.018f,rgb(190,132,151));
     /* patas pequeñas visibles bajo el cuerpo */
-    kat_ellipsoid(fb,x+0.59f,dy-0.105f,z+0.28f,0.055f,0.10f,0.06f,dusty_shadow);
-    kat_ellipsoid(fb,x+0.84f,dy-0.105f,z+0.28f,0.055f,0.10f,0.06f,dusty_shadow);
+    kat_ellipsoid(fb,x+dusty_drift+0.59f,dy-0.105f,z+dusty_depth+0.28f,0.055f,0.10f,0.06f,dusty_shadow);
+    kat_ellipsoid(fb,x+dusty_drift+0.84f,dy-0.105f,z+dusty_depth+0.28f,0.055f,0.10f,0.06f,dusty_shadow);
     /* cola curvada en dos segmentos para dar movimiento */
-    kat_ellipsoid(fb,x+0.94f+tail*0.4f,dy+0.015f,z+0.45f,0.14f,0.055f,0.06f,dusty_mid);
-    kat_ellipsoid(fb,x+1.06f+tail,dy+0.075f+tail2,z+0.49f,0.12f,0.045f,0.05f,dusty_light);
+    kat_ellipsoid(fb,x+dusty_drift+0.94f+tail*0.4f,dy+0.015f,z+dusty_depth+0.45f,0.14f,0.055f,0.06f,dusty_mid);
+    kat_ellipsoid(fb,x+dusty_drift+1.06f+tail,dy+0.075f+tail2,z+dusty_depth+0.49f,0.12f,0.045f,0.05f,dusty_light);
     /* brillo tenue de gravedad alrededor de Dusty */
     if(gravity || opening_stage<2){
         for(int q=0;q<3;q++){
             float pulse=0.5f+0.5f*sinf(anim_time*3.2f+(float)q*2.1f);
-            kat_ellipsoid(fb,x+0.48f+(float)q*0.23f,dy+0.42f+pulse*0.045f,z+0.30f,
+            kat_ellipsoid(fb,x+dusty_drift+0.48f+(float)q*0.23f,dy+0.42f+pulse*0.045f,z+dusty_depth+0.30f,
                           0.018f,0.025f,0.018f,rgb(118,205,220));
         }
     }
