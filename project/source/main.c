@@ -1112,22 +1112,22 @@ static void hud(uint8_t *fb,const char *s){
     if(chapter_stage==0)goal="EXPLORA EL BASURERO";
     else if(chapter_stage==1)goal="SIGUE A DUSTY";
     else if(chapter_stage==2)goal="SUBE LAS ESCALERAS";
-    else if(chapter_stage<=5)goal="FIND AUJEAN";
-    else if(chapter_stage<=8)goal="LEARN GRAVITY";
-    else if(chapter_stage<=11)goal="STOP THE NEVI";
-    else if(chapter_stage<=12)goal="RESCUE EUGIE";
-    else if(chapter_stage==15)goal="HOLD THE HOUSE WITH GRAVITY";
-    else if(chapter_stage<=15)goal="RETURN TO AUJEAN";
-    else if(chapter_stage<=17)goal="FIND THE MYSTERIOUS DOOR";
-    else goal="CHAPTER COMPLETE";
+    else if(chapter_stage<=5)goal="ENCUENTRA A AUJEAN";
+    else if(chapter_stage<=8)goal="APRENDE A USAR LA GRAVEDAD";
+    else if(chapter_stage<=11)goal="DETEN A LOS NEVI";
+    else if(chapter_stage<=12)goal="RESCATA A EUGIE";
+    else if(chapter_stage==15)goal="SOSTEN LA CASA CON GRAVEDAD";
+    else if(chapter_stage<=15)goal="REGRESA CON AUJEAN";
+    else if(chapter_stage<=17)goal="BUSCA LA PUERTA MISTERIOSA";
+    else goal="CAPITULO COMPLETADO";
     draw_text_any(fb,W,H,16,201,"HEKSEVILLE",rgb(255,225,183),1,100);
     draw_text_any(fb,W,H,130,201,goal,rgb(255,245,224),1,235);
-    draw_text_any(fb,W,H,16,216,(chapter_stage>=8 && gravity)?"GRAVITY: ACTIVE":(chapter_stage<8?"GRAVITY: LOCKED":"GRAVITY: NORMAL"),
+    draw_text_any(fb,W,H,16,216,(chapter_stage>=8 && gravity)?"GRAVEDAD: ACTIVA":(chapter_stage<8?"GRAVEDAD: BLOQUEADA":"GRAVEDAD: NORMAL"),
                   (chapter_stage>=8 && gravity)?rgb(111,220,238):rgb(205,194,177),1,130);
-    draw_text_any(fb,W,H,178,216,"CRYSTALS",rgb(205,231,234),1,58);
+    draw_text_any(fb,W,H,178,216,"CRISTALES",rgb(205,231,234),1,58);
     for(int i=0;i<3;i++)map_disc(fb,W,H,244+i*13,220,3,
                   i<crystal_count?rgb(105,229,238):rgb(73,79,91));
-    draw_text_any(fb,W,H,294,216,"ALT",rgb(220,205,180),1,22);
+    draw_text_any(fb,W,H,294,216,"ALTURA",rgb(220,205,180),1,22);
     int bar=(int)(fminf(7.0f,player_y)/7.0f*48.0f);
     for(int i=0;i<50;i++)put(fb,323+i,220,(i<bar)?rgb(111,220,238):rgb(65,66,78));
     (void)s;
