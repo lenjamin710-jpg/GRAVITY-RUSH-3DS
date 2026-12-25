@@ -815,6 +815,66 @@ static void draw_chapter_environment(uint8_t *fb){
         ellipsoid(fb,7.2f,0.13f,-8.3f,1.35f,0.025f,0.66f,rgb(151,91,169));
     }
 }
+/* Colision circular contra cajas: permite deslizar por los bordes sin atravesarlos. */
+static void push_out_box(float *x,float *z,float cx,float cz,float hx,float hz,float radius){
+    float qx=fmaxf(cx-hx,fminf(*x,cx+hx));
+    float qz=fmaxf(cz-hz,fminf(*z,cz+hz));
+    float dx=*x-qx,dz=*z-qz;
+    float d2=dx*dx+dz*dz;
+    if(d2>=radius*radius)return;
+    if(d2>0.00001f){
+        float d=sqrtf(d2),push=radius-d;
+        *x+=dx/d*push; *z+=dz/d*push;
+    }else{
+        float left=fabsf(*x-(cx-hx)),right=fabsf((cx+hx)-*x);
+        float back=fabsf(*z-(cz-hz)),front=fabsf((cz+hz)-*z);
+        float m=fminf(fminf(left,right),fminf(back,front));
+        if(m==left)*x=cx-hx-radius;
+        else if(m==right)*x=cx+hx+radius;
+        else if(m==back)*z=cz-hz-radius;
+        else *z=cz+hz+radius;
+    }
+}
+static void resolve_stage_collisions(void){
+    if(player_y>2.25f)return; /* En vuelo Kat puede pasar por encima de obstaculos bajos. */
+    const float r=0.27f;
+    if(chapter_stage<=2){
+        /* Contenedor y montones grandes del basurero. */
+        push_out_box(&px,&pz,-5.8f,-1.6f,1.06f,0.72f,r);
+        push_out_box(&px,&pz,-5.0f,-5.0f,1.15f,0.72f,r);
+        push_out_box(&px,&pz,5.0f,-6.0f,1.30f,0.80f,r);
+        /* Muros laterales de la escalera: el corredor central queda libre. */
+        if(pz<-4.25f && pz>-8.95f){
+            if(px<-1.78f){px=-1.78f;if(walk_vx<0)walk_vx=0;if(vx<0)vx=0;}
+            if(px>1.78f){px=1.78f;if(walk_vx>0)walk_vx=0;if(vx>0)vx=0;}
+        }
+    }else if(chapter_stage>=3 && chapter_stage<=9){
+        for(int side=-1;side<=1;side+=2){
+            for(int i=0;i<3;i++){
+                float z=2.6f-(float)i*5.1f;
+                push_out_box(&px,&pz,(float)side*8.0f,z,0.66f,0.84f,r);
+            }
+        }
+        push_out_box(&px,&pz,-7.0f,-5.2f,1.22f,1.12f,r);
+        push_out_box(&px,&pz,-7.2f,-1.8f,1.25f,0.88f,r);
+        push_out_box(&px,&pz,7.0f,-1.4f,1.20f,0.85f,r);
+    }else if(chapter_stage>=10 && chapter_stage<=15){
+        for(int side=-1;side<=1;side+=2){
+            for(int i=0;i<2;i++){
+                float z=1.8f-(float)i*7.0f;
+                push_out_box(&px,&pz,(float)side*7.25f,z,0.72f,0.82f,r);
+            }
+        }
+    }else{
+        push_out_box(&px,&pz,-9.2f,-8.65f,0.24f,0.38f,r);
+        push_out_box(&px,&pz,9.2f,-8.65f,0.24f,0.38f,r);
+        for(int i=0;i<3;i++){
+            float z=-6.0f-(float)i*1.2f;
+            push_out_box(&px,&pz,-5.8f-(float)i*0.35f,z,0.40f,0.35f,r);
+            push_out_box(&px,&pz,5.8f+(float)i*0.35f,z,0.40f,0.35f,r);
+        }
+    }
+}
 static void scene(uint8_t *fb,float eye){
     if(!fb)return;
     stereo_eye=eye;
@@ -1756,6 +1816,7 @@ int main(void){
             move_amount=fminf(1.0f,smooth_len/0.085f);
             px+=walk_vx*cosf(yaw)+walk_vz*sinf(yaw);
             pz+=walk_vz*cosf(yaw)-walk_vx*sinf(yaw);
+            resolve_stage_collisions();
             if(px < -9.0f){px=-9.0f;walk_vx=0.0f;}
             if(px > 9.0f){px=9.0f;walk_vx=0.0f;}
             if(pz < -11.0f){pz=-11.0f;walk_vz=0.0f;}
@@ -1892,6 +1953,7 @@ int main(void){
             float previous_height=player_y;
             player_y+=vy;
             px+=vx;pz+=vz;
+            resolve_stage_collisions();
             if(player_y<0){player_y=0;vy=0;if(previous_height>0.08f)landing_flash=1.0f;}
             if(player_y>7.0f){player_y=7.0f;vy=0;}
             if(chapter_stage<=2){
