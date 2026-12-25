@@ -49,6 +49,7 @@ static bool shadows_enabled=true, wind_enabled=true, footsteps_enabled=true;
 static float step_timer=0.0f;
 static float landing_pose=0.0f, gravity_flash=0.0f;
 static float gravity_charge=0.0f, landing_dust=0.0f;
+static float gravity_camera_roll=0.0f, gravity_camera_zoom=0.0f;
 static int step_count=0;
 static int16_t step_pcm[1102];
 static ndspWaveBuf step_wave;
@@ -122,9 +123,15 @@ static bool project(V3 p,float eye,float *x,float *y,float *z){
     float camy=(p.y-camera_y)*0.94f-rz*camera_pitch;
     float depth=camz-0.18f*camy;
     if(depth<0.25f) return false;
-    const float focal=cinematic_focal;
-    *x=W*0.5f+(rx-stereo_eye)*focal/depth;
-    *y=H*0.53f-camy*focal/depth;
+    float focal=cinematic_focal+gravity_camera_zoom;
+    float sx=W*0.5f+(rx-stereo_eye)*focal/depth;
+    float sy=H*0.53f-camy*focal/depth;
+    /* Inclinacion muy sutil de la camara durante impulsos laterales:
+       comunica la direccion de la gravedad sin marear ni girar el HUD. */
+    float cr=cosf(gravity_camera_roll), sr=sinf(gravity_camera_roll);
+    float ox=sx-W*0.5f, oy=sy-H*0.53f;
+    *x=W*0.5f+ox*cr-oy*sr;
+    *y=H*0.53f+ox*sr+oy*cr;
     *z=depth;
     return true;
 }
@@ -1573,6 +1580,15 @@ int main(void){
         if(!title_screen && dialogue && !paused && !cinematic)dialogue_ticks+=2;
         if(step_timer>0.0f)step_timer-=0.060f;
         if(landing_pose>0.0f)landing_pose*=0.78f;
+        /* La camara responde al impulso: leve balanceo lateral y zoom por
+           velocidad, ambos suavizados para conservar la lectura del escenario. */
+        {
+            float target_roll=gravity?sinf(gravity_dir_yaw-yaw)*0.16f:0.0f;
+            float speed=sqrtf(vx*vx+vy*vy+vz*vz);
+            float target_zoom=gravity?fminf(18.0f,speed*360.0f):0.0f;
+            gravity_camera_roll+=(target_roll-gravity_camera_roll)*0.055f;
+            gravity_camera_zoom+=(target_zoom-gravity_camera_zoom)*0.075f;
+        }
         if(landing_dust>0.0f)landing_dust*=0.82f;
         if(landing_pose<0.015f)landing_pose=0.0f;
         if(gravity_flash>0.0f)gravity_flash-=1.0f;
