@@ -12,7 +12,7 @@ TOPDIR ?= $(CURDIR)
 export APP_TITLE := Gravity Rush 3D
 export APP_DESCRIPTION := A gravity adventure prototype for Nintendo 3DS
 export APP_AUTHOR := Gravity Rush 3D Team
-export APP_ICON := $(CURDIR)/gfx/icon.png
+export APP_ICON := $(abspath $(TOPDIR)/gfx/icon.png)
 
 include $(DEVKITARM)/3ds_rules
 
