@@ -37,6 +37,8 @@ static bool touch_aim_active=false;
 static float landing_flash=0.0f, gravity_flash=0.0f;
 static float gravity_energy=100.0f;
 static float dodge_cooldown=0.0f;
+static float gravity_kick_cooldown=0.0f;
+static float nevi_hit_flash=0.0f;
 static bool nevi_locked=false;
 static float anim_time=0.0f;
 static float night_amount(void){
@@ -816,6 +818,10 @@ static void scene(uint8_t *fb,float eye){
         if(chapter_stage<16)draw_old_man(fb);
         if(chapter_stage>=12)draw_child(fb);
         draw_navi(fb);
+        if(chapter_stage==10 && navi_hp>0 && nevi_hit_flash>0.01f){
+            float pulse=0.78f+0.22f*sinf(anim_time*20.0f);
+            ellipsoid(fb,nevi_x,1.05f,nevi_z,0.66f*pulse,0.58f*pulse,0.66f*pulse,rgb(239,119,190));
+        }
     }
     if(!cinematic){
     /* Destello breve de gravedad alrededor de Kat y onda al aterrizar. */
@@ -1508,7 +1514,27 @@ int main(void){
         if(chapter_stage<8){gravity=false;vx=0.0f;vz=0.0f;}
         if(!title_screen && !cinematic && !paused && down&KEY_B && player_y<=0.02f){vy=0.055f;landing_flash=0.0f;}
         if(!title_screen && !cinematic && !paused && down&KEY_Y){dialogue=!dialogue;}
-        if(!title_screen && !cinematic && !paused && (down&KEY_A)){if(dialogue)advance_dialogue();else if(chapter_stage==10){float dx=px-nevi_x,dz=pz-nevi_z;if(dx*dx+dz*dz<5.0f && navi_hp>0){navi_hp--;attack_flash=0.18f;if(navi_hp<=0)start_dialogue(15,15,12);}}}
+        if(gravity_kick_cooldown>0.0f)gravity_kick_cooldown=fmaxf(0.0f,gravity_kick_cooldown-0.06f);
+        if(nevi_hit_flash>0.0f)nevi_hit_flash=fmaxf(0.0f,nevi_hit_flash-0.055f);
+        if(!title_screen && !cinematic && !paused && (down&KEY_A)){
+            if(dialogue)advance_dialogue();
+            else if(chapter_stage==10 && navi_hp>0){
+                float dx=px-nevi_x,dz=pz-nevi_z,dist2=dx*dx+dz*dz;
+                bool gravity_hit=gravity && gravity_energy>=15.0f && gravity_kick_cooldown<=0.0f && dist2<72.25f;
+                bool close_hit=dist2<5.0f;
+                if(gravity_hit || close_hit){
+                    navi_hp--; attack_flash=0.42f; nevi_hit_flash=0.62f;
+                    if(gravity_hit){
+                        gravity_energy=fmaxf(0.0f,gravity_energy-15.0f);
+                        gravity_kick_cooldown=0.58f;
+                        float dist=sqrtf(fmaxf(0.01f,dist2));
+                        nevi_x+=(nevi_x-px)/dist*0.62f;
+                        nevi_z+=(nevi_z-pz)/dist*0.62f;
+                    }
+                    if(navi_hp<=0){nevi_locked=false;start_dialogue(15,15,12);}
+                }
+            }
+        }
         if(!title_screen && !cinematic && !paused && (held&KEY_L) && !(held&(KEY_UP|KEY_DOWN)))yaw+=(invert_camera?1.0f:-1.0f)*(0.0070f*(float)camera_sensitivity);
         if(!title_screen && !cinematic && !paused && (held&KEY_R))yaw+=(invert_camera?-1.0f:1.0f)*(0.0070f*(float)camera_sensitivity);
         /* En 2DS original, L + cruceta arriba/abajo inclina la camara. */
@@ -1735,6 +1761,10 @@ int main(void){
                  if(chapter_stage==10 && navi_hp>0){
                      draw_text_any(bf,bw,bh,12,165,nevi_locked?"OBJETIVO FIJADO":"ZR: FIJAR OBJETIVO",rgb(245,188,220),1,150);
                      draw_text_any(bf,bw,bh,12,176,"ZL: ESQUIVAR",rgb(225,205,224),1,120);
+                     draw_text_any(bf,bw,bh,174,165,"VIDA NEVI",rgb(255,218,235),1,65);
+                     map_rect(bf,bw,bh,174,177,126,9,rgb(57,39,55));
+                     map_rect(bf,bw,bh,175,178,navi_hp*41,7,rgb(226,104,170));
+                     draw_text_any(bf,bw,bh,174,190,gravity?"A: GOLPE GRAVITATORIO":"A: ATAQUE CERCANO",rgb(246,196,220),1,142);
                  }
                  /* Barra de energia gravitatoria en la pantalla tactil. */
                  map_rect(bf,bw,bh,12,190,142,9,rgb(55,43,59));
