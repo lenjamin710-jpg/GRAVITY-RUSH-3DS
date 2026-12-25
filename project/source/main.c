@@ -55,6 +55,9 @@ static float move_amount=0.0f;
 static float walk_vx=0.0f, walk_vz=0.0f;
 static bool crystals[3]={false,false,false};
 static int crystal_count=0;
+/* Destello breve al absorber un cristal: posicion y tiempo del ultimo pickup. */
+static float crystal_pickup_flash=0.0f;
+static float crystal_pickup_x=0.0f, crystal_pickup_z=0.0f;
 static const char *talk[]={
  "KAT: Donde estoy...? Que lugar tan extrano.",
  "DUSTY: Miau.",
@@ -867,6 +870,20 @@ static void scene(uint8_t *fb,float eye){
         ellipsoid(fb,px,0.035f,pz,spread,0.025f,spread,rgb(224,166,196));
         ellipsoid(fb,px,0.045f,pz,spread*0.62f,0.018f,spread*0.62f,rgb(244,184,218));
     }
+    /* Explosión pequeña al absorber un cristal: ocho fragmentos rosas y un halo. */
+    if(crystal_pickup_flash>0.01f){
+        float t=1.0f-crystal_pickup_flash;
+        float radius=0.18f+t*0.72f;
+        ellipsoid(fb,crystal_pickup_x,1.15f,crystal_pickup_z,
+                  radius,0.035f,radius,rgb(255,171,220));
+        for(int p=0;p<8;p++){
+            float a=(float)p*0.785398f+t*0.45f;
+            float bob=0.10f*sinf(anim_time*5.0f+(float)p);
+            ellipsoid(fb,crystal_pickup_x+cosf(a)*radius,
+                      1.15f+t*0.42f+bob,crystal_pickup_z+sinf(a)*radius,
+                      0.045f,0.055f,0.045f,rgb(255,205,235));
+        }
+    }
     /* Cristales flotantes que marcan el punto de interés de la plaza. */
     for(int i=0;i<3;i++)if(!crystals[i]){
         float sx=-3.0f+(float)i*3.0f;
@@ -1081,7 +1098,7 @@ static void hud(uint8_t *fb,const char *s){
     draw_text_any(fb,W,H,130,201,goal,rgb(255,245,224),1,235);
     draw_text_any(fb,W,H,16,216,(chapter_stage>=8 && gravity)?"GRAVITY: ACTIVE":(chapter_stage<8?"GRAVITY: LOCKED":"GRAVITY: NORMAL"),
                   (chapter_stage>=8 && gravity)?rgb(111,220,238):rgb(205,194,177),1,130);
-    draw_text_any(fb,W,H,178,216,"CRYSTALS",rgb(205,231,234),1,58);
+    draw_text_any(fb,W,H,178,216,"CRISTALES",rgb(255,205,230),1,65);
     for(int i=0;i<3;i++)map_disc(fb,W,H,244+i*13,220,3,
                   i<crystal_count?rgb(105,229,238):rgb(73,79,91));
     draw_text_any(fb,W,H,294,216,"ALT",rgb(220,205,180),1,22);
@@ -1654,7 +1671,9 @@ int main(void){
                     float dx=px-cx, dz=pz+4.8f;
                     if(dx*dx+dz*dz<1.05f && fabsf(player_y-1.15f)<1.55f){
                         crystals[i]=true; crystal_count++;
+                        crystal_pickup_x=cx; crystal_pickup_z=-4.8f; crystal_pickup_flash=1.0f;
                         gravity_energy=fminf(100.0f,gravity_energy+12.0f);
+                        gravity_flash=fmaxf(gravity_flash,0.55f);
                     }
                 }
             }
@@ -1789,6 +1808,7 @@ int main(void){
             }
         }
         if(landing_flash>0.0f)landing_flash=fmaxf(0.0f,landing_flash-0.035f);
+        if(crystal_pickup_flash>0.0f)crystal_pickup_flash=fmaxf(0.0f,crystal_pickup_flash-0.045f);
         /* Dusty sigue a Kat a distancia corta una vez comienza la exploracion. */
         if(!title_screen && !cinematic && !paused && opening_stage==2 && chapter_stage>=3){
             float tx=px-sinf(yaw)*1.15f, tz=pz+cosf(yaw)*1.15f;
