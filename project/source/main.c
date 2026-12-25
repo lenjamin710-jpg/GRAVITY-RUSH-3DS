@@ -854,12 +854,14 @@ static void scene(uint8_t *fb,float eye){
     float air=fminf(1.0f,player_y/2.0f);
     float momentum=sqrtf(vx*vx+vy*vy+vz*vz);
     float flight_pose=fmaxf(air,(chapter_stage>=8 && gravity)?fminf(1.0f,0.25f+momentum*18.0f):0.0f);
-    float legA=sinf(gait)*0.22f*move_amount*(1.0f-flight_pose)+0.16f*flight_pose;
-    float legB=-sinf(gait)*0.22f*move_amount*(1.0f-flight_pose)+0.16f*flight_pose;
-    float liftA=fmaxf(0.0f,cosf(gait))*0.11f*move_amount*(1.0f-flight_pose)+0.08f*flight_pose;
-    float liftB=fmaxf(0.0f,-cosf(gait))*0.11f*move_amount*(1.0f-flight_pose)+0.08f*flight_pose;
-    float armA=-legA*0.72f-(gravity?0.22f:0.12f)*flight_pose;
-    float armB=-legB*0.72f-(gravity?0.22f:0.12f)*flight_pose;
+    /* Pose de vuelo: piernas relajadas y alternadas, brazos abiertos para estabilizar. */
+    float flight_cycle=sinf(anim_time*2.6f);
+    float legA=sinf(gait)*0.22f*move_amount*(1.0f-flight_pose)+(0.13f+flight_cycle*0.055f)*flight_pose;
+    float legB=-sinf(gait)*0.22f*move_amount*(1.0f-flight_pose)+(0.13f-flight_cycle*0.055f)*flight_pose;
+    float liftA=fmaxf(0.0f,cosf(gait))*0.11f*move_amount*(1.0f-flight_pose)+(0.075f+flight_cycle*0.025f)*flight_pose;
+    float liftB=fmaxf(0.0f,-cosf(gait))*0.11f*move_amount*(1.0f-flight_pose)+(0.075f-flight_cycle*0.025f)*flight_pose;
+    float armA=-legA*0.72f-(gravity?0.34f:0.12f)*flight_pose-flight_cycle*0.045f*flight_pose;
+    float armB=-legB*0.72f-(gravity?0.34f:0.12f)*flight_pose+flight_cycle*0.045f*flight_pose;
     float idle_factor=1.0f-fmaxf(move_amount,flight_pose);
     float run_lean=move_amount*0.075f;
     float idle_breath=0.018f*sinf(anim_time*1.55f)*idle_factor;
@@ -867,9 +869,12 @@ static void scene(uint8_t *fb,float eye){
     float bob=(0.5f-0.5f*cosf(gait*2.0f))*0.070f*move_amount+0.035f*flight_pose+idle_breath;
     float ky=player_y+bob;
     float wind=sinf(anim_time*2.2f)*0.12f+fminf(0.14f,momentum*2.2f)+idle_sway+run_lean;
+    /* El viento aumenta en vuelo y reacciona a la velocidad vertical. */
+    float air_wind=flight_pose*(0.10f+fminf(0.20f,momentum*3.0f)+fabsf(vy)*1.8f);
+    wind+=air_wind;
     /* Movimiento secundario independiente para mechones y bufanda. */
-    float hair_sway=sinf(anim_time*2.8f+momentum*2.0f)*0.045f+wind*0.32f;
-    float scarf_flutter=sinf(anim_time*4.1f+momentum*3.0f)*0.035f+wind*0.48f;
+    float hair_sway=sinf(anim_time*2.8f+momentum*2.0f)*0.045f+wind*0.48f;
+    float scarf_flutter=sinf(anim_time*4.1f+momentum*3.0f)*0.035f+wind*0.72f;
     Color hair=rgb(230,177,73), hairlight=rgb(250,211,125);
     Color suit=rgb(37,31,48), suitlight=rgb(68,48,65);
     Color red=rgb(170,38,58), gold=rgb(208,157,75);
