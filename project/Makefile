@@ -60,6 +60,11 @@ clean:
 	@rm -rf $(BUILD) $(TARGET).3dsx $(TARGET).elf $(TARGET).smdh $(TARGET).lst
 
 else
+# Define the SMDH target explicitly so the nested build always creates
+# the metadata file containing Kat's custom HOME Menu icon.
+$(OUTPUT).smdh: $(APP_ICON) $(MAKEFILE_LIST)
+	@smdhtool --create "$(APP_TITLE)" "$(APP_DESCRIPTION)" "$(APP_AUTHOR)" "$(APP_ICON)" "$@"
+
 $(OUTPUT).3dsx: $(OUTPUT).elf $(_3DSXDEPS)
 
 $(OUTPUT).elf: $(OFILES)
