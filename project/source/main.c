@@ -68,7 +68,10 @@ static const char *talk[]={
  "KAT: Una puerta...? No estaba ahi antes. Que habra detras?",
  "KAT: No puedo quedarme. Tengo que escapar de aqui.",
  "DUSTY: Miau...",
- "CAPITULO 1: La puerta misteriosa."
+ "CAPITULO 1: La puerta misteriosa.",
+ "KAT: Dusty... creo que quieres que te siga. Vamos, ensename el camino.",
+ "DUSTY: Miau! (Dusty corre hacia unas escaleras entre los escombros.)",
+ "KAT: Es la unica salida. Subire por aqui hasta llegar a la ciudad."
 };
 static const char *objectives[]={
  "OBJETIVO: Explora la plaza.",
@@ -602,6 +605,18 @@ static void wake_scene(uint8_t *fb){
     box_lean(fb,6.65f,0.55f,2.0f,1.35f,0.10f,0.48f,0.16f,rgb(119,128,124));
     ellipsoid(fb,-5.75f,0.035f,3.1f,0.72f,0.022f,0.30f,rgb(76,82,78));
     ellipsoid(fb,5.25f,0.038f,3.6f,0.55f,0.020f,0.24f,rgb(82,86,80));
+    /* Escalera de salida del basurero: peldaños anchos y progresivos. */
+    for(int step=0;step<9;step++){
+        float z=-4.55f-(float)step*0.43f;
+        float y=0.12f+(float)step*0.235f;
+        Color stone=(step%2)?rgb(112,101,103):rgb(126,111,108);
+        box(fb,0.0f,y,z,1.42f,0.12f,0.25f,stone);
+        box(fb,-0.73f,y+0.08f,z,0.07f,0.18f,0.25f,rgb(82,77,82));
+        box(fb,0.73f,y+0.08f,z,0.07f,0.18f,0.25f,rgb(82,77,82));
+    }
+    box(fb,0.0f,2.20f,-8.55f,2.15f,0.16f,0.72f,rgb(112,103,108));
+    /* Kat y Dusty estaticos solo durante la cinematica; en juego se dibujan sus modelos animados. */
+    if(cinematic){
     /* Kat sigue siendo la misma: solo cambia el escenario del despertar. */
     float rise=fminf(1.0f,(float)cinematic_frame/190.0f); rise=rise*rise*(3.0f-2.0f*rise);
     /* Kat pasa gradualmente de estar tendida a incorporarse al despertar. */
@@ -640,6 +655,7 @@ static void wake_scene(uint8_t *fb){
             box(fb,catX+cosf(a)*rr,0.72f+catBob+sinf(a)*0.34f,catZ+sinf(a)*rr,
                 0.055f,0.055f,0.055f,rgb(151,205,239));
         }
+    }
     }
 }
 static void scene(uint8_t *fb,float eye){
@@ -706,6 +722,9 @@ static void scene(uint8_t *fb,float eye){
         box(fb,7,0,-4,3,7,3,rgb(104,119,146));
         box(fb,-10,0,5,3,3,3,rgb(132,116,142));
     } else if(cinematic && opening_stage==1){
+        wake_scene(fb);
+    } else if(chapter_stage==1 || chapter_stage==2){
+        /* El basurero permanece como escenario jugable hasta subir las escaleras. */
         wake_scene(fb);
     } else {
         plaza_scene(fb);
@@ -897,7 +916,9 @@ static void hud(uint8_t *fb,const char *s){
     }
     for(int x=8;x<392;x++)put(fb,x,194,rgb(218,192,153));
     const char *goal="EXPLORE PLAZA";
-    if(chapter_stage<=2)goal="EXPLORE PLAZA";
+    if(chapter_stage==1)goal="FOLLOW DUSTY TO STAIRS";
+    else if(chapter_stage==2)goal="CLIMB THE STAIRS";
+    else if(chapter_stage<=2)goal="EXPLORE PLAZA";
     else if(chapter_stage<=5)goal="FIND AUJEAN";
     else if(chapter_stage<=8)goal="LEARN GRAVITY";
     else if(chapter_stage<=11)goal="STOP THE NEVI";
@@ -1398,6 +1419,13 @@ int main(void){
             if(px > 9.0f) px=9.0f;
             if(pz < -11.0f) pz=-11.0f;
             if(pz > 6.0f) pz=6.0f;
+            /* La altura acompana cada peldano con una rampa suave y reversible. */
+            if(chapter_stage==2){
+                float stair_progress=(-pz-4.55f)/3.45f;
+                if(stair_progress<0.0f)stair_progress=0.0f;
+                if(stair_progress>1.0f)stair_progress=1.0f;
+                player_y=2.05f*stair_progress;
+            }else if(chapter_stage<8){player_y=0.0f;}
             for(int i=0;i<3;i++)if(chapter_stage>=13 && !crystals[i]){
                 float cx=-3.0f+(float)i*3.0f;
                 float dx=px-cx, dz=pz+4.8f;
@@ -1443,7 +1471,16 @@ int main(void){
         }
         if(!cinematic && !paused){
             if(attack_flash>0.0f)attack_flash-=0.06f;
-            if(chapter_stage==1 && !dialogue){float dx=px-2.7f,dz=pz+1.8f;if(dx*dx+dz*dz<2.0f)start_dialogue(6,8,3);}
+            if(chapter_stage==1 && !dialogue && pz<-3.75f){
+                start_dialogue(26,28,2);
+            }
+            if(chapter_stage==2 && !dialogue && pz<-8.25f){
+                /* Salida del basurero: raccord limpio hacia la plaza de Hekseville. */
+                chapter_stage=3; px=0.0f; pz=0.0f; player_y=0.0f; vy=0.0f;
+                walk_vx=0.0f; walk_vz=0.0f; move_amount=0.0f;
+                camera_y=1.95f; camera_pitch=0.22f; yaw=0.0f;
+                start_dialogue(9,9,4);
+            }
             if(chapter_stage==3 && !dialogue)start_dialogue(9,9,4);
             if(chapter_stage==4 && move_amount>0.15f)start_dialogue(10,10,6);
             if(chapter_stage==6 && !dialogue && (down&KEY_B))start_dialogue(11,11,8);
