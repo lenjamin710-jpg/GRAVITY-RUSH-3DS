@@ -988,7 +988,7 @@ static void draw_dialogue_top(uint8_t *fb){
     (void)who;
     draw_text_any(fb,W,H,91,192,dialogue_name(who),rgb(218,192,153),1,250);
     const char *body=dialogue_body(talk[line]); size_t len=strlen(body);
-    size_t shown=(size_t)(dialogue_ticks/2); if(shown>len)shown=len;
+    size_t shown=(size_t)(dialogue_ticks); if(shown>len)shown=len;
     char visible[256]; if(shown>sizeof(visible)-1)shown=sizeof(visible)-1;
     memcpy(visible,body,shown); visible[shown]='\0';
     draw_text_any(fb,W,H,91,202,visible,rgb(255,245,224),2,292);
@@ -1003,7 +1003,7 @@ static bool save_game(void);
 static void advance_dialogue(void){
     if(!dialogue)return;
     size_t len=strlen(dialogue_body(talk[line]));
-    if((size_t)(dialogue_ticks/2)<len){dialogue_ticks=(int)(len*2);return;}
+    if((size_t)(dialogue_ticks)<len){dialogue_ticks=(int)(len*2);return;}
     if(line<dialogue_end){line++;dialogue_ticks=0;return;}
     dialogue=false;if(dialogue_after_stage>=0){chapter_stage=dialogue_after_stage;if(chapter_stage==18)save_game();}dialogue_after_stage=-1;dialogue_ticks=0;
 }
