@@ -1851,6 +1851,24 @@ int main(void){
             }else{
                 if(px < -9.0f){px=-9.0f;vx=0;} if(px > 9.0f){px=9.0f;vx=0;}
                 if(pz < -11.0f){pz=-11.0f;vz=0;} if(pz > 6.0f){pz=6.0f;vz=0;}
+                /* Colision circular de la fuente central de la plaza.
+                   Separa a Kat hacia el borde para impedir que atraviese la piedra
+                   o quede atrapada en el centro del obstaculo. */
+                if(chapter_stage>=3){
+                    const float fountain_x=0.0f, fountain_z=-3.0f;
+                    const float safe_radius=2.48f;
+                    float fx=px-fountain_x, fz=pz-fountain_z;
+                    float fd2=fx*fx+fz*fz;
+                    if(fd2<safe_radius*safe_radius){
+                        float fd=sqrtf(fd2);
+                        if(fd<0.001f){fx=0.0f;fz=1.0f;fd=1.0f;}
+                        float nx=fx/fd, nz=fz/fd;
+                        px=fountain_x+nx*safe_radius;
+                        pz=fountain_z+nz*safe_radius;
+                        if(vx*nx+vz*nz<0.0f){vx=0.0f;vz=0.0f;}
+                        if(walk_vx*nx+walk_vz*nz<0.0f){walk_vx=0.0f;walk_vz=0.0f;}
+                    }
+                }
             }
             /* La camara acompana la altura de Kat sin saltos bruscos. */
             /* Seguimiento vertical estable: centra a Kat sin que la camara
