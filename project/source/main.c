@@ -1221,7 +1221,13 @@ static void draw_dialogue_portrait(uint8_t *fb,int who){
         for(int y=202;y<215;y++)for(int x=54;x<67;x++)pixel_any(fb,W,H,x,y,ink);
         for(int y=207;y<228;y++)for(int x=28;x<68;x++)pixel_any(fb,W,H,x,y,rgb(218,218,211));
         for(int y=211;y<226;y++)for(int x=35;x<61;x++)pixel_any(fb,W,H,x,y,rgb(238,235,222));
-        pixel_any(fb,W,H,40,215,eye); pixel_any(fb,W,H,55,215,eye);
+        /* Parpadeo breve sincronizado con el texto de dialogo. */
+        if((dialogue_ticks%96)<4){
+            pixel_any(fb,W,H,40,215,rgb(238,235,222));
+            pixel_any(fb,W,H,55,215,rgb(238,235,222));
+        }else{
+            pixel_any(fb,W,H,40,215,eye); pixel_any(fb,W,H,55,215,eye);
+        }
         pixel_any(fb,W,H,48,220,rgb(177,83,99));
     }else if(who==5 || who==4){
         /* Retrato simbolico para tutorial y Nevi */
@@ -1239,7 +1245,12 @@ static void draw_dialogue_portrait(uint8_t *fb,int who){
         for(int y=198;y<211;y++)for(int x=32;x<65;x++)pixel_any(fb,W,H,x,y,hair);
         for(int y=207;y<216;y++)for(int x=32;x<39;x++)pixel_any(fb,W,H,x,y,hair);
         for(int y=207;y<216;y++)for(int x=59;x<66;x++)pixel_any(fb,W,H,x,y,hair);
-        pixel_any(fb,W,H,42,214,ink); pixel_any(fb,W,H,55,214,ink);
+        /* Los retratos humanos parpadean suavemente mientras hablan. */
+        if((dialogue_ticks%112)<4){
+            pixel_any(fb,W,H,42,214,skin); pixel_any(fb,W,H,55,214,skin);
+        }else{
+            pixel_any(fb,W,H,42,214,ink); pixel_any(fb,W,H,55,214,ink);
+        }
         pixel_any(fb,W,H,49,220,rgb(177,83,99));
         if(who==0 || who==6){
             for(int y=198;y<205;y++)for(int x=29;x<38;x++)pixel_any(fb,W,H,x,y,hair);
