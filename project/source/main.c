@@ -1254,36 +1254,41 @@ static void map_disc_ref(uint8_t *fb,int w,int h,int x,int y,int r,Color c){
     map_disc(fb,w,h,map_sx(x,w),map_sy(y,h),map_sr(r,w,h),c);
 }
 static void draw_kat_chibi(uint8_t *fb,int w,int h,int cx,int cy){
-    static const char *rows[14]={
-        "....KKKKKK....",
-        "...KRRRRRRK...",
-        "..KRRRRRRRRK..",
-        ".KRRRGGGGRRRK.",
-        ".KRRSSSSSSRRK.",
-        "KRRSSSSSSSSRRK",
-        "KRRSESSSSESRRK",
-        "KRRSESSSSESRRK",
-        "KRRSSSSSSSSRRK",
-        ".KRRSSSMSSRRK.",
-        ".KRRRSSSSRRRK.",
-        "..KRRRRRRRRK..",
-        "...KKKKKKKK...",
-        "....KK..KK...."
+    /* Retrato chibi 18x18: silueta rubia, mechones laterales y rostro legible. */
+    static const char *rows[18]={
+        ".....KKKKKKKK.....",
+        "...KKRRRRRRRRKK...",
+        "..KRRRGGGGGGRRRK..",
+        ".KRRRGGGGGGGGRRRK.",
+        ".KRRRRRRRRRRRRRRK.",
+        "KRRRRRSSSSSSSRRRRK",
+        "KRRRRSSSSSSSSSRRRK",
+        "KRRRSSSESSSESSRRRK",
+        "KRRRSSSESSSESSRRRK",
+        "KRRRSSSSSSSSSSRRRK",
+        ".KRRRSSSSSSSSSRRRK.",
+        ".KRRRRSSSMSSRRRRK.",
+        "..KRRRRSSSSSRRRK..",
+        "..KRRRRRRRRRRRRK..",
+        "...KRRRRRRRRRRK...",
+        "...KRRKKRRKKRRK...",
+        "..KK..KK..KK..KK..",
+        ".................."
     };
     const int pixel=2;
-    for(int y=0;y<14;y++)for(int x=0;x<14;x++){
+    for(int y=0;y<18;y++)for(int x=0;x<18;x++){
         char ch=rows[y][x];
         Color c;
         switch(ch){
-            case 'K': c=rgb(35,27,43); break;
-            case 'R': c=rgb(220,151,48); break;
-            case 'G': c=rgb(255,216,124); break;
-            case 'S': c=rgb(246,205,174); break;
-            case 'E': c=rgb(63,48,73); break;
-            case 'M': c=rgb(177,83,99); break;
+            case 'K': c=rgb(39,29,43); break;
+            case 'R': c=rgb(218,157,55); break;
+            case 'G': c=rgb(255,222,139); break;
+            case 'S': c=rgb(247,207,177); break;
+            case 'E': c=rgb(61,45,68); break;
+            case 'M': c=rgb(183,91,108); break;
             default: continue;
         }
-        map_rect_ref(fb,w,h,cx-14+(x*pixel),cy-14+(y*pixel),pixel,pixel,c);
+        map_rect_ref(fb,w,h,cx-18+(x*pixel),cy-18+(y*pixel),pixel,pixel,c);
     }
 }
 static void draw_map(void){
