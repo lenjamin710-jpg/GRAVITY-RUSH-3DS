@@ -7,8 +7,11 @@ endif
 
 TOPDIR ?= $(CURDIR)
 
-# Define the custom icon before including 3ds_rules so the SMDH target
-# depends on Kat's PNG instead of the default libctru icon.
+# SMDH metadata must be defined before importing devkitPro's rules.
+# This ensures the custom Kat icon is used by both 3DSX and CIA builds.
+export APP_TITLE := Gravity Rush 3D
+export APP_DESCRIPTION := A gravity adventure prototype for Nintendo 3DS
+export APP_AUTHOR := Gravity Rush 3D Team
 export APP_ICON := $(CURDIR)/gfx/icon.png
 
 include $(DEVKITARM)/3ds_rules
@@ -19,10 +22,6 @@ SOURCES := source
 DATA := data
 INCLUDES := include
 GRAPHICS := gfx
-
-APP_TITLE := Gravity Rush 3D
-APP_DESCRIPTION := A gravity adventure prototype for Nintendo 3DS
-APP_AUTHOR := Gravity Rush 3D Team
 
 ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 CFLAGS := -g -Wall -O2 -mword-relocations -ffunction-sections -fdata-sections $(ARCH)
