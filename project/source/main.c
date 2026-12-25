@@ -1003,7 +1003,7 @@ static bool save_game(void);
 static void advance_dialogue(void){
     if(!dialogue)return;
     size_t len=strlen(dialogue_body(talk[line]));
-    if((size_t)(dialogue_ticks)<len){dialogue_ticks=(int)(len*2);return;}
+    if((size_t)(dialogue_ticks)<len){dialogue_ticks=(int)len;return;}
     if(line<dialogue_end){line++;dialogue_ticks=0;return;}
     dialogue=false;if(dialogue_after_stage>=0){chapter_stage=dialogue_after_stage;if(chapter_stage==18)save_game();}dialogue_after_stage=-1;dialogue_ticks=0;
 }
