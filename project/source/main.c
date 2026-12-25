@@ -816,12 +816,16 @@ static void scene(uint8_t *fb,float eye){
         draw_navi(fb);
     }
     if(!cinematic){
-    /* Cristales flotantes que marcan el punto de interés de la plaza. */
+    /* Gemas rosadas: halo suave, cuerpo facetado y nucleo luminoso. */
     for(int i=0;i<3;i++)if(!crystals[i]){
         float sx=-3.0f+(float)i*3.0f;
-        float bob=0.18f*sinf(anim_time*2.0f+(float)i);
-        ellipsoid(fb,sx,1.15f+bob,-4.8f,0.22f,0.32f,0.22f,rgb(103,211,226));
-        ellipsoid(fb,sx,1.15f+bob,-4.8f,0.10f,0.24f,0.10f,rgb(215,249,244));
+        float phase=anim_time*2.0f+(float)i*1.7f;
+        float bob=0.18f*sinf(phase);
+        float pulse=0.5f+0.5f*sinf(phase*1.35f);
+        ellipsoid(fb,sx,1.15f+bob,-4.8f,0.31f+0.035f*pulse,0.39f,0.31f,
+                  rgb(111+(int)(25*pulse),43+(int)(22*pulse),82+(int)(25*pulse)));
+        ellipsoid(fb,sx,1.15f+bob,-4.8f,0.19f,0.31f,0.19f,rgb(239,105,174));
+        ellipsoid(fb,sx-0.035f,1.19f+bob,-4.91f,0.075f,0.21f,0.075f,rgb(255,224,244));
     }
     /* Kat: modelo low-poly mas definido, inspirado en su atuendo original.
        El pelo y la bufanda reaccionan al movimiento para dar silueta dinamica. */
@@ -1067,10 +1071,10 @@ static void hud(uint8_t *fb,const char *s){
     map_disc(fb,W,H,118,207,2+(int)(objective_pulse*2.0f),rgb(230,181,112));
     draw_text_any(fb,W,H,16,216,(chapter_stage>=8 && gravity)?"GRAVITY: ACTIVE":(chapter_stage<8?"GRAVITY: LOCKED":"GRAVITY: NORMAL"),
                   (chapter_stage>=8 && gravity)?rgb(111,220,238):rgb(205,194,177),1,130);
-    draw_text_any(fb,W,H,178,216,"CRYSTALS",rgb(205,231,234),1,58);
-    for(int i=0;i<3;i++)map_disc(fb,W,H,244+i*13,220,3,
-                  i<crystal_count?rgb(105,229,238):rgb(73,79,91));
-    draw_text_any(fb,W,H,294,216,"ALT",rgb(220,205,180),1,22);
+    draw_text_any(fb,W,H,174,216,"GEMAS",rgb(255,190,220),1,48);
+    for(int i=0;i<3;i++)map_disc(fb,W,H,232+i*11,220,3,
+                  i<crystal_count?rgb(255,139,198):rgb(73,79,91));
+    draw_text_any(fb,W,H,270,216,"ALT",rgb(220,205,180),1,22);
     int bar=(int)(fminf(7.0f,player_y)/7.0f*48.0f);
     for(int i=0;i<50;i++)put(fb,323+i,220,(i<bar)?rgb(111,220,238):rgb(65,66,78));
     (void)s;
@@ -1207,6 +1211,12 @@ static void draw_map(void){
     uint8_t *fb=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&w,&h);
     if(!fb)return; w=320; h=240;
     map_rect(fb,w,h,0,0,(int)w,(int)h,rgb(31,38,51));
+    /* Panel superior del mapa con contador compacto de gemas. */
+    map_rect_ref(fb,w,h,12,10,296,19,rgb(24,23,34));
+    draw_text_any(fb,w,h,20,15,"HEKSEVILLE",rgb(255,225,183),1,95);
+    draw_text_any(fb,w,h,220,15,"GEMAS",rgb(255,190,220),1,48);
+    for(int g=0;g<3;g++)map_disc_ref(fb,w,h,276+g*10,19,3,
+        g<crystal_count?rgb(255,139,198):rgb(82,67,82));
     /* Plano dibujado en coordenadas logicas 320x240 y escalado al framebuffer real. */
     for(int x=12;x<320;x+=42)map_rect_ref(fb,w,h,x,8,5,224,rgb(91,83,83));
     for(int y=12;y<240;y+=38)map_rect_ref(fb,w,h,8,y,304,5,rgb(91,83,83));
@@ -1220,7 +1230,8 @@ static void draw_map(void){
     for(int i=0;i<3;i++)if(!crystals[i]){
         int cx=(int)(160.0f+(-3.0f+(float)i*3.0f)*8.0f);
         int cy=(int)(120.0f-(-4.8f)*8.0f);
-        map_disc_ref(fb,w,h,cx,cy,4,rgb(105,229,238));
+        map_disc_ref(fb,w,h,cx,cy,6,rgb(105,42,83));
+        map_disc_ref(fb,w,h,cx,cy,3,rgb(255,139,198));
     }
     if(chapter_stage==1 || chapter_stage==2){
         /* Marcador pulsante de las escaleras mientras Dusty guia a Kat. */
@@ -1586,11 +1597,14 @@ int main(void){
                 if(stair_progress>1.0f)stair_progress=1.0f;
                 player_y=2.05f*stair_progress;
             }else if(chapter_stage<8){player_y=0.0f;}
-            for(int i=0;i<3;i++)if(chapter_stage>=13 && !crystals[i]){
+            for(int i=0;i<3;i++)if(chapter_stage>=3 && !crystals[i]){
                 float cx=-3.0f+(float)i*3.0f;
                 float dx=px-cx, dz=pz+4.8f;
                 if(dx*dx+dz*dz<0.72f && fabsf(player_y-0.35f)<1.25f){
-                    crystals[i]=true; crystal_count++; dialogue=true; line=2;
+                    crystals[i]=true;
+                    if(crystal_count<3)crystal_count++;
+                    save_notice=75;
+                    save_game();
                 }
             }
         }
