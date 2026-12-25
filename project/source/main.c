@@ -1620,18 +1620,29 @@ int main(void){
             if(px > 9.0f){px=9.0f;walk_vx=0.0f;}
             if(pz < -11.0f){pz=-11.0f;walk_vz=0.0f;}
             if(pz > 6.0f){pz=6.0f;walk_vz=0.0f;}
-            /* La altura acompana cada peldano con una rampa suave y reversible. */
+            /* Ascenso escalonado: diez niveles alineados con los peldaños visibles.
+               Una pequena interpolacion en cada borde evita que Kat se atasque. */
             if(chapter_stage==2){
-                float stair_progress=(-pz-4.55f)/3.45f;
-                if(stair_progress<0.0f)stair_progress=0.0f;
-                if(stair_progress>1.0f)stair_progress=1.0f;
-                player_y=2.05f*stair_progress;
+                float stair_pos=(-pz-4.48f)/0.405f;
+                if(stair_pos<0.0f)stair_pos=0.0f;
+                if(stair_pos>9.0f)stair_pos=9.0f;
+                float stair_level=floorf(stair_pos);
+                float stair_blend=stair_pos-stair_level;
+                if(stair_blend>0.82f)stair_blend=1.0f;
+                else if(stair_blend<0.18f)stair_blend=0.0f;
+                else stair_blend=(stair_blend-0.18f)/0.64f;
+                player_y=0.205f*(stair_level+stair_blend);
             }else if(chapter_stage<8){player_y=0.0f;}
-            for(int i=0;i<3;i++)if(chapter_stage>=13 && !crystals[i]){
-                float cx=-3.0f+(float)i*3.0f;
-                float dx=px-cx, dz=pz+4.8f;
-                if(dx*dx+dz*dz<0.72f && fabsf(player_y-0.35f)<1.25f){
-                    crystals[i]=true; crystal_count++; dialogue=true; line=2;
+            /* Los cristales son coleccionables, no obstaculos: se absorben al
+               acercarse desde que Kat llega a la plaza, sin exigir una mision tardia. */
+            if(chapter_stage>=3){
+                for(int i=0;i<3;i++)if(!crystals[i]){
+                    float cx=-3.0f+(float)i*3.0f;
+                    float dx=px-cx, dz=pz+4.8f;
+                    if(dx*dx+dz*dz<1.05f && fabsf(player_y-1.15f)<1.55f){
+                        crystals[i]=true; crystal_count++;
+                        gravity_energy=fminf(100.0f,gravity_energy+12.0f);
+                    }
                 }
             }
         }
