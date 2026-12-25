@@ -1139,7 +1139,7 @@ static const char *dialogue_name(int n){
     if(n==4)return "NEVI"; if(n==5)return "TUTORIAL"; if(n==6)return "CAPITULO 1"; return "KAT";
 }
 static int dialogue_speaker(int n){
-    if(n==1 || n==24)return 1;
+    if(n==1 || n==24 || n==27)return 1;
     if(n==25)return 6;
     if(n==6 || n==8 || n==20)return 2;
     if(n==16 || n==17 || n==19)return 3;
@@ -1147,14 +1147,49 @@ static int dialogue_speaker(int n){
     if(n==9 || n==10 || n==11 || n==13)return 5;
     return 0;
 }
+static void draw_dialogue_portrait(uint8_t *fb,int who){
+    /* Retratos pixel-art compactos para la caja de dialogo de la pantalla superior. */
+    Color bg=rgb(58,48,58), skin=rgb(246,205,174), hair=rgb(190,48,62);
+    Color coat=rgb(47,55,83), ink=rgb(35,27,43), eye=rgb(63,48,73);
+    for(int y=194;y<234;y++)for(int x=18;x<78;x++)pixel_any(fb,W,H,x,y,bg);
+    if(who==1){
+        /* Dusty */
+        for(int y=202;y<215;y++)for(int x=29;x<42;x++)pixel_any(fb,W,H,x,y,ink);
+        for(int y=202;y<215;y++)for(int x=54;x<67;x++)pixel_any(fb,W,H,x,y,ink);
+        for(int y=207;y<228;y++)for(int x=28;x<68;x++)pixel_any(fb,W,H,x,y,rgb(218,218,211));
+        for(int y=211;y<226;y++)for(int x=35;x<61;x++)pixel_any(fb,W,H,x,y,rgb(238,235,222));
+        pixel_any(fb,W,H,40,215,eye); pixel_any(fb,W,H,55,215,eye);
+        pixel_any(fb,W,H,48,220,rgb(177,83,99));
+    }else if(who==5 || who==4){
+        /* Retrato simbolico para tutorial y Nevi */
+        Color c=who==4?rgb(89,64,125):rgb(103,91,83);
+        for(int y=201;y<230;y++)for(int x=30;x<66;x++)if(((x+y)&3)!=0)pixel_any(fb,W,H,x,y,c);
+        for(int y=208;y<220;y++)for(int x=39;x<57;x++)pixel_any(fb,W,H,x,y,ink);
+        pixel_any(fb,W,H,43,213,rgb(255,218,151)); pixel_any(fb,W,H,53,213,rgb(255,218,151));
+    }else{
+        /* Kat, Aujean, Eugie y capitulo: rostro y ropa con paleta propia. */
+        if(who==2){hair=rgb(119,82,57);coat=rgb(79,103,111);}
+        if(who==3){hair=rgb(105,75,54);coat=rgb(75,108,143);}
+        if(who==6){hair=rgb(190,48,62);coat=rgb(92,72,91);}
+        for(int y=222;y<234;y++)for(int x=29;x<67;x++)pixel_any(fb,W,H,x,y,coat);
+        for(int y=203;y<224;y++)for(int x=35;x<62;x++)pixel_any(fb,W,H,x,y,skin);
+        for(int y=198;y<211;y++)for(int x=32;x<65;x++)pixel_any(fb,W,H,x,y,hair);
+        for(int y=207;y<216;y++)for(int x=32;x<39;x++)pixel_any(fb,W,H,x,y,hair);
+        for(int y=207;y<216;y++)for(int x=59;x<66;x++)pixel_any(fb,W,H,x,y,hair);
+        pixel_any(fb,W,H,42,214,ink); pixel_any(fb,W,H,55,214,ink);
+        pixel_any(fb,W,H,49,220,rgb(177,83,99));
+        if(who==0 || who==6){
+            for(int y=198;y<205;y++)for(int x=29;x<38;x++)pixel_any(fb,W,H,x,y,hair);
+            for(int y=198;y<205;y++)for(int x=61;x<70;x++)pixel_any(fb,W,H,x,y,hair);
+        }
+    }
+}
 static void draw_dialogue_top(uint8_t *fb){
-    if(!dialogue || line<0 || line>=26)return;
+    if(!dialogue || line<0 || line>=(int)(sizeof(talk)/sizeof(talk[0])))return;
     for(int y=187;y<239;y++)for(int x=7;x<393;x++)pixel_any(fb,W,H,x,y,rgb(24,19,32));
     for(int x=7;x<393;x++){pixel_any(fb,W,H,x,187,rgb(218,192,153));pixel_any(fb,W,H,x,188,rgb(218,192,153));}
     int who=dialogue_speaker(line);
-    for(int y=194;y<234;y++)for(int x=18;x<78;x++)pixel_any(fb,W,H,x,y,rgb(58,48,58));
-    /* Sin retratos pixel-art provisionales: se añadiran ilustraciones PNG reales. */
-    (void)who;
+    draw_dialogue_portrait(fb,who);
     draw_text_any(fb,W,H,91,192,dialogue_name(who),rgb(218,192,153),1,250);
     const char *body=dialogue_body(talk[line]); size_t len=strlen(body);
     size_t shown=(size_t)(dialogue_ticks); if(shown>len)shown=len;
