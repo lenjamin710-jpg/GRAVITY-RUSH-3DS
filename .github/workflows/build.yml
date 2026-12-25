@@ -22,21 +22,51 @@ jobs:
       - name: Build 3DSX
         working-directory: project
         run: |
+          set -eu
           make clean
           make
+          echo "=== Files produced by devkitARM ==="
+          find . -maxdepth 4 -type f \( -name '*.3dsx' -o -name '*.elf' -o -name '*.smdh' \) -print
+
+      - name: Upload homebrew build
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GravityRush3DS-3DSX
+          path: |
+            project/GravityRush3DS.3dsx
+            project/GravityRush3DS.smdh
+            project/build/GravityRush3DS.3dsx
+            project/build/GravityRush3DS.smdh
+          if-no-files-found: warn
 
       - name: Install MakeROM
         run: |
+          set -eu
           curl -L --fail --silent --show-error https://github.com/3DSGuy/Project_CTR/releases/download/makerom-v0.18.4/makerom-v0.18.4-ubuntu_x86_64.zip -o /tmp/makerom.zip
           unzip -o /tmp/makerom.zip -d /tmp/makerom
           install -m 755 /tmp/makerom/makerom /usr/local/bin/makerom
+          makerom -help || true
+
+      - name: Locate CIA inputs
+        working-directory: project
+        run: |
+          set -eu
+          echo "=== Build output inventory ==="
+          find . -maxdepth 5 -type f \( -name '*.elf' -o -name '*.smdh' -o -name '*.3dsx' \) -exec ls -lh {} \;
+          ELF="$(find . -maxdepth 5 -type f -name 'GravityRush3DS.elf' -print -quit)"
+          SMDH="$(find . -maxdepth 5 -type f -name 'GravityRush3DS.smdh' -print -quit)"
+          test -n "$ELF"
+          test -n "$SMDH"
+          cp "$ELF" GravityRush3DS.elf
+          cp "$SMDH" GravityRush3DS.smdh
+          test -s GravityRush3DS.elf
+          test -s GravityRush3DS.smdh
 
       - name: Build CIA
         working-directory: project
         run: |
-          set -eu
-          test -s GravityRush3DS.elf
-          test -s GravityRush3DS.smdh
+          set +e
           cat > GravityRush3DS.rsf <<'EOF'
           BasicInfo:
             Title: "Gravity Rush 3D"
@@ -86,19 +116,16 @@ jobs:
             RemasterVersion: 0
             StackSize: 0x40000
           EOF
-          echo "=== MakeROM version and supported options ==="
-          makerom -help || true
-          echo "=== Input files ==="
+          echo "=== CIA input sizes ==="
           ls -lh GravityRush3DS.elf GravityRush3DS.smdh GravityRush3DS.rsf
-          echo "=== Build CIA (capture complete diagnostics) ==="
-          set +e
           makerom -v -f cia -o GravityRush3DS.cia -rsf GravityRush3DS.rsf -target t -exefslogo -elf GravityRush3DS.elf -icon GravityRush3DS.smdh -desc app:4 > makerom.log 2>&1
           result=$?
           cat makerom.log
           echo "MakeROM exit code: $result"
-          set -e
-          test "$result" -eq 0
-          test -s GravityRush3DS.cia
+          if [ "$result" -ne 0 ] || [ ! -s GravityRush3DS.cia ]; then
+            echo "CIA build failed; diagnostics are being preserved."
+            exit 1
+          fi
           ls -lh GravityRush3DS.cia
 
       - name: Upload CIA diagnostics
@@ -114,6 +141,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Upload CIA
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: GravityRush3DS-CIA
@@ -121,6 +149,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish CIA to Chapter 1 release
+        if: success()
         uses: softprops/action-gh-release@v2
         with:
           tag_name: chapter1-2026-12-24
@@ -128,11 +157,3 @@ jobs:
           prerelease: true
           files: project/GravityRush3DS.cia
           overwrite_files: true
-      - name: Upload homebrew build
-        uses: actions/upload-artifact@v4
-        with:
-          name: GravityRush3DS-3DSX
-          path: |
-            project/GravityRush3DS.3dsx
-            project/GravityRush3DS.smdh
-          if-no-files-found: error
