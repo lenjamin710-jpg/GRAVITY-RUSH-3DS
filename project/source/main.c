@@ -60,7 +60,7 @@ static const char *talk[]={
  "DUSTY: Miau.",
  "KAT: Estoy bien...? No recuerdo como llegue aqui.",
  "KAT: No recuerdo nada. Primero debo orientarme.",
- "KAT: No recuerdo nada. Primero debo orientarme.",
+ "KAT: Tal vez ese gato pueda guiarme.",
  "KAT: Ese gato... me esta siguiendo. Tu hiciste esto?",
  "AUJEAN: Tu! Necesito ayuda. Mi hijo, Eugie, sigue ahi abajo.",
  "KAT: Tranquilo. Lo encontrare y lo traere de vuelta.",
@@ -1061,9 +1061,9 @@ static void hud(uint8_t *fb,const char *s){
     }
     for(int x=8;x<392;x++)put(fb,x,194,rgb(218,192,153));
     const char *goal="EXPLORE PLAZA";
-    if(chapter_stage==1)goal="FOLLOW DUSTY TO STAIRS";
+    if(chapter_stage==0)goal="EXPLORE THE DUMPSTER";
+    else if(chapter_stage==1)goal="FOLLOW DUSTY TO STAIRS";
     else if(chapter_stage==2)goal="CLIMB THE STAIRS";
-    else if(chapter_stage<=2)goal="EXPLORE PLAZA";
     else if(chapter_stage<=5)goal="FIND AUJEAN";
     else if(chapter_stage<=8)goal="LEARN GRAVITY";
     else if(chapter_stage<=11)goal="STOP THE NEVI";
@@ -2041,7 +2041,7 @@ int main(void){
                     draw_text_any(tf,tw,th,258,185,save_exists?"HAY PARTIDA":"SIN PARTIDA",rgb(208,195,184),1,130);
                 }else if(pause_page==1){
                     draw_text_any(tf,tw,th,24,48,"MISIONES",rgb(230,164,111),2,180);
-                    const char *goal=chapter_stage<=2?"Explora la plaza":chapter_stage<=5?"Encuentra a Aujean":chapter_stage<=8?"Aprende a usar la gravedad":chapter_stage<=11?"Deten a los Nevi":chapter_stage<=13?"Rescata a Eugie":chapter_stage<=15?"Regresa con Aujean":chapter_stage<=17?"Busca la puerta misteriosa":"Capitulo 1 completado";
+                    const char *goal=chapter_stage==0?"Explora el basurero":chapter_stage==1?"Sigue a Dusty":chapter_stage==2?"Sube las escaleras":chapter_stage<=5?"Encuentra a Aujean":chapter_stage<=8?"Aprende a usar la gravedad":chapter_stage<=11?"Deten a los Nevi":chapter_stage<=13?"Rescata a Eugie":chapter_stage<=15?"Regresa con Aujean":chapter_stage<=17?"Busca la puerta misteriosa":"Capitulo 1 completado";
                     draw_text_any(tf,tw,th,28,94,"OBJETIVO ACTUAL:",rgb(255,239,205),1,220);
                     draw_text_any(tf,tw,th,28,119,goal,rgb(220,205,180),1,320);
                     draw_text_any(tf,tw,th,28,165,"CRISTALES:",rgb(255,239,205),1,120);
