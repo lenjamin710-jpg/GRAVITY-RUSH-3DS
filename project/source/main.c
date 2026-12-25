@@ -1639,6 +1639,31 @@ int main(void){
              else if(chapter_stage<=17)map_goal="BUSCA LA PUERTA";
              else map_goal="CAPITULO COMPLETADO";
              draw_text_any(bf,bw,bh,43,26,map_goal,rgb(255,245,224),1,260);
+
+             /* HUD contextual: cambia segun Kat camina, cae o usa gravedad. */
+             map_rect(bf,bw,bh,8,52,304,54,rgb(28,26,39));
+             map_rect(bf,bw,bh,8,52,304,1,rgb(115,96,103));
+             const char *movement_state=dialogue?"CONVERSACION":
+                 (gravity?"MODO GRAVEDAD":(player_y>0.08f?"EN EL AIRE":"EXPLORACION"));
+             draw_text_any(bf,bw,bh,16,59,movement_state,
+                 gravity?rgb(255,190,224):(dialogue?rgb(255,225,183):rgb(210,205,198)),1,180);
+             draw_text_any(bf,bw,bh,218,59,"GEMAS",rgb(255,225,183),1,65);
+             draw_text_any(bf,bw,bh,270,59,crystal_count==3?"3/3":crystal_count==2?"2/3":crystal_count==1?"1/3":"0/3",
+                 rgb(255,190,224),1,42);
+             /* Barra de altura: se llena al elevarse Kat y se vacia al aterrizar. */
+             map_rect(bf,bw,bh,16,82,184,7,rgb(66,59,72));
+             float altitude_ratio=player_y/7.0f;
+             if(altitude_ratio<0.0f)altitude_ratio=0.0f;
+             if(altitude_ratio>1.0f)altitude_ratio=1.0f;
+             int altitude_width=(int)(180.0f*altitude_ratio);
+             if(altitude_width>0)map_rect(bf,bw,bh,18,84,altitude_width,3,
+                 gravity?rgb(255,145,205):rgb(188,176,185));
+             draw_text_any(bf,bw,bh,208,80,player_y>0.08f?"ALTURA":"SUELO",
+                 rgb(220,205,180),1,78);
+             draw_text_any(bf,bw,bh,16,94,gravity?"TOCA PARA CAMBIAR DIRECCION":
+                 (dialogue?"A / TOCAR PARA CONTINUAR":"B: SALTAR   X: GRAVEDAD"),
+                 rgb(188,211,215),1,260);
+
              map_rect(bf,bw,bh,8,220,304,16,rgb(24,23,34));
              const char *map_controls=chapter_stage<4?"PAD / CRUCETA: MOVER":
                                       chapter_stage<8?"PAD MOVER   B SALTAR":
