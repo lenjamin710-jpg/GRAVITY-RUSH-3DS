@@ -756,6 +756,65 @@ static void wake_scene(uint8_t *fb){
                   rgb(43+(int)(9*glow),47+(int)(15*glow),69+(int)(25*glow)));
     }
 }
+/* Decoracion ligera por zona: cada bloque de historia tiene silueta propia.
+   Solo usa primitivas ya existentes para evitar dependencias y fallos de carga. */
+static void draw_chapter_environment(uint8_t *fb){
+    if(chapter_stage>=3 && chapter_stage<=9){
+        /* Barrio antiguo: fachadas laterales, balcones y pasarela elevada. */
+        for(int side=-1;side<=1;side+=2){
+            float x=(float)side*8.0f;
+            for(int i=0;i<3;i++){
+                float z=2.6f-(float)i*5.1f;
+                float hh=4.2f+(float)((i+1)%2)*1.1f;
+                box(fb,x,0.0f,z,1.25f,hh,1.65f,
+                    (i%2)?rgb(127,94,88):rgb(143,108,91));
+                for(int floor=0;floor<2;floor++){
+                    float wy=1.35f+(float)floor*1.65f;
+                    box(fb,x-(float)side*0.66f,wy,z-0.34f,0.055f,0.72f,0.58f,rgb(71,91,103));
+                    box(fb,x-(float)side*0.70f,wy-0.48f,z-0.34f,0.16f,0.08f,0.78f,rgb(190,151,116));
+                }
+                box(fb,x-(float)side*0.72f,2.45f,z,0.16f,0.08f,1.95f,rgb(92,69,62));
+            }
+            box(fb,x*0.78f,3.8f,-4.2f,0.12f,0.12f,4.8f,rgb(93,72,68));
+        }
+        box(fb,0.0f,4.7f,-8.7f,12.0f,0.18f,0.24f,rgb(105,79,72));
+        for(int i=-2;i<=2;i++)
+            box(fb,(float)i*2.2f,0.0f,5.7f,0.22f,1.65f,0.22f,rgb(119,89,76));
+    }else if(chapter_stage>=10 && chapter_stage<=15){
+        /* Sector residencial bajo tormenta: casas, tejados y calle agrietada. */
+        box(fb,0.0f,-0.035f,-1.0f,18.0f,0.045f,17.0f,rgb(105,91,88));
+        for(int side=-1;side<=1;side+=2){
+            float x=(float)side*7.25f;
+            for(int i=0;i<2;i++){
+                float z=1.8f-(float)i*7.0f;
+                box(fb,x,1.25f,z,1.35f,1.35f,1.55f,rgb(119,83,83));
+                box_lean(fb,x,2.65f,z,1.55f,0.24f,1.82f,(float)side*0.08f,rgb(71,56,72));
+                box(fb,x-(float)side*1.38f,1.0f,z-0.45f,0.06f,0.62f,0.48f,rgb(66,86,101));
+                box(fb,x-(float)side*1.42f,0.55f,z-0.45f,0.12f,0.07f,0.58f,rgb(168,126,105));
+            }
+        }
+        for(int i=0;i<7;i++){
+            float x=-5.8f+(float)i*1.9f;
+            box_lean(fb,x,0.035f,-6.0f+(float)(i%3)*1.1f,
+                     0.34f,0.035f,0.12f,(float)(i%2?0.25f:-0.22f),rgb(91,78,78));
+        }
+    }else if(chapter_stage>=16){
+        /* Umbral misterioso: ruinas, monolitos y luz violeta de bajo coste. */
+        box(fb,0.0f,-0.045f,-1.0f,18.0f,0.06f,18.0f,rgb(65,57,78));
+        for(int side=-1;side<=1;side+=2){
+            float x=7.2f+(float)side*2.0f;
+            box(fb,x,1.55f,-8.65f,0.24f,1.55f,0.34f,rgb(91,69,111));
+            box(fb,x,3.12f,-8.65f,0.48f,0.16f,0.48f,rgb(143,105,157));
+            for(int i=0;i<3;i++){
+                float z=-6.0f-(float)i*1.2f;
+                box_lean(fb,(float)side*(5.8f+(float)i*0.35f),0.5f,z,
+                         0.38f,0.72f,0.32f,(float)side*0.12f,rgb(78,65,94));
+            }
+        }
+        ellipsoid(fb,7.2f,0.10f,-8.3f,2.1f,0.035f,1.1f,rgb(105,69,132));
+        ellipsoid(fb,7.2f,0.13f,-8.3f,1.35f,0.025f,0.66f,rgb(151,91,169));
+    }
+}
 static void scene(uint8_t *fb,float eye){
     if(!fb)return;
     stereo_eye=eye;
@@ -829,6 +888,7 @@ static void scene(uint8_t *fb,float eye){
         wake_scene(fb);
     } else {
         plaza_scene(fb);
+        draw_chapter_environment(fb);
         draw_npcs(fb);
         draw_family_home(fb);
         draw_fallen_home(fb);
