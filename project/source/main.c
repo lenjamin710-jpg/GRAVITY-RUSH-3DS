@@ -1323,7 +1323,9 @@ int main(void){
             if(gravity_dir_pitch< -1.45f)gravity_dir_pitch=-1.45f;
             gravity=true;
         }
-        if(!cinematic && !paused){
+        /* La fisica gravitatoria solo existe tras el tutorial de Dusty.
+           Antes de obtener poderes, Kat camina sin acumular velocidad vertical. */
+        if(!title_screen && !cinematic && !paused && !dialogue && chapter_stage>=8){
             if(gravity){
                 float cp=cosf(gravity_dir_pitch);
                 vx+=sinf(gravity_dir_yaw)*cp*0.0014f;
@@ -1336,6 +1338,9 @@ int main(void){
                 vy-=0.0024f;if(vy< -0.045f)vy=-0.045f;
                 vx*=0.94f;vz*=0.94f;
             }
+        }else if(!gravity){
+            /* Mantener a Kat quieta en escenas, dialogos y antes del despertar de poderes. */
+            vy=0.0f; vx*=0.70f; vz*=0.70f;
         }
         if(!cinematic && !paused){
             if(attack_flash>0.0f)attack_flash-=0.06f;
