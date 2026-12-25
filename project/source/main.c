@@ -1210,7 +1210,6 @@ static void audio_init_steps(void){
     ndspChnSetInterp(0,NDSP_INTERP_LINEAR);
     ndspChnSetRate(0,22050.0f);
     ndspChnSetFormat(0,NDSP_FORMAT_MONO_PCM16);
-    ndspChnSetVolume(0,0.22f);
     memset(&step_wave,0,sizeof(step_wave));
     audio_ready=true;
 }
