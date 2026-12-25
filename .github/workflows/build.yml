@@ -58,10 +58,11 @@ jobs:
           SMDH="$(find . -maxdepth 5 -type f -name 'GravityRush3DS.smdh' -print -quit)"
           test -n "$ELF"
           test -n "$SMDH"
-          cp "$ELF" GravityRush3DS.elf
-          cp "$SMDH" GravityRush3DS.smdh
-          test -s GravityRush3DS.elf
-          test -s GravityRush3DS.smdh
+          if [ "$ELF" != "./GravityRush3DS.elf" ]; then cp "$ELF" ./GravityRush3DS.elf; fi
+          if [ "$SMDH" != "./GravityRush3DS.smdh" ]; then cp "$SMDH" ./GravityRush3DS.smdh; fi
+          test -s ./GravityRush3DS.elf
+          test -s ./GravityRush3DS.smdh
+          echo "CIA inputs are ready."
 
       - name: Build CIA
         working-directory: project
