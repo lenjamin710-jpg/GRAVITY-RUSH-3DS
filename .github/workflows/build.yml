@@ -71,7 +71,6 @@ jobs:
           if-no-files-found: error
 
       - name: Publish CIA to Chapter 1 release
-        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: chapter1-2026-12-24
