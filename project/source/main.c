@@ -35,6 +35,7 @@ static float nevi_x=5.0f, nevi_z=-6.2f;
 static int touch_aim_x=160, touch_aim_y=120;
 static bool touch_aim_active=false;
 static float landing_flash=0.0f, gravity_flash=0.0f;
+static float gravity_energy=100.0f;
 static float anim_time=0.0f;
 static float night_amount(void){
     /* Ciclo visual lento: amanecer, dia, atardecer y noche. */
@@ -820,6 +821,11 @@ static void scene(uint8_t *fb,float eye){
         float pulse=0.55f+gravity_flash*0.55f;
         ellipsoid(fb,px,player_y+0.9f,pz,0.58f*pulse,0.10f,0.58f*pulse,rgb(205,104,176));
     }
+    /* Estela rosa compacta durante el impulso: una sola malla para cuidar FPS. */
+    if(gravity && (fabsf(vx)+fabsf(vy)+fabsf(vz)>0.012f)){
+        float trail_x=px-vx*7.0f, trail_y=player_y-vy*7.0f+0.72f, trail_z=pz-vz*7.0f;
+        ellipsoid(fb,trail_x,trail_y,trail_z,0.16f,0.22f,0.16f,rgb(221,112,184));
+    }
     if(landing_flash>0.01f){
         float spread=(1.0f-landing_flash)*1.35f+0.25f;
         ellipsoid(fb,px,0.035f,pz,spread,0.025f,spread,rgb(224,166,196));
@@ -1569,6 +1575,8 @@ int main(void){
            Antes de obtener poderes, Kat camina sin acumular velocidad vertical. */
         if(!title_screen && !cinematic && !paused && !dialogue && chapter_stage>=8){
             if(gravity){
+                gravity_energy=fmaxf(0.0f,gravity_energy-0.10f);
+                if(gravity_energy<=0.0f){gravity=false;}
                 float cp=cosf(gravity_dir_pitch);
                 vx+=sinf(gravity_dir_yaw)*cp*0.0014f;
                 vy+=sinf(gravity_dir_pitch)*0.0014f;
@@ -1577,6 +1585,7 @@ int main(void){
                 if(vy>0.035f)vy=0.035f;if(vy< -0.035f)vy=-0.035f;
                 if(vz>0.035f)vz=0.035f;if(vz< -0.035f)vz=-0.035f;
             }else{
+                gravity_energy=fminf(100.0f,gravity_energy+0.045f);
                 vy-=0.0024f;if(vy< -0.045f)vy=-0.045f;
                 vx*=0.94f;vz*=0.94f;
             }
@@ -1701,6 +1710,10 @@ int main(void){
                  draw_text_any(bf,bw,bh,188,216,"DIRIGIR",rgb(220,205,180),1,65);
              }
              if(chapter_stage>=8 && !dialogue){
+                 /* Barra de energia gravitatoria en la pantalla tactil. */
+                 map_rect(bf,bw,bh,12,190,142,9,rgb(55,43,59));
+                 map_rect(bf,bw,bh,13,191,(int)(gravity_energy*1.40f),7,rgb(224,126,185));
+                 draw_text_any(bf,bw,bh,12,179,"ENERGIA",rgb(246,196,220),1,70);
                  map_disc(bf,bw,bh,270,170,28,rgb(80,49,82));
                  map_disc(bf,bw,bh,270,170,23,rgb(24,25,39));
                  map_disc(bf,bw,bh,270,170,15,rgb(91,54,98));
