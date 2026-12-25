@@ -1106,6 +1106,15 @@ static uint8_t glyph_row(char ch,int row){
       case '1': {static const uint8_t a[5]={2,6,2,2,7};return a[row];}
       case '2': {static const uint8_t a[5]={6,1,2,4,7};return a[row];}
       case '3': {static const uint8_t a[5]={6,1,2,1,6};return a[row];}
+      case '4': {static const uint8_t a[5]={5,5,7,1,1};return a[row];}
+      case '5': {static const uint8_t a[5]={7,4,6,1,6};return a[row];}
+      case '6': {static const uint8_t a[5]={3,4,7,5,7};return a[row];}
+      case '7': {static const uint8_t a[5]={7,1,2,2,2};return a[row];}
+      case '8': {static const uint8_t a[5]={7,5,7,5,7};return a[row];}
+      case '9': {static const uint8_t a[5]={7,5,7,1,6};return a[row];}
+      case '/': return row==0?1:(row==1?1:(row==2?2:(row==3?4:4)));
+      case '+': return row==2?7:(row==1||row==3?2:0);
+      case ''': return row==0?2:0;
       default:return 0;
     }
 }
@@ -1116,9 +1125,15 @@ static void pixel_any(uint8_t *fb,int w,int h,int x,int y,Color c){
 }
 static void draw_text_any(uint8_t *fb,int w,int h,int x,int y,const char *s,Color c,int scale,int maxw){
     int ox=x;
+    if(!fb||!s||scale<1||maxw<4)return;
     while(*s){
+        if(*s=='\\n'){x=ox;y+=7*scale;s++;continue;}
         if(*s==' '){x+=4*scale;s++;continue;}
-        if(x-ox+4*scale>maxw){x=ox;y+=7*scale;}
+        /* Medir la palabra completa para no partirla a mitad de una linea. */
+        int word=0; const char *p=s;
+        while(*p && *p!=' ' && *p!='\\n'){word+=4*scale;p++;}
+        if(x>ox && x-ox+word- scale>maxw){x=ox;y+=7*scale;}
+        if(y+5*scale>h)break;
         for(int ry=0;ry<5;ry++){
             uint8_t bits=glyph_row(*s,ry);
             for(int rx=0;rx<3;rx++)if(bits&(1<<(2-rx)))
