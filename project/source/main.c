@@ -1270,7 +1270,19 @@ static void draw_dialogue_top(uint8_t *fb){
     char visible[256]; if(shown>sizeof(visible)-1)shown=sizeof(visible)-1;
     memcpy(visible,body,shown); visible[shown]='\0';
     draw_text_any(fb,W,H,91,202,visible,rgb(255,245,224),2,292);
-    if(shown>=len && ((dialogue_ticks/24)&1)==0){pixel_any(fb,W,H,382,229,rgb(218,192,153));pixel_any(fb,W,H,383,230,rgb(218,192,153));}
+    if(shown>=len){
+        /* Indicador de avance con pulso y doble chevron, visible sin tapar el texto. */
+        int pulse=(dialogue_ticks/12)&1;
+        Color prompt=pulse?rgb(255,224,180):rgb(218,192,153);
+        pixel_any(fb,W,H,376,226,prompt); pixel_any(fb,W,H,377,227,prompt);
+        pixel_any(fb,W,H,378,228,prompt); pixel_any(fb,W,H,379,229,prompt);
+        pixel_any(fb,W,H,380,228,prompt); pixel_any(fb,W,H,381,227,prompt);
+        pixel_any(fb,W,H,382,226,prompt);
+        pixel_any(fb,W,H,376,232,prompt); pixel_any(fb,W,H,377,233,prompt);
+        pixel_any(fb,W,H,378,234,prompt); pixel_any(fb,W,H,379,235,prompt);
+        pixel_any(fb,W,H,380,234,prompt); pixel_any(fb,W,H,381,233,prompt);
+        pixel_any(fb,W,H,382,232,prompt);
+    }
 }
 static void start_dialogue(int first,int last,int after_stage){
     /* Detener el impulso al entrar en una conversacion para que Kat no se deslice. */
@@ -1368,11 +1380,17 @@ static void draw_map(void){
     for(int i=0;i<3;i++)if(!crystals[i]){
         int cx=(int)(160.0f+(-3.0f+(float)i*3.0f)*8.0f);
         int cy=(int)(120.0f-(-4.8f)*8.0f);
+        int sparkle=(int)(2.0f+1.5f*sinf(anim_time*4.0f+(float)i*1.7f));
         map_disc_ref(fb,w,h,cx,cy,4,rgb(105,229,238));
+        map_disc_ref(fb,w,h,cx,cy,sparkle,rgb(224,255,255));
+        map_rect_ref(fb,w,h,cx-1,cy-7,2,14,rgb(183,248,250));
+        map_rect_ref(fb,w,h,cx-7,cy-1,14,2,rgb(183,248,250));
     }
     if(chapter_stage>=12 && chapter_stage<=13){
         int ex=(int)(160.0f+child_x*8.0f),ey=(int)(120.0f-child_z*8.0f);
-        map_disc_ref(fb,w,h,ex,ey,7,rgb(246,194,91));
+        int pulse=7+(int)(2.0f+2.0f*sinf(anim_time*4.0f));
+        map_disc_ref(fb,w,h,ex,ey,pulse,rgb(246,194,91));
+        map_disc_ref(fb,w,h,ex,ey,3,rgb(255,238,190));
     }else if(chapter_stage>=14 && chapter_stage<=15 && house_fall_progress<1.0f){
         map_disc_ref(fb,w,h,193,142,7,rgb(246,194,91));
     }else if(chapter_stage>=17){
