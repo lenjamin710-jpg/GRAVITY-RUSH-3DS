@@ -34,6 +34,7 @@ static float anim_time=0.0f;
 static float house_fall_progress=0.0f;
 static float house_resist=0.0f;
 static float move_amount=0.0f;
+static float walk_vx=0.0f, walk_vz=0.0f;
 static bool crystals[3]={false,false,false};
 static int crystal_count=0;
 static const char *talk[]={
@@ -959,7 +960,7 @@ static void draw_dialogue_top(uint8_t *fb){
 }
 static void start_dialogue(int first,int last,int after_stage){
     /* Detener el impulso al entrar en una conversacion para que Kat no se deslice. */
-    vx=0.0f; vz=0.0f; move_amount=0.0f;
+    vx=0.0f; vz=0.0f; walk_vx=0.0f; walk_vz=0.0f; move_amount=0.0f;
     dialogue=true;line=first;dialogue_end=last;dialogue_after_stage=after_stage;dialogue_ticks=0;
 }
 static bool save_game(void);
@@ -1347,9 +1348,13 @@ int main(void){
             if(!(held&KEY_L) && (held&KEY_DOWN))mz-=0.105f;
             float move_len=sqrtf(mx*mx+mz*mz);
             if(move_len>0.105f){mx*=0.105f/move_len;mz*=0.105f/move_len;}
-            move_amount=fminf(1.0f,move_len/0.105f);
-            px+=mx*cosf(yaw)+mz*sinf(yaw);
-            pz+=mz*cosf(yaw)-mx*sinf(yaw);
+            /* Aceleracion y frenado suaves para evitar cambios bruscos de direccion. */
+            walk_vx+=(mx-walk_vx)*0.34f;
+            walk_vz+=(mz-walk_vz)*0.34f;
+            float smooth_len=sqrtf(walk_vx*walk_vx+walk_vz*walk_vz);
+            move_amount=fminf(1.0f,smooth_len/0.105f);
+            px+=walk_vx*cosf(yaw)+walk_vz*sinf(yaw);
+            pz+=walk_vz*cosf(yaw)-walk_vx*sinf(yaw);
             if(px < -9.0f) px=-9.0f;
             if(px > 9.0f) px=9.0f;
             if(pz < -11.0f) pz=-11.0f;
