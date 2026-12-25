@@ -1777,6 +1777,23 @@ int main(void){
                 }
             }
         }
+        /* Recogida continua: las gemas también se absorben si Kat se detiene
+           encima de ellas o si carga una partida junto a una gema. */
+        if(!title_screen && !cinematic && !paused && !dialogue){
+            for(int i=0;i<3;i++)if(!crystals[i]){
+                float cx=-3.0f+(float)i*3.0f;
+                float dx=px-cx, dz=pz+4.8f;
+                float dy=(player_y+0.85f)-1.15f;
+                float dist2=dx*dx+dz*dz+dy*dy;
+                if(dist2<2.35f*2.35f){
+                    crystals[i]=true;
+                    crystal_count++;
+                    gravity_energy=fminf(100.0f,gravity_energy+18.0f);
+                    gravity_flash=0.72f;
+                    landing_flash=fmaxf(landing_flash,0.28f);
+                }
+            }
+        }
         if(!title_screen && !cinematic && !paused && (down&KEY_TOUCH)){
             touchPosition t;hidTouchRead(&t);
             if(dialogue && t.px>=74 && t.px<=246 && t.py>=184 && t.py<=220){
