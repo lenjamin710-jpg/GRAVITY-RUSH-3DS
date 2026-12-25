@@ -1114,7 +1114,7 @@ static uint8_t glyph_row(char ch,int row){
       case '9': {static const uint8_t a[5]={7,5,7,1,6};return a[row];}
       case '/': return row==0?1:(row==1?1:(row==2?2:(row==3?4:4)));
       case '+': return row==2?7:(row==1||row==3?2:0);
-      case ''': return row==0?2:0;
+      case '\'': return row==0?2:0;
       default:return 0;
     }
 }
