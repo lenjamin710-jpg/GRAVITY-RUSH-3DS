@@ -795,7 +795,8 @@ static void resolve_dumpster_collisions(void){
     dumpster_obstacle(2.9f,-5.0f,0.82f); /* tablones */
     dumpster_obstacle(-1.78f,-4.0f,0.28f); /* chatarra junto a la escalera */
 }
-\nstatic void scene(uint8_t *fb,float eye){
+
+static void scene(uint8_t *fb,float eye){
     if(!fb)return;
     stereo_eye=eye;
     memset(fb,0,W*H*3);
