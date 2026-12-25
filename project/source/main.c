@@ -745,6 +745,9 @@ static void scene(uint8_t *fb,float eye){
     float bob=(0.5f-0.5f*cosf(gait*2.0f))*0.055f*move_amount+0.035f*flight_pose+idle_breath;
     float ky=player_y+bob;
     float wind=sinf(anim_time*2.2f)*0.12f+fminf(0.10f,momentum*1.8f)+idle_sway;
+    /* Movimiento secundario independiente para mechones y bufanda. */
+    float hair_sway=sinf(anim_time*2.8f+momentum*2.0f)*0.045f+wind*0.32f;
+    float scarf_flutter=sinf(anim_time*4.1f+momentum*3.0f)*0.035f+wind*0.48f;
     Color hair=rgb(230,177,73), hairlight=rgb(250,211,125);
     Color suit=rgb(37,31,48), suitlight=rgb(68,48,65);
     Color red=rgb(170,38,58), gold=rgb(208,157,75);
@@ -774,8 +777,8 @@ static void scene(uint8_t *fb,float eye){
     /* Cuello alto y bufanda negra flotando hacia atras. */
     kat_ellipsoid(fb,x,ky+1.14f,z,0.10f,0.13f,0.10f,rgb(222,171,143));
     kat_box(fb,x,ky+1.10f,z+0.11f,0.34f,0.13f,0.25f,rgb(27,25,39));
-    kat_ellipsoid(fb,x-0.22f-wind,ky+1.06f,z+0.43f,0.22f,0.07f,0.48f,rgb(29,26,43));
-    kat_ellipsoid(fb,x+0.10f-wind*1.3f,ky+1.00f,z+0.62f,0.15f,0.055f,0.42f,rgb(43,34,52));
+    kat_ellipsoid(fb,x-0.22f-wind,ky+1.06f+scarf_flutter,z+0.43f,0.22f,0.07f,0.48f,rgb(29,26,43));
+    kat_ellipsoid(fb,x+0.10f-wind*1.3f,ky+1.00f-scarf_flutter*0.7f,z+0.62f+hair_sway,0.15f,0.055f,0.42f,rgb(43,34,52));
     /* Rostro, ojos rojos, flequillo y melena larga rubia. */
     kat_ellipsoid(fb,x,ky+1.39f,z,0.205f,0.255f,0.185f,rgb(241,198,174));
     kat_ellipsoid(fb,x,ky+1.58f,z+0.015f,0.245f,0.16f,0.215f,hair);
@@ -784,9 +787,9 @@ static void scene(uint8_t *fb,float eye){
     kat_ellipsoid(fb,x-0.12f,ky+1.65f,z-0.045f,0.11f,0.13f,0.12f,hairlight);
     kat_ellipsoid(fb,x+0.08f,ky+1.64f,z-0.055f,0.11f,0.13f,0.12f,hairlight);
     /* Mechones traseros largos, separados para que se lean como cabello. */
-    kat_ellipsoid(fb,x-0.24f-wind,ky+1.18f,z+0.29f,0.10f,0.14f,0.60f,hair);
-    kat_ellipsoid(fb,x+0.22f-wind,ky+1.16f,z+0.31f,0.10f,0.13f,0.57f,hair);
-    kat_ellipsoid(fb,x-0.12f-wind*1.4f,ky+1.06f,z+0.70f,0.085f,0.10f,0.53f,hairlight);
+    kat_ellipsoid(fb,x-0.24f-wind,ky+1.18f+hair_sway*0.55f,z+0.29f+hair_sway,0.10f,0.14f,0.60f,hair);
+    kat_ellipsoid(fb,x+0.22f-wind,ky+1.16f-hair_sway*0.45f,z+0.31f-hair_sway*0.65f,0.10f,0.13f,0.57f,hair);
+    kat_ellipsoid(fb,x-0.12f-wind*1.4f,ky+1.06f+hair_sway,z+0.70f+hair_sway*1.35f,0.085f,0.10f,0.53f,hairlight);
     /* Diadema oscura y ojos visibles en la cara frontal (-Z). */
     kat_ellipsoid(fb,x,ky+1.70f,z-0.015f,0.20f,0.045f,0.13f,rgb(35,29,43));
     /* Ojos anime redondeados: blanco, iris carmesi, pupila y brillo. */
