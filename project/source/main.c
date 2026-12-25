@@ -817,11 +817,20 @@ static void scene(uint8_t *fb,float eye){
     float liftB=fmaxf(0.0f,-cosf(gait))*0.11f*move_amount*(1.0f-flight_pose)+0.08f*flight_pose;
     float armA=-legA*0.72f-(gravity?0.22f:0.12f)*flight_pose;
     float armB=-legB*0.72f-(gravity?0.22f:0.12f)*flight_pose;
-    /* Kat reacciona a Dusty durante la conversacion inicial. */
+    /* Gestos suaves: Kat acompana sus expresiones con el cuerpo. */
+    float idle_gesture=sinf(anim_time*1.7f)*0.018f* (1.0f-fmaxf(move_amount,flight_pose));
+    armA+=idle_gesture;
+    armB-=idle_gesture*0.75f;
     if(dialogue && opening_stage==2 && chapter_stage==1){
-        float curious=0.5f+0.5f*sinf(anim_time*2.0f);
-        armA-=0.10f+0.07f*curious;
-        armB+=0.035f*curious;
+        /* Al conocer a Dusty, levanta un poco una mano y responde con curiosidad. */
+        float curious_wave=0.5f+0.5f*sinf(anim_time*2.0f);
+        armA-=0.12f+0.045f*curious_wave;
+        armB+=0.045f*curious_wave;
+    }else if(dialogue && opening_stage==2 && chapter_stage>=2 && chapter_stage<=3){
+        /* Mientras escucha las indicaciones, mantiene una postura atenta. */
+        float attentive=0.5f+0.5f*sinf(anim_time*1.35f);
+        armA-=0.035f+0.025f*attentive;
+        armB-=0.020f;
     }
     float idle_factor=1.0f-fmaxf(move_amount,flight_pose);
     float idle_breath=0.018f*sinf(anim_time*1.55f)*idle_factor;
