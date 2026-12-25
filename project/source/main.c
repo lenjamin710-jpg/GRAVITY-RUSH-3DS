@@ -1729,6 +1729,22 @@ int main(void){
             if(px > 9.0f){px=9.0f;walk_vx=0.0f;}
             if(pz < -11.0f){pz=-11.0f;walk_vz=0.0f;}
             if(pz > 6.0f){pz=6.0f;walk_vz=0.0f;}
+            /* Colision circular de la fuente: empuja a Kat hacia el borde y
+               elimina la velocidad que la haria seguir entrando en el obstaculo. */
+            if(chapter_stage>=3){
+                float fx=px, fz=pz+3.0f;
+                float fd2=fx*fx+fz*fz;
+                const float fountain_r=2.48f;
+                if(fd2<fountain_r*fountain_r){
+                    float fd=sqrtf(fd2);
+                    if(fd<0.001f){fx=0.0f;fz=1.0f;fd=1.0f;}
+                    float nx=fx/fd, nz=fz/fd;
+                    px=nx*fountain_r;
+                    pz=-3.0f+nz*fountain_r;
+                    float into=walk_vx*nx+walk_vz*nz;
+                    if(into<0.0f){walk_vx-=into*nx;walk_vz-=into*nz;}
+                }
+            }
             /* Ascenso escalonado: diez niveles alineados con los peldaños visibles.
                Una pequena interpolacion en cada borde evita que Kat se atasque. */
             if(chapter_stage==2){
