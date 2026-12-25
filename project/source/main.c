@@ -656,6 +656,19 @@ static void wake_scene(uint8_t *fb){
                 0.055f,0.055f,0.055f,rgb(151,205,239));
         }
     }
+    } else if(opening_stage==2 && chapter_stage<=2){
+        /* Dusty permanece visible al tomar el control; espera junto a Kat y
+           conserva un pequeño movimiento de respiracion/cola. */
+        float bob=0.035f*sinf(anim_time*2.8f);
+        float catX=1.15f, catZ=0.55f;
+        ellipsoid(fb,catX,0.43f+bob,catZ,0.28f,0.18f,0.25f,rgb(39,34,59));
+        ellipsoid(fb,catX,0.63f+bob,catZ-0.06f,0.17f,0.16f,0.16f,rgb(55,48,78));
+        ellipsoid(fb,catX-0.12f,0.81f+bob,catZ-0.07f,0.06f,0.17f,0.06f,rgb(47,39,68));
+        ellipsoid(fb,catX+0.12f,0.81f+bob,catZ-0.07f,0.06f,0.17f,0.06f,rgb(47,39,68));
+        ellipsoid(fb,catX+0.27f,0.45f+bob,catZ+0.20f,0.22f,0.055f,0.06f,rgb(54,45,76));
+        float glow=0.5f+0.5f*sinf(anim_time*1.7f);
+        ellipsoid(fb,catX,0.55f+bob,catZ,0.34f+0.035f*glow,0.23f,0.31f,
+                  rgb(43+(int)(9*glow),47+(int)(15*glow),69+(int)(25*glow)));
     }
 }
 static void scene(uint8_t *fb,float eye){
