@@ -321,8 +321,9 @@ static void draw_npc(uint8_t *fb,float x,float z,float phase,Color coat,Color ha
     ellipsoid(fb,x-0.14f,1.09f,z+0.015f,0.055f,0.19f,0.075f,hair);
     ellipsoid(fb,x+0.14f,1.09f,z+0.015f,0.055f,0.19f,0.075f,hair);
     /* ojos oscuros pequeños, integrados en la cara */
-    ellipsoid(fb,x-0.052f,1.095f,z-0.139f,0.022f,0.031f,0.012f,rgb(54,42,43));
-    ellipsoid(fb,x+0.052f,1.095f,z-0.139f,0.022f,0.031f,0.012f,rgb(54,42,43));
+    float notice=(dx*dx+dz*dz<16.0f)?0.028f*sinf(anim_time*1.2f+phase):0.0f;
+    ellipsoid(fb,x-0.052f+notice,1.095f,z-0.139f,0.022f,0.031f,0.012f,rgb(54,42,43));
+    ellipsoid(fb,x+0.052f+notice,1.095f,z-0.139f,0.022f,0.031f,0.012f,rgb(54,42,43));
 }
 static void draw_sitting_npc(uint8_t *fb,float x,float z,float phase,Color coat,Color hair){
     /* Vecinos sentados en los bancos; respiracion y pequenos gestos, sin rutas extra. */
@@ -986,8 +987,9 @@ static void scene(uint8_t *fb,float eye){
     /* Dusty flota a la altura de Kat, con deriva lateral y profundidad suaves. */
     float dusty_drift=0.12f*sinf(anim_time*1.35f)+0.035f*sinf(anim_time*3.1f);
     /* Tras el dialogo, Dusty se coloca delante de Kat para guiarla a las escaleras. */
+    float guide_motion=fminf(1.0f,move_amount*1.8f);
     float dusty_lead=(opening_stage==2 && chapter_stage==2)?
-                     -1.10f+0.16f*sinf(anim_time*1.7f):-0.02f;
+                     -1.10f-0.20f*guide_motion+0.16f*sinf(anim_time*1.7f):-0.02f;
     float dusty_depth=0.075f*cosf(anim_time*1.65f);
     float dy=ky+0.28f+0.095f*sinf(anim_time*2.7f)+0.025f*sinf(anim_time*5.1f);
     float tail=sinf(anim_time*3.5f)*0.18f+0.035f*sinf(anim_time*6.0f);
