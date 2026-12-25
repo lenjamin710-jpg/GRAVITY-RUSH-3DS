@@ -1,4 +1,5 @@
 # GravityRush3DS - Nintendo 3DS / 2DS homebrew prototype
+# CI: the CIA packaging workflow stages ELF/SMDH inputs without copying a file onto itself.
 .SUFFIXES:
 
 ifeq ($(strip $(DEVKITARM)),)
