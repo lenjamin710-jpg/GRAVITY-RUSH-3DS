@@ -6,6 +6,15 @@ $(error "Please set DEVKITARM in your environment.")
 endif
 
 TOPDIR ?= $(CURDIR)
+
+# SMDH metadata must be defined before importing devkitPro's rules.
+# This ensures the custom Kat icon is used by both 3DSX and CIA builds.
+export APP_TITLE := Gravity Rush 3D
+export APP_DESCRIPTION := A gravity adventure prototype for Nintendo 3DS
+export APP_AUTHOR := Gravity Rush 3D Team
+# Resolve assets from this Makefile's directory, even in the nested build/ make.
+export APP_ICON := $(abspath $(dir $(firstword $(MAKEFILE_LIST)))gfx/icon.png)
+
 include $(DEVKITARM)/3ds_rules
 
 TARGET := GravityRush3DS
@@ -14,10 +23,6 @@ SOURCES := source
 DATA := data
 INCLUDES := include
 GRAPHICS := gfx
-
-APP_TITLE := Gravity Rush 3D
-APP_DESCRIPTION := A gravity adventure prototype for Nintendo 3DS
-APP_AUTHOR := Gravity Rush 3D Team
 
 ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 CFLAGS := -g -Wall -O2 -mword-relocations -ffunction-sections -fdata-sections $(ARCH)
@@ -44,7 +49,6 @@ export INCLUDE := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
 export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
 export _3DSXDEPS := $(OUTPUT).smdh
 export _3DSXFLAGS += --smdh=$(OUTPUT).smdh
-export APP_ICON := $(CURDIR)/gfx/icon.png
 
 .PHONY: all clean
 all: $(BUILD)
@@ -57,6 +61,11 @@ clean:
 	@rm -rf $(BUILD) $(TARGET).3dsx $(TARGET).elf $(TARGET).smdh $(TARGET).lst
 
 else
+# Define the SMDH target explicitly so the nested build always creates
+# the metadata file containing Kat's custom HOME Menu icon.
+$(OUTPUT).smdh: $(APP_ICON) $(MAKEFILE_LIST)
+	@smdhtool --create "$(APP_TITLE)" "$(APP_DESCRIPTION)" "$(APP_AUTHOR)" "$(APP_ICON)" "$@"
+
 $(OUTPUT).3dsx: $(OUTPUT).elf $(_3DSXDEPS)
 
 $(OUTPUT).elf: $(OFILES)
