@@ -1060,10 +1060,10 @@ static void hud(uint8_t *fb,const char *s){
         int i=(x*H+y)*3; fb[i]=24;fb[i+1]=19;fb[i+2]=32;
     }
     for(int x=8;x<392;x++)put(fb,x,194,rgb(218,192,153));
-    const char *goal="EXPLORE PLAZA";
-    if(chapter_stage==0)goal="EXPLORE THE DUMPSTER";
-    else if(chapter_stage==1)goal="FOLLOW DUSTY TO STAIRS";
-    else if(chapter_stage==2)goal="CLIMB THE STAIRS";
+    const char *goal="EXPLORA LA PLAZA";
+    if(chapter_stage==0)goal="EXPLORA EL BASURERO";
+    else if(chapter_stage==1)goal="SIGUE A DUSTY";
+    else if(chapter_stage==2)goal="SUBE LAS ESCALERAS";
     else if(chapter_stage<=5)goal="FIND AUJEAN";
     else if(chapter_stage<=8)goal="LEARN GRAVITY";
     else if(chapter_stage<=11)goal="STOP THE NEVI";
