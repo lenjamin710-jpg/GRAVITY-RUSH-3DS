@@ -37,9 +37,33 @@ jobs:
           set -eu
           test -s GravityRush3DS.elf
           test -s GravityRush3DS.smdh
-          makerom -v -f cia -o GravityRush3DS.cia -target t -elf GravityRush3DS.elf -icon GravityRush3DS.smdh -desc app:4
+          cat > GravityRush3DS.rsf <<'EOF'
+          BasicInfo:
+            Title: "Gravity Rush 3D"
+            CompanyCode: "00"
+            ProductCode: "CTR-P-GR3D"
+            ContentType: Application
+            Logo: Homebrew
+
+          TitleInfo:
+            UniqueId: 0x04753
+            Category: Application
+
+          SystemControlInfo:
+            StackSize: 0x4000
+
+          Option:
+            UseOnSD: true
+            FreeProductCode: true
+            MediaFootPadding: false
+            EnableCrypt: false
+            EnableCompress: true
+          EOF
+          makerom -f cxi -o GravityRush3DS.cxi -rsf GravityRush3DS.rsf -target t -elf GravityRush3DS.elf -icon GravityRush3DS.smdh -desc app:4
+          test -s GravityRush3DS.cxi
+          makerom -f cia -o GravityRush3DS.cia -content GravityRush3DS.cxi:0:0 -ver 0
           test -s GravityRush3DS.cia
-          ls -lh GravityRush3DS.cia
+          ls -lh GravityRush3DS.cxi GravityRush3DS.cia
 
       - name: Upload CIA
         uses: actions/upload-artifact@v4
