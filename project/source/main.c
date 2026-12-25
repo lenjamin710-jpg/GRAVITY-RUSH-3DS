@@ -877,16 +877,35 @@ static void scene(uint8_t *fb,float eye){
     kat_ellipsoid(fb,x-0.12f-wind*1.4f,ky+1.06f+hair_sway,z+0.70f+hair_sway*1.35f,0.085f,0.10f,0.53f,hairlight);
     /* Diadema oscura y ojos visibles en la cara frontal (-Z). */
     kat_ellipsoid(fb,x,ky+1.70f,z-0.015f,0.20f,0.045f,0.13f,rgb(35,29,43));
-    /* Expresion contextual: Kat mira a Dusty y cambia los ojos al conversar. */
-    float look_x=0.0f, eye_h=0.060f, mouth_h=0.010f;
-    if(dialogue && opening_stage==2 && chapter_stage==1){
-        look_x=0.018f;
-        if(line==26){eye_h=0.070f;mouth_h=0.022f;}
-        else if(line==27){look_x=0.030f;eye_h=0.055f;}
-        else {eye_h=0.062f;mouth_h=0.014f;}
+    /* Sistema reutilizable de expresiones: el rostro responde al contexto. */
+    float look_x=0.0f, eye_h=0.060f, mouth_h=0.010f, mouth_w=0.040f;
+    float brow_y=1.462f, brow_h=0.014f, brow_tilt=0.0f;
+    bool surprised=false, worried=false, happy=false, curious=false;
+    if(dialogue && opening_stage==2){
+        if(chapter_stage==1){ /* Primer encuentro con Dusty. */
+            curious=true; look_x=0.025f; eye_h=0.064f;
+            if(line==26){surprised=true;eye_h=0.075f;mouth_h=0.024f;mouth_w=0.030f;}
+            else if(line==27){look_x=0.035f;eye_h=0.057f;mouth_h=0.012f;}
+        }else if(line==6 || line==8 || line==20){ /* Escucha una mala noticia. */
+            worried=true; eye_h=0.052f; brow_y=1.451f; brow_tilt=0.025f; mouth_h=0.008f;
+        }else if(line==7 || line==14 || line==16){ /* Responde con confianza/alivio. */
+            happy=true; eye_h=0.055f; mouth_h=0.016f; mouth_w=0.050f;
+        }else if(line==18 || line==21 || line==23){ /* Peligro o incertidumbre. */
+            worried=true; eye_h=0.050f; brow_y=1.450f; brow_tilt=-0.018f; mouth_h=0.014f;
+        }else{
+            eye_h=0.060f; mouth_h=0.012f;
+        }
+    }else if(chapter_stage==1){
+        curious=true; look_x=0.018f;
+    }else if(move_amount>0.18f){
+        /* Al caminar, Kat mira al frente con una expresion concentrada. */
+        eye_h=0.054f; brow_y=1.458f;
     }
+    if(surprised){brow_y=1.478f;brow_h=0.018f;}
+    if(happy){brow_y=1.466f;brow_h=0.010f;}
+    if(worried){brow_h=0.016f;}
     float blink_phase=fmodf(anim_time+0.35f,5.4f);
-    bool kat_blink=(idle_factor>0.45f && blink_phase<0.13f) ||
+    bool kat_blink=(idle_factor>0.30f && blink_phase<0.13f) ||
                    (dialogue && fmodf(anim_time+0.8f,3.8f)<0.10f);
     if(!kat_blink){
         kat_ellipsoid(fb,x-0.075f,ky+1.405f,z-0.181f,0.043f,eye_h,0.018f,rgb(255,239,230));
@@ -900,9 +919,9 @@ static void scene(uint8_t *fb,float eye){
     }else{
         kat_box(fb,x,ky+1.402f,z-0.228f,0.205f,0.018f,0.025f,rgb(91,57,58));
     }
-    /* Cejas suaves, pestañas superiores y rubor discreto. */
-    kat_box(fb,x-0.078f,ky+1.462f,z-0.205f,0.078f,0.014f,0.012f,rgb(91,57,58));
-    kat_box(fb,x+0.078f,ky+1.462f,z-0.205f,0.078f,0.014f,0.012f,rgb(91,57,58));
+    /* Cejas con inclinacion segun la emocion. */
+    box_lean(fb,x-0.078f,ky+brow_y,z-0.205f,0.078f,brow_h,0.012f,brow_tilt,rgb(91,57,58));
+    box_lean(fb,x+0.078f,ky+brow_y,z-0.205f,0.078f,brow_h,0.012f,-brow_tilt,rgb(91,57,58));
     kat_box(fb,x-0.075f,ky+1.452f,z-0.216f,0.082f,0.012f,0.010f,rgb(55,39,48));
     kat_box(fb,x+0.075f,ky+1.452f,z-0.216f,0.082f,0.012f,0.010f,rgb(55,39,48));
     kat_ellipsoid(fb,x-0.135f,ky+1.365f,z-0.178f,0.045f,0.020f,0.012f,rgb(226,139,139));
@@ -912,7 +931,7 @@ static void scene(uint8_t *fb,float eye){
     kat_ellipsoid(fb,x+0.205f-wind*0.35f,ky+1.29f,z-0.105f,0.045f,0.22f,0.055f,hair);
     /* Nariz y boca sutiles para que el rostro se lea a distancia. */
     kat_box(fb,x,ky+1.365f,z-0.190f,0.018f,0.018f,0.010f,rgb(208,139,126));
-    kat_box(fb,x,ky+1.333f,z-0.190f,0.040f,mouth_h,0.010f,rgb(137,65,78));
+    kat_box(fb,x,ky+1.333f,z-0.190f,mouth_w,mouth_h,0.010f,rgb(137,65,78));
     /* Dusty: silueta felina mas definida, ojos luminosos y cola articulada.
        Se conserva intacto el modelo y la apariencia de Kat. */
     /* Dusty flota a la altura de Kat, con deriva lateral y profundidad suaves. */
