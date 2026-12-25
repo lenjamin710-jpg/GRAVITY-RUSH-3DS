@@ -1570,8 +1570,10 @@ int main(void){
              draw_text_any(bf,bw,bh,205,7,"MAPA",rgb(188,211,215),1,70);
              /* Objetivo y leyenda de controles, siempre visibles. */
              draw_text_any(bf,bw,bh,10,26,"OBJ:",rgb(255,225,183),1,28);
-             const char *map_goal="EXPLORE PLAZA";
-             if(chapter_stage<=2)map_goal="EXPLORA LA PLAZA";
+             const char *map_goal="EXPLORA LA PLAZA";
+             if(chapter_stage==0)map_goal="EXPLORA EL BASURERO";
+             else if(chapter_stage==1)map_goal="SIGUE A DUSTY";
+             else if(chapter_stage==2)map_goal="SUBE LAS ESCALERAS";
              else if(chapter_stage<=5)map_goal="ENCUENTRA A AUJEAN";
              else if(chapter_stage<=8)map_goal="APRENDE LA GRAVEDAD";
              else if(chapter_stage<=11)map_goal="DETEN A LOS NEVI";
@@ -1581,8 +1583,11 @@ int main(void){
              else map_goal="CAPITULO COMPLETADO";
              draw_text_any(bf,bw,bh,43,26,map_goal,rgb(255,245,224),1,260);
              map_rect(bf,bw,bh,8,220,304,16,rgb(24,23,34));
-             draw_text_any(bf,bw,bh,12,225,"PAD MOVE  B JUMP  X GRAVITY",rgb(220,205,180),1,170);
-             draw_text_any(bf,bw,bh,226,225,"A ACTION",rgb(255,225,183),1,72);
+             const char *map_controls=chapter_stage<4?"PAD / CRUCETA: MOVER":
+                                      chapter_stage<8?"PAD MOVER   B SALTAR":
+                                      "PAD MOVER  B SALTAR  X GRAVEDAD";
+             draw_text_any(bf,bw,bh,12,225,map_controls,rgb(220,205,180),1,205);
+             draw_text_any(bf,bw,bh,226,225,dialogue?"A / TOCAR":"A ACCION",rgb(255,225,183),1,72);
              if(dialogue){
                  map_rect(bf,bw,bh,74,184,172,36,rgb(40,31,48));
                  map_rect(bf,bw,bh,76,186,168,32,rgb(179,126,87));
