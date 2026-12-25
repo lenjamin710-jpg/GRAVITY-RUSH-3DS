@@ -447,7 +447,9 @@ static void plaza_scene(uint8_t *fb){
     /* Fuente circular central con agua y obelisco de piedra. */
     ellipsoid(fb,0.0f,0.24f,-3.0f,2.55f,0.34f,2.25f,rgb(105,77,63));
     ellipsoid(fb,0.0f,0.43f,-3.0f,2.12f,0.16f,1.86f,rgb(66,111,112));
-    ellipsoid(fb,0.0f,0.55f,-3.0f,1.72f,0.08f,1.48f,rgb(91,145,139));
+    float ripple=0.045f+0.025f*sinf(anim_time*1.8f);
+    ellipsoid(fb,0.20f,0.56f+ripple,-3.0f,1.42f,0.035f,1.22f,rgb(91,145,139));
+    ellipsoid(fb,-0.34f,0.57f-ripple,-3.0f,0.82f,0.022f,0.68f,rgb(112,164,151));
     box(fb,0.0f,0.55f,-3.0f,0.72f,0.30f,0.72f,rgb(143,111,83));
     box(fb,0.0f,0.85f,-3.0f,0.48f,1.85f,0.48f,rgb(181,157,126));
     box(fb,0.0f,2.68f,-3.0f,0.34f,0.55f,0.34f,rgb(194,170,139));
@@ -480,8 +482,12 @@ static void plaza_scene(uint8_t *fb){
         float x=-9.0f+(float)i*3.0f;
         float h=5.0f+(float)((i*3)%4)*0.75f;
         box(fb,x,0.0f,-10.0f,2.75f,h,1.8f,rgb(113,91,88));
-        for(int j=0;j<2;j++)
-            box(fb,x-0.62f+(float)j*1.24f,1.8f,-8.98f,0.48f,1.05f,0.08f,window_glow);
+        for(int j=0;j<2;j++){
+            float pulse=0.65f+0.35f*sinf(anim_time*0.19f+(float)(i*3+j)*1.7f);
+            int warmth=(int)((float)glow*pulse);
+            Color pane=rgb(85+warmth,113+(int)(warmth*0.72f),112+(int)(warmth*0.30f));
+            box(fb,x-0.62f+(float)j*1.24f,1.8f,-8.98f,0.48f,1.05f,0.08f,pane);
+        }
         box(fb,x,h,-10.0f,2.95f,0.18f,2.0f,rgb(82,65,60));
     }
     box(fb,0.0f,4.0f,-8.8f,18.0f,0.22f,0.28f,rgb(88,69,58));
