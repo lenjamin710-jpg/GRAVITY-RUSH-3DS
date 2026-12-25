@@ -868,12 +868,16 @@ static void scene(uint8_t *fb,float eye){
     float air=fminf(1.0f,player_y/2.0f);
     float momentum=sqrtf(vx*vx+vy*vy+vz*vz);
     float flight_pose=fmaxf(air,(chapter_stage>=8 && gravity)?fminf(1.0f,0.25f+momentum*18.0f):0.0f);
-    float legA=sinf(gait)*0.22f*move_amount*(1.0f-flight_pose)+0.16f*flight_pose;
-    float legB=-sinf(gait)*0.22f*move_amount*(1.0f-flight_pose)+0.16f*flight_pose;
+    /* La postura cambia segun el flujo lateral y la velocidad real de Kat. */
+    float lateral_flow=(vx*cosf(yaw)-vz*sinf(yaw));
+    float forward_flow=sqrtf(vx*vx+vz*vz);
+    float flight_spread=flight_pose*(0.10f+fminf(0.12f,forward_flow*3.0f));
+    float legA=sinf(gait)*0.22f*move_amount*(1.0f-flight_pose)+flight_spread+lateral_flow*1.8f*flight_pose;
+    float legB=-sinf(gait)*0.22f*move_amount*(1.0f-flight_pose)+flight_spread-lateral_flow*1.8f*flight_pose;
     float liftA=fmaxf(0.0f,cosf(gait))*0.11f*move_amount*(1.0f-flight_pose)+0.08f*flight_pose;
     float liftB=fmaxf(0.0f,-cosf(gait))*0.11f*move_amount*(1.0f-flight_pose)+0.08f*flight_pose;
-    float armA=-legA*0.72f-(gravity?0.22f:0.12f)*flight_pose;
-    float armB=-legB*0.72f-(gravity?0.22f:0.12f)*flight_pose;
+    float armA=-legA*0.72f-(gravity?0.30f:0.16f)*flight_pose-lateral_flow*2.2f*flight_pose;
+    float armB=-legB*0.72f-(gravity?0.30f:0.16f)*flight_pose+lateral_flow*2.2f*flight_pose;
     /* Gestos suaves: Kat acompana sus expresiones con el cuerpo. */
     float idle_gesture=sinf(anim_time*1.7f)*0.018f* (1.0f-fmaxf(move_amount,flight_pose));
     armA+=idle_gesture;
@@ -894,10 +898,11 @@ static void scene(uint8_t *fb,float eye){
     float idle_sway=0.035f*sinf(anim_time*1.1f)*idle_factor;
     float bob=(0.5f-0.5f*cosf(gait*2.0f))*0.055f*move_amount+0.035f*flight_pose+idle_breath;
     float ky=player_y+bob-landing_pose*0.12f;
-    float wind=wind_enabled?(sinf(anim_time*2.2f)*0.12f+fminf(0.10f,momentum*1.8f)+idle_sway):0.0f;
-    /* Viento dinamico configurable: mechones y bufanda reaccionan al movimiento. */
-    float hair_sway=wind_enabled?(sinf(anim_time*2.8f+momentum*2.0f)*0.045f+wind*0.32f):0.0f;
-    float scarf_flutter=wind_enabled?(sinf(anim_time*4.1f+momentum*3.0f)*0.035f+wind*0.48f):0.0f;
+    float wind=wind_enabled?(sinf(anim_time*2.2f)*0.12f+fminf(0.16f,momentum*2.4f)+idle_sway):0.0f;
+    /* Pelo y bufanda reciben mas arrastre al acelerar; el vaiven lateral
+       acompana los cambios de direccion sin alterar la silueta de Kat. */
+    float hair_sway=wind_enabled?(sinf(anim_time*2.8f+momentum*2.0f)*0.045f+wind*0.32f+lateral_flow*1.4f*flight_pose):0.0f;
+    float scarf_flutter=wind_enabled?(sinf(anim_time*4.1f+momentum*3.0f)*0.035f+wind*0.48f+forward_flow*1.6f*flight_pose):0.0f;
     Color hair=rgb(230,177,73), hairlight=rgb(250,211,125);
     Color suit=rgb(37,31,48), suitlight=rgb(68,48,65);
     Color red=rgb(170,38,58), gold=rgb(208,157,75);
