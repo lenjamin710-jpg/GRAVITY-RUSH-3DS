@@ -606,16 +606,40 @@ static void wake_scene(uint8_t *fb){
     box_lean(fb,6.65f,0.55f,2.0f,1.35f,0.10f,0.48f,0.16f,rgb(119,128,124));
     ellipsoid(fb,-5.75f,0.035f,3.1f,0.72f,0.022f,0.30f,rgb(76,82,78));
     ellipsoid(fb,5.25f,0.038f,3.6f,0.55f,0.020f,0.24f,rgb(82,86,80));
-    /* Escalera de salida del basurero: peldaños anchos y progresivos. */
-    for(int step=0;step<9;step++){
-        float z=-4.55f-(float)step*0.43f;
-        float y=0.12f+(float)step*0.235f;
-        Color stone=(step%2)?rgb(112,101,103):rgb(126,111,108);
-        box(fb,0.0f,y,z,1.42f,0.12f,0.25f,stone);
-        box(fb,-0.73f,y+0.08f,z,0.07f,0.18f,0.25f,rgb(82,77,82));
-        box(fb,0.73f,y+0.08f,z,0.07f,0.18f,0.25f,rgb(82,77,82));
+    /* Acceso al metro de Hekseville: escalera urbana de concreto, no escombros. */
+    /* Muros de contencion forman un corredor que guia la vista hacia la salida. */
+    box(fb,-1.95f,0.78f,-6.45f,0.20f,1.05f,4.55f,rgb(91,94,99));
+    box(fb, 1.95f,0.78f,-6.45f,0.20f,1.05f,4.55f,rgb(91,94,99));
+    /* Diez peldaños anchos con contrahuellas visibles y descansillo superior. */
+    for(int step=0;step<10;step++){
+        float z=-4.48f-(float)step*0.405f;
+        float y=0.105f+(float)step*0.205f;
+        Color tread=(step%2)?rgb(145,145,148):rgb(159,158,158);
+        box(fb,0.0f,y,z,1.72f,0.13f,0.235f,tread);
+        box(fb,0.0f,y-0.075f,z+0.105f,1.72f,0.055f,0.035f,rgb(91,94,99));
+        /* Banda antideslizante en el borde de cada escalon. */
+        box(fb,0.0f,y+0.067f,z-0.105f,1.58f,0.018f,0.025f,rgb(196,174,91));
     }
-    box(fb,0.0f,2.20f,-8.55f,2.15f,0.16f,0.72f,rgb(112,103,108));
+    box(fb,0.0f,2.12f,-8.62f,2.35f,0.18f,0.82f,rgb(142,140,139));
+    /* Barandas metalicas continuas con postes a intervalos regulares. */
+    for(int rail=0;rail<2;rail++){
+        float x=rail?1.12f:-1.12f;
+        for(int post=0;post<6;post++){
+            float z=-4.55f-(float)post*0.72f;
+            float y=0.48f+(float)post*0.34f;
+            box(fb,x,y,z,0.055f,0.48f,0.055f,rgb(68,76,82));
+        }
+        box_lean(fb,x,1.24f,-6.38f,0.055f,0.055f,2.18f,0.0f,rgb(178,181,178));
+    }
+    /* Marquesina y boca de acceso al metro en la parte alta. */
+    box(fb,0.0f,2.52f,-8.90f,2.55f,0.18f,0.42f,rgb(66,76,82));
+    box(fb,-1.18f,2.24f,-8.72f,0.12f,0.48f,0.18f,rgb(68,76,82));
+    box(fb, 1.18f,2.24f,-8.72f,0.12f,0.48f,0.18f,rgb(68,76,82));
+    /* Letrero verde azulado de estacion y luminarias bajo el techo. */
+    box(fb,0.0f,2.84f,-8.78f,1.38f,0.32f,0.10f,rgb(30,91,91));
+    box(fb,0.0f,2.84f,-8.715f,0.92f,0.035f,0.025f,rgb(224,220,190));
+    box(fb,-0.72f,2.40f,-7.95f,0.16f,0.055f,0.32f,rgb(226,214,161));
+    box(fb, 0.72f,2.40f,-7.95f,0.16f,0.055f,0.32f,rgb(226,214,161));
     /* Kat y Dusty estaticos solo durante la cinematica; en juego se dibujan sus modelos animados. */
     if(cinematic){
     /* Kat sigue siendo la misma: solo cambia el escenario del despertar. */
