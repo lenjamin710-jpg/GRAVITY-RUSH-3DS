@@ -821,6 +821,17 @@ static void scene(uint8_t *fb,float eye){
         if(chapter_stage<16)draw_old_man(fb);
         if(chapter_stage>=12)draw_child(fb);
         draw_navi(fb);
+        /* Dusty acompana a Kat tambien fuera del basurero. */
+        if(opening_stage==2){
+            float bob=0.035f*sinf(anim_time*2.8f);
+            float glow=0.5f+0.5f*sinf(anim_time*1.7f);
+            ellipsoid(fb,dusty_x,0.43f+bob,dusty_z,0.28f,0.18f,0.25f,rgb(39,34,59));
+            ellipsoid(fb,dusty_x,0.63f+bob,dusty_z-0.06f,0.17f,0.16f,0.16f,rgb(55,48,78));
+            ellipsoid(fb,dusty_x-0.12f,0.81f+bob,dusty_z-0.07f,0.06f,0.17f,0.06f,rgb(47,39,68));
+            ellipsoid(fb,dusty_x+0.12f,0.81f+bob,dusty_z-0.07f,0.06f,0.17f,0.06f,rgb(47,39,68));
+            ellipsoid(fb,dusty_x+0.27f,0.45f+bob,dusty_z+0.20f,0.22f,0.055f,0.06f,rgb(54,45,76));
+            ellipsoid(fb,dusty_x,0.55f+bob,dusty_z,0.34f+0.035f*glow,0.23f,0.31f,rgb(43+(int)(9*glow),47+(int)(15*glow),69+(int)(25*glow)));
+        }
         if(chapter_stage==10 && navi_hp>0 && nevi_hit_flash>0.01f){
             float pulse=0.78f+0.22f*sinf(anim_time*20.0f);
             ellipsoid(fb,nevi_x,1.05f,nevi_z,0.66f*pulse,0.58f*pulse,0.66f*pulse,rgb(239,119,190));
