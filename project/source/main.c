@@ -739,9 +739,12 @@ static void scene(uint8_t *fb,float eye){
     float liftB=fmaxf(0.0f,-cosf(gait))*0.11f*move_amount*(1.0f-flight_pose)+0.08f*flight_pose;
     float armA=-legA*0.72f-(gravity?0.22f:0.12f)*flight_pose;
     float armB=-legB*0.72f-(gravity?0.22f:0.12f)*flight_pose;
-    float bob=(0.5f-0.5f*cosf(gait*2.0f))*0.055f*move_amount+0.035f*flight_pose;
+    float idle_factor=1.0f-fmaxf(move_amount,flight_pose);
+    float idle_breath=0.018f*sinf(anim_time*1.55f)*idle_factor;
+    float idle_sway=0.035f*sinf(anim_time*1.1f)*idle_factor;
+    float bob=(0.5f-0.5f*cosf(gait*2.0f))*0.055f*move_amount+0.035f*flight_pose+idle_breath;
     float ky=player_y+bob;
-    float wind=sinf(anim_time*2.2f)*0.12f+fminf(0.10f,momentum*1.8f);
+    float wind=sinf(anim_time*2.2f)*0.12f+fminf(0.10f,momentum*1.8f)+idle_sway;
     Color hair=rgb(230,177,73), hairlight=rgb(250,211,125);
     Color suit=rgb(37,31,48), suitlight=rgb(68,48,65);
     Color red=rgb(170,38,58), gold=rgb(208,157,75);
@@ -795,6 +798,10 @@ static void scene(uint8_t *fb,float eye){
     kat_ellipsoid(fb,x+0.075f,ky+1.397f,z-0.203f,0.013f,0.034f,0.010f,rgb(48,31,43));
     kat_ellipsoid(fb,x-0.086f,ky+1.427f,z-0.211f,0.010f,0.014f,0.008f,rgb(255,255,245));
     kat_ellipsoid(fb,x+0.064f,ky+1.427f,z-0.211f,0.010f,0.014f,0.008f,rgb(255,255,245));
+    /* Parpadeo breve y espaciado: se desactiva al moverse o volar. */
+    float blink_phase=fmodf(anim_time+0.35f,5.4f);
+    if(idle_factor>0.72f && blink_phase<0.13f)
+        kat_box(fb,x,ky+1.402f,z-0.228f,0.205f,0.060f,0.025f,rgb(241,198,174));
     /* Cejas suaves, pestañas superiores y rubor discreto. */
     kat_box(fb,x-0.078f,ky+1.462f,z-0.205f,0.078f,0.014f,0.012f,rgb(91,57,58));
     kat_box(fb,x+0.078f,ky+1.462f,z-0.205f,0.078f,0.014f,0.012f,rgb(91,57,58));
