@@ -949,6 +949,17 @@ static void scene(uint8_t *fb,float eye){
     float idle_sway=0.035f*sinf(anim_time*1.1f)*idle_factor;
     float bob=(0.5f-0.5f*cosf(gait*2.0f))*0.070f*move_amount+0.035f*flight_pose+idle_breath;
     float ky=player_y+bob;
+    /* Pequenas nubes de polvo alternadas al correr sobre el suelo.
+       Se apagan al saltar para no confundirlas con las particulas de gravedad. */
+    if(move_amount>0.22f && player_y<0.10f){
+        float step_phase=sinf(gait);
+        float dust_lift=0.025f+0.025f*fabsf(step_phase);
+        float dust_size=0.10f+0.045f*fabsf(step_phase);
+        ellipsoid(fb,x-0.17f,0.035f+dust_lift,z+0.18f,
+                  dust_size,0.018f,dust_size*0.72f,rgb(145,126,112));
+        ellipsoid(fb,x+0.17f,0.035f+dust_lift,z+0.18f,
+                  dust_size*0.78f,0.016f,dust_size*0.62f,rgb(128,113,105));
+    }
     float wind=sinf(anim_time*2.2f)*0.12f+fminf(0.14f,momentum*2.2f)+idle_sway+run_lean;
     /* El viento aumenta en vuelo y reacciona a la velocidad vertical. */
     float air_wind=flight_pose*(0.10f+fminf(0.20f,momentum*3.0f)+fabsf(vy)*1.8f);
@@ -1033,8 +1044,12 @@ static void scene(uint8_t *fb,float eye){
     /* Dusty: silueta felina mas definida, ojos luminosos y cola articulada.
        Se conserva intacto el modelo y la apariencia de Kat. */
     float dy=ky+0.25f+0.055f*sinf(anim_time*2.7f);
-    float tail=sinf(anim_time*3.5f)*0.13f;
-    float tail2=sinf(anim_time*3.5f+0.65f)*0.10f;
+    /* Dusty reacciona al ritmo de Kat: cola mas activa al correr o volar,
+       y un movimiento tranquilo cuando ambos se detienen. */
+    float dusty_energy=fminf(1.0f,move_amount*0.72f+fabsf(vy)*0.10f+(gravity?0.22f:0.0f));
+    float tail_amp=0.10f+0.13f*dusty_energy;
+    float tail=sinf(anim_time*(3.0f+2.0f*dusty_energy))*tail_amp;
+    float tail2=sinf(anim_time*(3.0f+2.0f*dusty_energy)+0.65f)*(0.07f+0.09f*dusty_energy);
     Color dusty_shadow=rgb(24,22,39), dusty_mid=rgb(43,38,64), dusty_light=rgb(67,57,91);
     /* cuerpo compacto y pecho */
     kat_ellipsoid(fb,x+0.72f,dy,z+0.37f,0.25f,0.16f,0.22f,dusty_shadow);
@@ -1053,6 +1068,10 @@ static void scene(uint8_t *fb,float eye){
     kat_ellipsoid(fb,x+0.775f,dy+0.205f,z+0.145f,0.043f,0.052f,0.025f,rgb(228,211,155));
     kat_ellipsoid(fb,x+0.670f,dy+0.205f,z+0.119f,0.014f,0.035f,0.012f,rgb(35,29,48));
     kat_ellipsoid(fb,x+0.780f,dy+0.205f,z+0.119f,0.014f,0.035f,0.012f,rgb(35,29,48));
+    /* Parpadeo corto de Dusty, desfasado del de Kat. */
+    if(fmodf(anim_time+0.8f,5.1f)<0.12f){
+        kat_box(fb,x+0.72f,dy+0.205f,z+0.105f,0.18f,0.035f,0.025f,dusty_mid);
+    }
     kat_ellipsoid(fb,x+0.72f,dy+0.115f,z+0.115f,0.025f,0.018f,0.018f,rgb(190,132,151));
     /* patas pequeñas visibles bajo el cuerpo */
     kat_ellipsoid(fb,x+0.59f,dy-0.105f,z+0.28f,0.055f,0.10f,0.06f,dusty_shadow);
