@@ -913,7 +913,11 @@ static void draw_dialogue_top(uint8_t *fb){
     draw_text_any(fb,W,H,91,202,visible,rgb(255,245,224),2,292);
     if(shown>=len && ((dialogue_ticks/24)&1)==0){pixel_any(fb,W,H,382,229,rgb(218,192,153));pixel_any(fb,W,H,383,230,rgb(218,192,153));}
 }
-static void start_dialogue(int first,int last,int after_stage){dialogue=true;line=first;dialogue_end=last;dialogue_after_stage=after_stage;dialogue_ticks=0;}
+static void start_dialogue(int first,int last,int after_stage){
+    /* Detener el impulso al entrar en una conversacion para que Kat no se deslice. */
+    vx=0.0f; vz=0.0f; move_amount=0.0f;
+    dialogue=true;line=first;dialogue_end=last;dialogue_after_stage=after_stage;dialogue_ticks=0;
+}
 static bool save_game(void);
 static void advance_dialogue(void){
     if(!dialogue)return;
@@ -997,7 +1001,18 @@ static void draw_map(void){
 
 static void draw_eye(gfx3dSide_t side,float eye){
     u16 w=0,h=0; uint8_t *fb=gfxGetFramebuffer(GFX_TOP,side,&w,&h);
-    if(fb){w=400;h=240;scene(fb,eye);if(!cinematic)hud(fb,gravity?"GRAVEDAD ALTERADA":"HEKSEVILLE");draw_dialogue_top(fb);}
+    if(fb){
+        w=400;h=240;scene(fb,eye);
+        if(!cinematic)hud(fb,gravity?"GRAVEDAD ALTERADA":"HEKSEVILLE");
+        draw_dialogue_top(fb);
+        if(cinematic){
+            /* Letterbox discreto para dar lenguaje cinematografico a las escenas. */
+            map_rect(fb,w,h,0,0,w,12,rgb(13,12,20));
+            map_rect(fb,w,h,0,228,w,12,rgb(13,12,20));
+            map_rect(fb,w,h,0,12,w,1,rgb(94,78,91));
+            map_rect(fb,w,h,0,227,w,1,rgb(94,78,91));
+        }
+    }
 }
 typedef struct {
     uint32_t magic,version;
@@ -1263,7 +1278,7 @@ int main(void){
                 if(camera_pitch<0.12f)camera_pitch=0.12f;
                 if(camera_pitch>0.58f)camera_pitch=0.58f;}
         }
-        if(!title_screen && !cinematic && !paused){
+        if(!title_screen && !cinematic && !paused && !dialogue){
             /* Movimiento robusto: Circle Pad con zona muerta y cruceta como respaldo. */
             float rawx=(float)pad.dx, rawy=(float)pad.dy;
             if(fabsf(rawx)<18.0f)rawx=0.0f;
@@ -1358,7 +1373,7 @@ int main(void){
             }
         }
         /* La mision de rescate reemplaza temporalmente los objetivos de prueba. */
-        if(!cinematic && !paused){
+        if(!title_screen && !cinematic && !paused && !dialogue){
             player_y+=vy;
             px+=vx;pz+=vz;
             if(player_y<0){player_y=0;vy=0;}
