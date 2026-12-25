@@ -765,7 +765,34 @@ static void wake_scene(uint8_t *fb){
                   rgb(43+(int)(9*glow),47+(int)(15*glow),69+(int)(25*glow)));
     }
 }
-static void scene(uint8_t *fb,float eye){
+/* Colisiones circulares del basurero: los residuos son solidos y
+   la velocidad tangencial se conserva para que Kat no se quede pegada. */
+static void dumpster_obstacle(float ox,float oz,float radius){
+    float dx=px-ox, dz=pz-oz;
+    float d2=dx*dx+dz*dz;
+    if(d2<radius*radius){
+        float d=sqrtf(fmaxf(d2,0.0001f));
+        float nx=dx/d, nz=dz/d;
+        px=ox+nx*radius;
+        pz=oz+nz*radius;
+        float into=walk_vx*nx+walk_vz*nz;
+        if(into<0.0f){walk_vx-=into*nx;walk_vz-=into*nz;}
+        into=vx*nx+vz*nz;
+        if(into<0.0f){vx-=into*nx;vz-=into*nz;}
+    }
+}
+static void resolve_dumpster_collisions(void){
+    if(chapter_stage>2 || dumpster_exit)return;
+    dumpster_obstacle(-5.8f,-1.6f,1.35f); /* contenedor */
+    dumpster_obstacle(-4.25f,-1.85f,0.58f); /* bolsas */
+    dumpster_obstacle(-5.0f,-5.2f,1.28f); /* escombros izquierdos */
+    dumpster_obstacle(5.0f,-6.0f,1.48f); /* escombros derechos */
+    dumpster_obstacle(3.95f,-3.35f,0.78f); /* bolsas agrupadas */
+    dumpster_obstacle(5.8f,-1.0f,0.57f); /* neumatico */
+    dumpster_obstacle(2.9f,-5.0f,0.82f); /* tablones */
+    dumpster_obstacle(-1.78f,-4.0f,0.28f); /* chatarra junto a la escalera */
+}
+\nstatic void scene(uint8_t *fb,float eye){
     if(!fb)return;
     stereo_eye=eye;
     memset(fb,0,W*H*3);
@@ -1746,6 +1773,7 @@ int main(void){
             if(px > 9.0f){px=9.0f;walk_vx=0.0f;}
             if(pz < -11.0f){pz=-11.0f;walk_vz=0.0f;}
             if(pz > 6.0f){pz=6.0f;walk_vz=0.0f;}
+            resolve_dumpster_collisions();
             /* Colision circular de la fuente: empuja a Kat hacia el borde y
                elimina la velocidad que la haria seguir entrando en el obstaculo. */
             if(chapter_stage>=3){
@@ -1923,6 +1951,7 @@ int main(void){
                 if(px > 8.05f){px=8.05f;vx=0;walk_vx=0;}
                 if(pz < -9.35f){pz=-9.35f;vz=0;walk_vz=0;}
                 if(pz > 6.0f){pz=6.0f;vz=0;walk_vz=0;}
+                resolve_dumpster_collisions();
             }else{
                 if(px < -9.0f){px=-9.0f;vx=0;} if(px > 9.0f){px=9.0f;vx=0;}
                 if(pz < -11.0f){pz=-11.0f;vz=0;} if(pz > 6.0f){pz=6.0f;vz=0;}
