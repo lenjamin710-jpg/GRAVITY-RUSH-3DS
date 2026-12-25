@@ -1202,6 +1202,8 @@ int main(void){
     scan_slots();
     while(aptMainLoop()){
         hidScanInput(); u32 down=hidKeysDown(),held=hidKeysHeld();
+        /* Reloj global de animacion: NPC, Dusty y efectos siguen vivos incluso sin mover a Kat. */
+        if(!paused && !title_screen) anim_time+=0.060f;
         circlePosition pad; hidCircleRead(&pad);
         circlePosition cpad; hidCstickRead(&cpad);
         if(title_screen){
@@ -1352,7 +1354,6 @@ int main(void){
             if(px > 9.0f) px=9.0f;
             if(pz < -11.0f) pz=-11.0f;
             if(pz > 6.0f) pz=6.0f;
-            anim_time+=0.060f;
             for(int i=0;i<3;i++)if(chapter_stage>=13 && !crystals[i]){
                 float cx=-3.0f+(float)i*3.0f;
                 float dx=px-cx, dz=pz+4.8f;
