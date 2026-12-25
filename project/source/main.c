@@ -907,7 +907,7 @@ static void scene(uint8_t *fb,float eye){
     float momentum=sqrtf(vx*vx+vy*vy+vz*vz);
     float flight_target=fmaxf(air,(chapter_stage>=8 && gravity)?fminf(1.0f,0.25f+momentum*18.0f):0.0f);
     /* Mezcla gradual entre caida libre y vuelo gravitatorio. */
-    flight_pose_blend+=(flight_target-flight_pose_blend)*(flight_target>flight_pose_blend?0.13f:0.085f);
+    flight_pose_blend+=(flight_target-flight_pose_blend)*(flight_target>flight_pose_blend?0.105f:0.075f);
     float flight_pose=flight_pose_blend;
     /* Pose de vuelo: piernas relajadas y alternadas, brazos abiertos para estabilizar. */
     float flight_cycle=sinf(anim_time*2.6f);
@@ -1098,6 +1098,13 @@ static void hud(uint8_t *fb,const char *s){
     draw_text_any(fb,W,H,130,201,goal,rgb(255,245,224),1,235);
     draw_text_any(fb,W,H,16,216,(chapter_stage>=8 && gravity)?"GRAVITY: ACTIVE":(chapter_stage<8?"GRAVITY: LOCKED":"GRAVITY: NORMAL"),
                   (chapter_stage>=8 && gravity)?rgb(111,220,238):rgb(205,194,177),1,130);
+    /* Medidor de energia visible: lectura inmediata sin ocupar otra pantalla. */
+    draw_text_any(fb,W,H,16,229,"ENERGY",rgb(205,220,224),1,42);
+    int energy_bar=(int)(fmaxf(0.0f,fminf(100.0f,gravity_energy))*0.90f);
+    for(int i=0;i<90;i++){
+        Color ec=(i<energy_bar)?(gravity?rgb(111,220,238):rgb(190,151,205)):rgb(65,66,78);
+        for(int yy=229;yy<234;yy++)put(fb,62+i,yy,ec);
+    }
     draw_text_any(fb,W,H,178,216,"CRISTALES",rgb(255,205,230),1,65);
     for(int i=0;i<3;i++)map_disc(fb,W,H,244+i*13,220,3,
                   i<crystal_count?rgb(105,229,238):rgb(73,79,91));
@@ -1640,8 +1647,8 @@ int main(void){
             float move_len=sqrtf(mx*mx+mz*mz);
             if(move_len>0.085f){mx*=0.085f/move_len;mz*=0.085f/move_len;}
             /* Respuesta mas directa: acelera y frena sin dejar a Kat patinando. */
-            walk_vx+=(mx-walk_vx)*0.52f;
-            walk_vz+=(mz-walk_vz)*0.52f;
+            walk_vx+=(mx-walk_vx)*0.44f;
+            walk_vz+=(mz-walk_vz)*0.44f;
             float smooth_len=sqrtf(walk_vx*walk_vx+walk_vz*walk_vz);
             move_amount=fminf(1.0f,smooth_len/0.085f);
             px+=walk_vx*cosf(yaw)+walk_vz*sinf(yaw);
@@ -1798,7 +1805,7 @@ int main(void){
             /* Seguimiento vertical estable: centra a Kat sin que la camara
                caiga hacia el suelo cuando vuelve a altura cero. */
             float camera_target=1.68f+player_y*0.36f+vy*2.0f;
-            camera_y+=(camera_target-camera_y)*0.12f;
+            camera_y+=(camera_target-camera_y)*0.095f;
             if(camera_y<1.55f)camera_y=1.55f;
             if(camera_y>4.6f)camera_y=4.6f;
             if(chapter_stage>=13){
@@ -1814,7 +1821,7 @@ int main(void){
             float tx=px-sinf(yaw)*1.15f, tz=pz+cosf(yaw)*1.15f;
             float fx=tx-dusty_x, fz=tz-dusty_z;
             float fd=sqrtf(fx*fx+fz*fz);
-            if(fd>0.72f){float step=fminf(0.035f,fd-0.72f);dusty_x+=fx/fd*step;dusty_z+=fz/fd*step;}
+            if(fd>0.72f){float step=fminf(0.048f,(fd-0.72f)*0.075f);dusty_x+=fx/fd*step;dusty_z+=fz/fd*step;}
         }
         if(gravity_flash>0.0f)gravity_flash=fmaxf(0.0f,gravity_flash-0.045f);
         /* Calcular seno/coseno de camara una vez por frame, no por vertice. */
