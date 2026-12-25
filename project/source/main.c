@@ -834,6 +834,14 @@ static void scene(uint8_t *fb,float eye){
         /* Sombra eliptica simple bajo Kat: barata y sin luces dinamicas. */
         ellipsoid(fb,px,0.028f,pz,0.30f,0.018f,0.20f,rgb(53,44,58));
     }
+    if(landing_dust>0.08f){
+        for(int k=0;k<6;k++){
+            float a=(float)k*1.047198f+anim_time*1.8f;
+            float r=0.22f+(1.0f-landing_dust)*0.42f;
+            ellipsoid(fb,px+cosf(a)*r,0.055f+(1.0f-landing_dust)*0.16f,pz+sinf(a)*r,
+                      0.045f*landing_dust,0.025f*landing_dust,0.045f*landing_dust,rgb(206,177,190));
+        }
+    }
     /* Gemas rosadas: halo suave, cuerpo facetado, nucleo y destellos. */
     for(int i=0;i<3;i++)if(!crystals[i]){
         float sx=-3.0f+(float)i*3.0f;
