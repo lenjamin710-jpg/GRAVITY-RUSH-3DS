@@ -1330,8 +1330,14 @@ int main(void){
                     yaw=-0.041f+0.035f*t;
                 }
                 if(cinematic_frame>=330){
-                    cinematic=false; opening_stage=2; camera_y=1.95f; camera_pitch=0.22f;
-                    cinematic_focal=178.0f; yaw=0.0f; start_dialogue(0,5,1);
+                    /* Entregar el control con Kat ya de pie y la fisica reiniciada.
+                       Evita heredar una pose/velocidad residual de la escena de despertar. */
+                    cinematic=false; opening_stage=2; chapter_stage=0;
+                    px=0.0f; pz=0.0f; player_y=0.0f; vy=0.0f;
+                    vx=0.0f; vz=0.0f; walk_vx=0.0f; walk_vz=0.0f; move_amount=0.0f;
+                    camera_y=1.95f; camera_pitch=0.22f;
+                    cinematic_focal=178.0f; yaw=0.0f;
+                    start_dialogue(0,5,1);
                 }
             } else if(cinematic_frame<100){
                 float t=(float)cinematic_frame/100.0f;                cinematic_focal=166.0f+26.0f*t;
@@ -1359,7 +1365,7 @@ int main(void){
                 camera_y=1.85f; cinematic_focal=205.0f; yaw=0.0f;
             }
         }
-        if(!title_screen && dialogue && !paused && !cinematic)dialogue_ticks++;
+        if(!title_screen && dialogue && !paused && !cinematic)dialogue_ticks+=2;
         if(!title_screen && !cinematic && (down&KEY_START)){paused=!paused;pause_page=0;pause_selection=0;}
         if(paused){
             if(pause_page==0){
