@@ -723,8 +723,9 @@ static void scene(uint8_t *fb,float eye){
         box(fb,-10,0,5,3,3,3,rgb(132,116,142));
     } else if(cinematic && opening_stage==1){
         wake_scene(fb);
-    } else if(chapter_stage==1 || chapter_stage==2){
-        /* El basurero permanece como escenario jugable hasta subir las escaleras. */
+    } else if(opening_stage==2 && chapter_stage<=2){
+        /* Mantener el basurero tambien durante el dialogo inicial (chapter_stage aun es 0).
+           Asi Kat termina de incorporarse en el mismo lugar, sin corte prematuro a la plaza. */
         wake_scene(fb);
     } else {
         plaza_scene(fb);
