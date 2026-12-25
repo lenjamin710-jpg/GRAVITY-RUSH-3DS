@@ -59,7 +59,7 @@ jobs:
             EnableCrypt: false
             EnableCompress: true
           EOF
-          makerom -f cia -o GravityRush3DS.cia -rsf GravityRush3DS.rsf -target t -elf GravityRush3DS.elf -icon GravityRush3DS.smdh -desc app:4 -ver 0
+          makerom -v -f cia -o GravityRush3DS.cia -rsf GravityRush3DS.rsf -target t -exefslogo -elf GravityRush3DS.elf -icon GravityRush3DS.smdh -desc app:4 -ver 0
           test -s GravityRush3DS.cia
           ls -lh GravityRush3DS.cia
 
