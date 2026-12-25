@@ -1203,6 +1203,39 @@ static void map_rect_ref(uint8_t *fb,int w,int h,int x,int y,int rw,int rh,Color
 static void map_disc_ref(uint8_t *fb,int w,int h,int x,int y,int r,Color c){
     map_disc(fb,w,h,map_sx(x,w),map_sy(y,h),map_sr(r,w,h),c);
 }
+static void draw_kat_chibi(uint8_t *fb,int w,int h,int cx,int cy){
+    static const char *rows[14]={
+        "....KKKKKK....",
+        "...KRRRRRRK...",
+        "..KRRRRRRRRK..",
+        ".KRRRGGGGRRRK.",
+        ".KRRSSSSSSRRK.",
+        "KRRSSSSSSSSRRK",
+        "KRRSESSSSESRRK",
+        "KRRSESSSSESRRK",
+        "KRRSSSSSSSSRRK",
+        ".KRRSSSMSSRRK.",
+        ".KRRRSSSSRRRK.",
+        "..KRRRRRRRRK..",
+        "...KKKKKKKK...",
+        "....KK..KK...."
+    };
+    const int pixel=2;
+    for(int y=0;y<14;y++)for(int x=0;x<14;x++){
+        char ch=rows[y][x];
+        Color c;
+        switch(ch){
+            case 'K': c=rgb(35,27,43); break;
+            case 'R': c=rgb(190,48,62); break;
+            case 'G': c=rgb(238,185,91); break;
+            case 'S': c=rgb(246,205,174); break;
+            case 'E': c=rgb(63,48,73); break;
+            case 'M': c=rgb(177,83,99); break;
+            default: continue;
+        }
+        map_rect_ref(fb,w,h,cx-14+(x*pixel),cy-14+(y*pixel),pixel,pixel,c);
+    }
+}
 static void draw_map(void){
     u16 w=0,h=0;
     uint8_t *fb=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&w,&h);
@@ -1235,14 +1268,13 @@ static void draw_map(void){
     }
     int kx=map_sx((int)(160.0f+px*8.0f),(int)w);
     int ky=map_sy((int)(120.0f-pz*8.0f),(int)h);
-    int marker=map_sr(7,(int)w,(int)h);
-    map_disc(fb,(int)w,(int)h,kx,ky,marker+3,rgb(28,29,43));
-    map_disc(fb,(int)w,(int)h,kx,ky,marker,rgb(255,238,177));
     float dx=sinf(yaw),dy=-cosf(yaw);
     for(int n=1;n<=16;n++)
         map_pixel(fb,(int)w,(int)h,
             kx+map_sx((int)(dx*n), (int)w),
             ky+map_sy((int)(dy*n), (int)h),rgb(255,255,245));
+    /* Marcador pixel-art de Kat: representa al jugador con su rostro chibi. */
+    draw_kat_chibi(fb,(int)w,(int)h,kx,ky);
     map_rect_ref(fb,w,h,4,4,312,2,rgb(218,192,153));
     map_rect_ref(fb,w,h,4,234,312,2,rgb(218,192,153));
     map_rect_ref(fb,w,h,4,4,2,232,rgb(218,192,153));
