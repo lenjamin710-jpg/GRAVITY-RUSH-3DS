@@ -1313,7 +1313,7 @@ static bool load_game(void){
     house_fall_progress=d.house_fall_progress; child_x=d.child_x; child_z=d.child_z;
     for(int i=0;i<3;i++)crystals[i]=d.crystals[i]!=0;
     cinematic=false; opening_stage=2; dialogue=false; gravity=false;
-    camera_y=2.05f; camera_pitch=0.22f; cinematic_focal=205.0f;
+    camera_y=1.68f; camera_pitch=0.20f; cinematic_focal=205.0f;
     slot_exists[selected_slot]=true;
     save_exists=true;
     return true;
@@ -1448,48 +1448,48 @@ int main(void){
         if(!title_screen && !cinematic && !paused && down&KEY_B && player_y<=0.02f){vy=0.055f;}
         if(!title_screen && !cinematic && !paused && down&KEY_Y){dialogue=!dialogue;}
         if(!title_screen && !cinematic && !paused && (down&KEY_A)){if(dialogue)advance_dialogue();else if(chapter_stage==10){float dx=px-5.0f,dz=pz+6.2f;if(dx*dx+dz*dz<5.0f && navi_hp>0){navi_hp--;attack_flash=0.18f;if(navi_hp<=0)start_dialogue(15,15,12);}}}
-        if(!title_screen && !cinematic && !paused && held&KEY_L)yaw+=(invert_camera?1.0f:-1.0f)*(0.0125f*(float)camera_sensitivity);
-        if(!title_screen && !cinematic && !paused && held&KEY_R)yaw+=(invert_camera?-1.0f:1.0f)*(0.0125f*(float)camera_sensitivity);
+        if(!title_screen && !cinematic && !paused && (held&KEY_L) && !(held&(KEY_UP|KEY_DOWN)))yaw+=(invert_camera?1.0f:-1.0f)*(0.0070f*(float)camera_sensitivity);
+        if(!title_screen && !cinematic && !paused && (held&KEY_R))yaw+=(invert_camera?-1.0f:1.0f)*(0.0070f*(float)camera_sensitivity);
         /* En 2DS original, L + cruceta arriba/abajo inclina la camara. */
         if(!title_screen && !cinematic && !paused && (held&KEY_L)){
             if(held&KEY_UP)camera_pitch+=0.006f*(float)camera_sensitivity;
             if(held&KEY_DOWN)camera_pitch-=0.006f*(float)camera_sensitivity;
-            if(camera_pitch<0.12f)camera_pitch=0.12f;
-            if(camera_pitch>0.58f)camera_pitch=0.58f;
+            if(camera_pitch<0.14f)camera_pitch=0.14f;
+            if(camera_pitch>0.42f)camera_pitch=0.42f;
         }
         /* C-stick: control independiente de la orientacion vertical de la camara.
            En modelos sin C-stick el control L/R sigue disponible. */
         if(!title_screen && !cinematic && !paused){
             float cx=(float)cpad.dx, cy=(float)cpad.dy;
-            if(fabsf(cx)>24.0f)yaw+=(invert_camera?-1.0f:1.0f)*(cx/156.0f)*0.035f*(float)camera_sensitivity;
-            if(fabsf(cy)>24.0f){camera_pitch-=(cy/156.0f)*0.012f*(float)camera_sensitivity;
-                if(camera_pitch<0.12f)camera_pitch=0.12f;
-                if(camera_pitch>0.58f)camera_pitch=0.58f;}
+            if(fabsf(cx)>24.0f)yaw+=(invert_camera?-1.0f:1.0f)*(cx/156.0f)*0.022f*(float)camera_sensitivity;
+            if(fabsf(cy)>24.0f){camera_pitch-=(cy/156.0f)*0.007f*(float)camera_sensitivity;
+                if(camera_pitch<0.14f)camera_pitch=0.14f;
+                if(camera_pitch>0.42f)camera_pitch=0.42f;}
         }
         if(!title_screen && !cinematic && !paused && !dialogue){
             /* Movimiento robusto: Circle Pad con zona muerta y cruceta como respaldo. */
             float rawx=(float)pad.dx, rawy=(float)pad.dy;
             if(fabsf(rawx)<18.0f)rawx=0.0f;
             if(fabsf(rawy)<18.0f)rawy=0.0f;
-            float mx=(rawx/156.0f)*0.105f;
-            float mz=-(rawy/156.0f)*0.105f;
-            if(held&KEY_LEFT)mx-=0.105f;
-            if(held&KEY_RIGHT)mx+=0.105f;
-            if(!(held&KEY_L) && (held&KEY_UP))mz+=0.105f;
-            if(!(held&KEY_L) && (held&KEY_DOWN))mz-=0.105f;
+            float mx=(rawx/156.0f)*0.085f;
+            float mz=-(rawy/156.0f)*0.085f;
+            if(held&KEY_LEFT)mx-=0.085f;
+            if(held&KEY_RIGHT)mx+=0.085f;
+            if(!(held&KEY_L) && (held&KEY_UP))mz+=0.085f;
+            if(!(held&KEY_L) && (held&KEY_DOWN))mz-=0.085f;
             float move_len=sqrtf(mx*mx+mz*mz);
-            if(move_len>0.105f){mx*=0.105f/move_len;mz*=0.105f/move_len;}
-            /* Aceleracion y frenado suaves para evitar cambios bruscos de direccion. */
-            walk_vx+=(mx-walk_vx)*0.34f;
-            walk_vz+=(mz-walk_vz)*0.34f;
+            if(move_len>0.085f){mx*=0.085f/move_len;mz*=0.085f/move_len;}
+            /* Respuesta mas directa: acelera y frena sin dejar a Kat patinando. */
+            walk_vx+=(mx-walk_vx)*0.52f;
+            walk_vz+=(mz-walk_vz)*0.52f;
             float smooth_len=sqrtf(walk_vx*walk_vx+walk_vz*walk_vz);
-            move_amount=fminf(1.0f,smooth_len/0.105f);
+            move_amount=fminf(1.0f,smooth_len/0.085f);
             px+=walk_vx*cosf(yaw)+walk_vz*sinf(yaw);
             pz+=walk_vz*cosf(yaw)-walk_vx*sinf(yaw);
-            if(px < -9.0f) px=-9.0f;
-            if(px > 9.0f) px=9.0f;
-            if(pz < -11.0f) pz=-11.0f;
-            if(pz > 6.0f) pz=6.0f;
+            if(px < -9.0f){px=-9.0f;walk_vx=0.0f;}
+            if(px > 9.0f){px=9.0f;walk_vx=0.0f;}
+            if(pz < -11.0f){pz=-11.0f;walk_vz=0.0f;}
+            if(pz > 6.0f){pz=6.0f;walk_vz=0.0f;}
             /* La altura acompana cada peldano con una rampa suave y reversible. */
             if(chapter_stage==2){
                 float stair_progress=(-pz-4.55f)/3.45f;
@@ -1536,9 +1536,15 @@ int main(void){
                 vy-=0.0024f;if(vy< -0.045f)vy=-0.045f;
                 vx*=0.94f;vz*=0.94f;
             }
+        }else if(chapter_stage<8 && (player_y>0.0f || vy>0.0f)){
+            /* El salto normal funciona antes de desbloquear la gravedad. */
+            vy-=0.0024f;
+            if(vy< -0.045f)vy=-0.045f;
+            vx=0.0f; vz=0.0f;
         }else if(!gravity){
-            /* Mantener a Kat quieta en escenas, dialogos y antes del despertar de poderes. */
-            vy=0.0f; vx*=0.70f; vz*=0.70f;
+            /* En reposo, detener el impulso sin anular un salto en curso. */
+            if(player_y<=0.0f)vy=0.0f;
+            vx*=0.70f; vz*=0.70f;
         }
         if(!cinematic && !paused){
             if(attack_flash>0.0f)attack_flash-=0.06f;
@@ -1549,7 +1555,7 @@ int main(void){
                 /* Solo aqui, al completar fisicamente las escaleras, cambia el escenario. */
                 dumpster_exit=true; chapter_stage=3; px=0.0f; pz=0.0f; player_y=0.0f; vy=0.0f;
                 walk_vx=0.0f; walk_vz=0.0f; move_amount=0.0f;
-                camera_y=1.95f; camera_pitch=0.22f; yaw=0.0f;
+                camera_y=1.68f; camera_pitch=0.20f; yaw=0.0f;
                 start_dialogue(9,9,4);
             }
             if(chapter_stage==3 && !dialogue)start_dialogue(9,9,4);
@@ -1595,10 +1601,10 @@ int main(void){
             /* La camara acompana la altura de Kat sin saltos bruscos. */
             /* Seguimiento vertical estable: centra a Kat sin que la camara
                caiga hacia el suelo cuando vuelve a altura cero. */
-            float camera_target=1.95f+player_y*0.48f;
-            camera_y+=(camera_target-camera_y)*0.10f;
-            if(camera_y<1.75f)camera_y=1.75f;
-            if(camera_y>5.2f)camera_y=5.2f;
+            float camera_target=1.68f+player_y*0.36f;
+            camera_y+=(camera_target-camera_y)*0.16f;
+            if(camera_y<1.55f)camera_y=1.55f;
+            if(camera_y>4.6f)camera_y=4.6f;
             if(chapter_stage>=13){
                 if(mission==0 && (fabsf(px)>2.2f || fabsf(pz)>2.2f))mission=1;
                 if(mission==1 && gravity && player_y>1.5f)mission=2;
