@@ -1164,7 +1164,7 @@ static int dialogue_speaker(int n){
 }
 static void draw_dialogue_portrait(uint8_t *fb,int who){
     /* Retratos pixel-art compactos para la caja de dialogo de la pantalla superior. */
-    Color bg=rgb(58,48,58), skin=rgb(246,205,174), hair=rgb(190,48,62);
+    Color bg=rgb(58,48,58), skin=rgb(246,205,174), hair=rgb(226,164,63);
     Color coat=rgb(47,55,83), ink=rgb(35,27,43), eye=rgb(63,48,73);
     for(int y=194;y<234;y++)for(int x=18;x<78;x++)pixel_any(fb,W,H,x,y,bg);
     if(who==1){
@@ -1185,7 +1185,7 @@ static void draw_dialogue_portrait(uint8_t *fb,int who){
         /* Kat, Aujean, Eugie y capitulo: rostro y ropa con paleta propia. */
         if(who==2){hair=rgb(119,82,57);coat=rgb(79,103,111);}
         if(who==3){hair=rgb(105,75,54);coat=rgb(75,108,143);}
-        if(who==6){hair=rgb(190,48,62);coat=rgb(92,72,91);}
+        if(who==6){hair=rgb(226,164,63);coat=rgb(92,72,91);}
         for(int y=222;y<234;y++)for(int x=29;x<67;x++)pixel_any(fb,W,H,x,y,coat);
         for(int y=203;y<224;y++)for(int x=35;x<62;x++)pixel_any(fb,W,H,x,y,skin);
         for(int y=198;y<211;y++)for(int x=32;x<65;x++)pixel_any(fb,W,H,x,y,hair);
@@ -1276,8 +1276,8 @@ static void draw_kat_chibi(uint8_t *fb,int w,int h,int cx,int cy){
         Color c;
         switch(ch){
             case 'K': c=rgb(35,27,43); break;
-            case 'R': c=rgb(190,48,62); break;
-            case 'G': c=rgb(238,185,91); break;
+            case 'R': c=rgb(220,151,48); break;
+            case 'G': c=rgb(255,216,124); break;
             case 'S': c=rgb(246,205,174); break;
             case 'E': c=rgb(63,48,73); break;
             case 'M': c=rgb(177,83,99); break;
