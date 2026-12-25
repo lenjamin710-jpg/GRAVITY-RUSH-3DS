@@ -693,7 +693,8 @@ static void wake_scene(uint8_t *fb){
     /* Kat sigue siendo la misma: solo cambia el escenario del despertar. */
     float rise=fminf(1.0f,(float)cinematic_frame/190.0f); rise=rise*rise*(3.0f-2.0f*rise);
     /* Kat pasa gradualmente de estar tendida a incorporarse al despertar. */
-    float bodyY=0.20f+rise*0.42f;
+    float breath=0.018f*sinf((float)cinematic_frame*0.075f);
+    float bodyY=0.20f+rise*0.42f+breath;
     float torsoRise=rise*0.30f;
     ellipsoid(fb,-0.65f,bodyY+torsoRise,1.20f,
               0.28f,0.16f+rise*0.12f,0.62f-rise*0.20f,rgb(38,31,49));
@@ -720,13 +721,15 @@ static void wake_scene(uint8_t *fb){
     ellipsoid(fb,-0.85f,bodyY-0.08f+rise*0.10f,1.65f-rise*0.20f,
               0.10f,0.09f,0.42f,rgb(230,177,73));
     float approach=fminf(1.0f,(float)cinematic_frame/250.0f);
+    approach=approach*approach*(3.0f-2.0f*approach);
     float catX=2.5f-1.7f*approach, catZ=0.25f+0.45f*approach;
     float catBob=0.06f*sinf((float)cinematic_frame*0.06f);
     ellipsoid(fb,catX,0.48f+catBob,catZ,0.28f,0.18f,0.25f,rgb(39,34,59));
     ellipsoid(fb,catX,0.68f+catBob,catZ-0.06f,0.17f,0.16f,0.16f,rgb(55,48,78));
     ellipsoid(fb,catX-0.12f,0.86f+catBob,catZ-0.07f,0.06f,0.17f,0.06f,rgb(47,39,68));
     ellipsoid(fb,catX+0.12f,0.86f+catBob,catZ-0.07f,0.06f,0.17f,0.06f,rgb(47,39,68));
-    ellipsoid(fb,catX+0.27f,0.50f+catBob,catZ+0.20f,0.22f,0.055f,0.06f,rgb(54,45,76));
+    float tailSway=0.10f*sinf((float)cinematic_frame*0.055f);
+    ellipsoid(fb,catX+0.27f+tailSway,0.50f+catBob,catZ+0.20f,0.22f,0.055f,0.06f,rgb(54,45,76));
     /* Motas suspendidas en el aire: dan profundidad al despertar sin tapar a Kat. */
     if(cinematic_frame>55){
         for(int mote=0;mote<6;mote++){
