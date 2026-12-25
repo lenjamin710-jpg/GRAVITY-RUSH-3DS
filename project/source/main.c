@@ -397,8 +397,7 @@ static void plaza_scene(uint8_t *fb){
     box(fb,0.0f,3.22f,-3.0f,0.18f,0.55f,0.18f,rgb(205,183,148));
     /* Escalinatas curvas aproximadas alrededor de la plaza. */
     for(int i=0;i<5;i++){
-        float w=5.0f+(float)i*0.65f;
-        box(fb,0.0f,0.04f+(float)i*0.10f,-5.8f,w,0.12f,0.48f,rgb(174,132,96));
+        float w=5.0f+(float)i*0.65f;        box(fb,0.0f,0.04f+(float)i*0.10f,-5.8f,w,0.12f,0.48f,rgb(174,132,96));
     }
     /* Bancos, faroles y puestos de mercado. */
     bench(fb,-4.2f,-1.0f); bench(fb,4.3f,-1.0f);
@@ -604,12 +603,22 @@ static void scene(uint8_t *fb,float eye){
     if(cinematic && opening_stage==0){
         /* Plataforma flotante bajo la manzana, vista durante la caida. */
         box(fb,-0.25f,-0.12f,1.2f,3.2f,0.18f,2.8f,rgb(102,91,120));
-        /* Halo suave, cuerpo, brillo, tallo y hoja. */
-        ellipsoid(fb,-0.25f,apple_y,1.2f,0.49f,0.53f,0.44f,rgb(245,151,124));
-        ellipsoid(fb,-0.25f,apple_y,1.2f,0.34f,0.39f,0.32f,rgb(205,35,48));
-        ellipsoid(fb,-0.37f,apple_y+0.13f,0.91f,0.075f,0.12f,0.045f,rgb(255,139,125));
-        box(fb,-0.25f,apple_y+0.39f,1.2f,0.055f,0.15f,0.055f,rgb(125,75,35));
-        box(fb,-0.10f,apple_y+0.43f,1.2f,0.20f,0.045f,0.10f,rgb(83,160,75));
+        /* Manzana reconocible: cuerpo con hombros y lobulos, no una esfera lisa. */
+        Color apple_red=rgb(190,24,39);
+        Color apple_light=rgb(226,43,49);
+        /* Volumen central y cuatro lobulos suaves que forman la silueta clasica. */
+        ellipsoid(fb,-0.25f,apple_y-0.015f,1.2f,0.45f,0.48f,0.40f,apple_red);
+        ellipsoid(fb,-0.405f,apple_y+0.17f,1.2f,0.255f,0.30f,0.365f,apple_light);
+        ellipsoid(fb,-0.095f,apple_y+0.17f,1.2f,0.255f,0.30f,0.365f,apple_light);
+        ellipsoid(fb,-0.385f,apple_y-0.19f,1.2f,0.245f,0.27f,0.35f,apple_red);
+        ellipsoid(fb,-0.115f,apple_y-0.19f,1.2f,0.245f,0.27f,0.35f,apple_red);
+        /* Pequena hendidura superior y reflejo frontal para dar volumen. */
+        ellipsoid(fb,-0.25f,apple_y+0.405f,1.2f,0.105f,0.035f,0.12f,rgb(112,20,31));
+        ellipsoid(fb,-0.405f,apple_y+0.105f,0.805f,0.055f,0.13f,0.022f,rgb(255,132,119));
+        ellipsoid(fb,-0.25f,apple_y+0.485f,1.2f,0.035f,0.105f,0.035f,rgb(112,67,34));
+        /* Hoja ovalada verde, inclinada visualmente hacia un costado. */
+        ellipsoid(fb,-0.075f,apple_y+0.555f,1.18f,0.17f,0.045f,0.075f,rgb(76,151,63));
+        ellipsoid(fb,-0.075f,apple_y+0.565f,1.155f,0.12f,0.018f,0.035f,rgb(119,184,79));
         /* Particulas doradas que acompañan la caida. */
         for(int i=0;i<14;i++){
             float a=(float)i*0.449f+(float)cinematic_frame*0.025f;
@@ -797,8 +806,7 @@ static void scene(uint8_t *fb,float eye){
                 put(fb,bx,by,rgb(218,224,235));
                 put(fb,bx+1,by+1,rgb(218,224,235));
             }
-        }
-    }
+        }    }
     /* camino y marcas */
     for(int i=-2;i<=2;i++)box(fb,(float)i*1.8f,0.0f,3.0f,0.07f,0.015f,2.0f,rgb(204,191,168));
     if(cinematic){for(int y=0;y<10;y++)for(int x=0;x<W;x++)put(fb,x,y,rgb(13,12,20));for(int y=230;y<H;y++)for(int x=0;x<W;x++)put(fb,x,y,rgb(13,12,20));}
@@ -1197,8 +1205,7 @@ int main(void){
                     cinematic_focal=178.0f; yaw=0.0f; start_dialogue(0,5,1);
                 }
             } else if(cinematic_frame<100){
-                float t=(float)cinematic_frame/100.0f;
-                cinematic_focal=166.0f+26.0f*t;
+                float t=(float)cinematic_frame/100.0f;                cinematic_focal=166.0f+26.0f*t;
                 camera_y=2.05f+sinf((float)cinematic_frame*0.014f)*0.10f;
                 yaw=sinf((float)cinematic_frame*0.008f)*0.095f;
             } else if(cinematic_frame<310){
