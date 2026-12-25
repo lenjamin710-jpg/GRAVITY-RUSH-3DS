@@ -47,6 +47,7 @@ static int gem_pickup_flash=0, gem_pickup_index=0;
 static int render_distance=15, loading_frames=0;
 static bool shadows_enabled=true, wind_enabled=true, footsteps_enabled=true;
 static float step_timer=0.0f;
+static float landing_pose=0.0f, gravity_flash=0.0f;
 static int step_count=0;
 static int16_t step_pcm[1102];
 static ndspWaveBuf step_wave;
@@ -872,7 +873,7 @@ static void scene(uint8_t *fb,float eye){
     float idle_breath=0.018f*sinf(anim_time*1.55f)*idle_factor;
     float idle_sway=0.035f*sinf(anim_time*1.1f)*idle_factor;
     float bob=(0.5f-0.5f*cosf(gait*2.0f))*0.055f*move_amount+0.035f*flight_pose+idle_breath;
-    float ky=player_y+bob;
+    float ky=player_y+bob-landing_pose*0.12f;
     float wind=wind_enabled?(sinf(anim_time*2.2f)*0.12f+fminf(0.10f,momentum*1.8f)+idle_sway):0.0f;
     /* Viento dinamico configurable: mechones y bufanda reaccionan al movimiento. */
     float hair_sway=wind_enabled?(sinf(anim_time*2.8f+momentum*2.0f)*0.045f+wind*0.32f):0.0f;
@@ -1026,11 +1027,13 @@ static void scene(uint8_t *fb,float eye){
         }
     }
     /* particulas de gravedad alrededor de Kat al activar el poder */
-    if(gravity)for(int i=0;i<8;i++){
+    if(gravity || gravity_flash>0.0f)for(int i=0;i<8;i++){
         float a=anim_time*2.2f+(float)i*0.785398f;
         float rr=0.52f+0.08f*sinf(anim_time*3.0f+(float)i);
+        float power=gravity?1.0f:fminf(1.0f,gravity_flash/18.0f);
         ellipsoid(fb,x+cosf(a)*rr,ky+0.65f+sinf(a*1.3f)*0.52f,z+sinf(a)*0.42f,
-                  0.035f,0.045f,0.035f,rgb(111,220,238));
+                  0.025f+0.018f*power,0.035f+0.018f*power,0.025f+0.018f*power,
+                  gravity?rgb(111,220,238):rgb(184,157,238));
     }
     }
     /* Tormenta ligera durante el encuentro con la mano gigante.
@@ -1555,6 +1558,9 @@ int main(void){
         }
         if(!title_screen && dialogue && !paused && !cinematic)dialogue_ticks+=2;
         if(step_timer>0.0f)step_timer-=0.060f;
+        if(landing_pose>0.0f)landing_pose*=0.78f;
+        if(landing_pose<0.015f)landing_pose=0.0f;
+        if(gravity_flash>0.0f)gravity_flash-=1.0f;
         if(!title_screen && !cinematic && !paused && !dialogue && move_amount>0.58f && player_y<0.08f && step_timer<=0.0f){
             play_footstep(); step_timer=0.34f; step_count++;
         }
@@ -1593,7 +1599,10 @@ int main(void){
             }
         }
 
-        if(!title_screen && !cinematic && !paused && chapter_stage>=8 && (down&KEY_X))gravity=!gravity;
+        if(!title_screen && !cinematic && !paused && chapter_stage>=8 && (down&KEY_X)){
+            gravity=!gravity;
+            gravity_flash=24.0f;
+        }
         if(chapter_stage<8){gravity=false;vx=0.0f;vz=0.0f;}
         if(!title_screen && !cinematic && !paused && down&KEY_B && player_y<=0.02f){vy=0.055f;}
         if(!title_screen && !cinematic && !paused && down&KEY_Y){dialogue=!dialogue;}
@@ -1746,16 +1755,17 @@ int main(void){
         }
         /* La mision de rescate reemplaza temporalmente los objetivos de prueba. */
         if(!title_screen && !cinematic && !paused && !dialogue){
+            float previous_height=player_y;
             player_y+=vy;
             px+=vx;pz+=vz;
-            if(player_y<0){player_y=0;vy=0;}
+            if(player_y<0){if(previous_height>0.22f)landing_pose=1.0f;player_y=0;vy=0;}
             if(player_y>7.0f){player_y=7.0f;vy=0;}
             if(px < -9.0f){px=-9.0f;vx=0;} if(px > 9.0f){px=9.0f;vx=0;}
             if(pz < -11.0f){pz=-11.0f;vz=0;} if(pz > 6.0f){pz=6.0f;vz=0;}
             /* La camara acompana la altura de Kat sin saltos bruscos. */
             /* Seguimiento vertical estable: centra a Kat sin que la camara
                caiga hacia el suelo cuando vuelve a altura cero. */
-            float camera_target=1.68f+player_y*0.36f;
+            float camera_target=1.68f+player_y*0.36f-landing_pose*0.10f;
             camera_y+=(camera_target-camera_y)*0.16f;
             if(camera_y<1.55f)camera_y=1.55f;
             if(camera_y>4.6f)camera_y=4.6f;
