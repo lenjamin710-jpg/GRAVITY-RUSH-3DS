@@ -98,7 +98,7 @@ static bool project(V3 p,float eye,float *x,float *y,float *z){
        desplazamiento vertical artificial al inicio. */
     float rx=dx*cs-dz*sn;
     float rz=dx*sn+dz*cs;
-    float camz=8.0f+rz;
+    float camz=8.0f-rz;
     float camy=(p.y-camera_y)*0.94f-rz*camera_pitch;
     float depth=camz-0.18f*camy;
     if(depth<0.25f) return false;
@@ -544,7 +544,7 @@ static void scene(uint8_t *fb,float eye){
         uint8_t g=(uint8_t)(wake_dump?105.0f+22.0f*horizon:(cinematic?112.0f+42.0f*horizon:(storm?68.0f+17.0f*horizon:105.0f+24.0f*horizon)));
         uint8_t b=(uint8_t)(wake_dump?101.0f+20.0f*horizon:(cinematic?91.0f+48.0f*horizon:(storm?91.0f+24.0f*horizon:65.0f+30.0f*horizon)));
         for(int x=0;x<W;x++){
-            int i=(x*H+y)*3;
+            int i=(x*H+(H-1-y))*3;
             fb[i]=b; fb[i+1]=g; fb[i+2]=r;
         }
     }
