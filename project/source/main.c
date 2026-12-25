@@ -705,9 +705,16 @@ static void wake_scene(uint8_t *fb){
     float headY=bodyY+0.04f+rise*0.35f;
     float headZ=0.72f+rise*0.16f;
     ellipsoid(fb,-0.65f,headY,headZ,0.19f,0.19f,0.19f,rgb(237,190,160));
-    /* Rostro visible tambien en la toma del despertar: ojos mirando hacia Dusty. */
-    ellipsoid(fb,-0.715f,headY+0.025f,headZ-0.178f,0.022f,0.034f,0.012f,rgb(183,43,72));
-    ellipsoid(fb,-0.585f,headY+0.025f,headZ-0.178f,0.022f,0.034f,0.012f,rgb(183,43,72));
+    /* Kat despierta poco a poco: primero mantiene los ojos cerrados y luego
+       los abre al notar a Dusty. El gesto evita que parezca despierta desde el inicio. */
+    if(cinematic_frame<112){
+        ellipsoid(fb,-0.715f,headY+0.025f,headZ-0.178f,0.030f,0.008f,0.010f,rgb(137,65,78));
+        ellipsoid(fb,-0.585f,headY+0.025f,headZ-0.178f,0.030f,0.008f,0.010f,rgb(137,65,78));
+    }else{
+        float blink=(cinematic_frame%173>166)?0.35f:1.0f;
+        ellipsoid(fb,-0.715f,headY+0.025f,headZ-0.178f,0.022f,0.034f*blink,0.012f,rgb(183,43,72));
+        ellipsoid(fb,-0.585f,headY+0.025f,headZ-0.178f,0.022f,0.034f*blink,0.012f,rgb(183,43,72));
+    }
     ellipsoid(fb,-0.65f,headY-0.055f,headZ-0.187f,0.022f,0.009f,0.008f,rgb(137,65,78));
     ellipsoid(fb,-0.80f,headY+0.16f,headZ+0.055f,0.19f,0.08f,0.19f,rgb(230,177,73));
     ellipsoid(fb,-0.85f,bodyY-0.08f+rise*0.10f,1.65f-rise*0.20f,
@@ -720,6 +727,16 @@ static void wake_scene(uint8_t *fb){
     ellipsoid(fb,catX-0.12f,0.86f+catBob,catZ-0.07f,0.06f,0.17f,0.06f,rgb(47,39,68));
     ellipsoid(fb,catX+0.12f,0.86f+catBob,catZ-0.07f,0.06f,0.17f,0.06f,rgb(47,39,68));
     ellipsoid(fb,catX+0.27f,0.50f+catBob,catZ+0.20f,0.22f,0.055f,0.06f,rgb(54,45,76));
+    /* Motas suspendidas en el aire: dan profundidad al despertar sin tapar a Kat. */
+    if(cinematic_frame>55){
+        for(int mote=0;mote<6;mote++){
+            float phase=(float)cinematic_frame*0.018f+(float)mote*1.0472f;
+            float mx=-1.7f+0.62f*(float)mote+0.12f*sinf(phase);
+            float my=0.35f+0.22f*(float)(mote%3)+0.10f*sinf(phase*1.4f);
+            float mz=0.05f+0.10f*cosf(phase);
+            box(fb,mx,my,mz,0.018f,0.018f,0.018f,rgb(190,174,151));
+        }
+    }
     /* Dusty comienza a emitir luz cuando se acerca a Kat. */
     if(cinematic_frame>175){
         float glow=0.5f+0.5f*sinf((float)cinematic_frame*0.075f);
