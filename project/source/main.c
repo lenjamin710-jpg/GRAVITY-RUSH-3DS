@@ -195,7 +195,7 @@ static void box_lean(uint8_t *fb,float x,float y,float z,float sx,float sy,float
 }
 static void ellipsoid(uint8_t *fb,float cx,float cy,float cz,float rx,float ry,float rz,Color col){
     /* Malla low-poly optimizada para el rasterizador por software de 3DS. */
-    const int rings=3, sides=6;
+    const int rings=2, sides=6;
     for(int j=0;j<rings;j++){
         float a0=-1.5707963f+PI*(float)j/(float)rings;
         float a1=-1.5707963f+PI*(float)(j+1)/(float)rings;
@@ -734,7 +734,7 @@ static void scene(uint8_t *fb,float eye){
         }
     }
     /* Sol y nubes solo en exteriores: ahorra rasterizado en el basurero. */
-    if(!(cinematic && opening_stage==1)){
+    if(!(cinematic && opening_stage==1) && !(opening_stage==2 && !dumpster_exit)){
         float night=night_amount();
         Color sun_color=rgb(246-(int)(night*85.0f),190-(int)(night*70.0f),132+(int)(night*38.0f));
         ellipsoid(fb,5.8f,8.0f,-18.0f,2.4f,2.4f,0.35f,sun_color);
@@ -745,12 +745,14 @@ static void scene(uint8_t *fb,float eye){
             ellipsoid(fb,cx+1.3f,5.15f+(float)(c%2)*1.2f,-13.1f,1.8f,0.28f,0.58f,rgb(226,199,190));
         }
     }
-    /* Silueta de Hekseville: torres lejanas y tejados a distintas alturas. */
+    /* Silueta lejana solo en exteriores: en el basurero queda oculta y no se rasteriza. */
+    if(!(cinematic && opening_stage==1) && !(opening_stage==2 && !dumpster_exit)){
     for(int i=0;i<11;i++){
         float bx=-17.0f+(float)i*3.4f;
         float bh=3.0f+(float)((i*7)%5)*1.35f;
         box(fb,bx,0.0f,-15.5f,2.5f,bh,2.0f,rgb(120,105,135));
         box(fb,bx, bh,-15.5f,0.35f,0.8f,0.35f,rgb(185,151,132));
+    }
     }
     if(cinematic && opening_stage==0){
         /* Plataforma flotante bajo la manzana, vista durante la caida. */
@@ -1605,11 +1607,10 @@ int main(void){
         }
         /* Calcular seno/coseno de camara una vez por frame, no por vertice. */
         yaw_sin=sinf(yaw); yaw_cos=cosf(yaw);
-        float slider=osGet3DSliderState();
-        float iod=slider*0.11f;
-        gfxSet3D(slider>0.01f);
-        draw_eye(GFX_LEFT,-iod);
-        if(slider>0.01f) draw_eye(GFX_RIGHT,iod);
+        /* Render mono estable: el rasterizador por software no debe dibujar
+           una segunda vista estereoscopica en cada frame. */
+        gfxSet3D(false);
+        draw_eye(GFX_LEFT,0.0f);
         draw_map();
         {u16 bw=0,bh=0;uint8_t *bf=gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,&bw,&bh);
          if(bf){bw=320;bh=240;
