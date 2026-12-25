@@ -592,9 +592,17 @@ static void plaza_scene(uint8_t *fb){
 
 static void wake_scene(uint8_t *fb){
     /* Basurero de Hekseville: suelo irregular, muros de contencion y chatarra acumulada. */
-    box(fb,0.0f,-0.22f,-1.0f,17.0f,0.30f,19.0f,rgb(65,65,69));
-    box(fb,-7.8f,0.0f,-2.0f,0.85f,5.2f,19.0f,rgb(79,75,78));
-    box(fb,7.8f,0.0f,-2.0f,0.85f,5.2f,19.0f,rgb(84,77,78));
+    box(fb,0.0f,-0.22f,-1.0f,19.0f,0.30f,21.0f,rgb(65,65,69));
+    /* Borde de suelo reforzado: evita huecos visibles al acercarse a los limites. */
+    box(fb,0.0f,-0.19f,8.95f,19.0f,0.22f,0.45f,rgb(76,72,74));
+    box(fb,0.0f,-0.19f,-10.95f,19.0f,0.22f,0.45f,rgb(76,72,74));
+    box(fb,-9.05f,0.0f,-1.95f,0.90f,5.5f,20.8f,rgb(79,75,78));
+    box(fb,9.05f,0.0f,-1.95f,0.90f,5.5f,20.8f,rgb(84,77,78));
+    /* Zocalos continuos y remates superiores para que ambos muros se lean completos. */
+    box(fb,-8.58f,0.08f,-1.95f,0.10f,0.22f,20.4f,rgb(139,111,98));
+    box(fb,8.58f,0.08f,-1.95f,0.10f,0.22f,20.4f,rgb(145,113,99));
+    box(fb,-9.05f,5.48f,-1.95f,1.02f,0.12f,20.8f,rgb(113,91,88));
+    box(fb,9.05f,5.48f,-1.95f,1.02f,0.12f,20.8f,rgb(119,94,88));
     box(fb,0.0f,4.7f,-8.8f,16.0f,0.42f,0.9f,rgb(72,67,73));
     /* Montones de escombros al fondo: hormigon, madera y metal oxidado. */
     ellipsoid(fb,-5.2f,0.38f,-5.2f,1.25f,0.62f,1.05f,rgb(91,84,79));
@@ -760,7 +768,7 @@ static void scene(uint8_t *fb,float eye){
         }
     }
     /* Sol y nubes solo en exteriores: ahorra rasterizado en el basurero. */
-    if(!(cinematic && opening_stage==1) && !(opening_stage==2 && !dumpster_exit)){
+    if(!(cinematic && opening_stage==1) && !(opening_stage==2 && chapter_stage<=3)){
         float night=night_amount();
         Color sun_color=rgb(246-(int)(night*85.0f),190-(int)(night*70.0f),132+(int)(night*38.0f));
         ellipsoid(fb,5.8f,8.0f,-18.0f,2.4f,2.4f,0.35f,sun_color);
@@ -1752,8 +1760,16 @@ int main(void){
             px+=vx;pz+=vz;
             if(player_y<0){player_y=0;vy=0;if(previous_height>0.08f)landing_flash=1.0f;}
             if(player_y>7.0f){player_y=7.0f;vy=0;}
-            if(px < -9.0f){px=-9.0f;vx=0;} if(px > 9.0f){px=9.0f;vx=0;}
-            if(pz < -11.0f){pz=-11.0f;vz=0;} if(pz > 6.0f){pz=6.0f;vz=0;}
+            if(chapter_stage<=2){
+                /* Dentro del basurero Kat no puede salir por los laterales ni atravesar los muros. */
+                if(px < -8.05f){px=-8.05f;vx=0;walk_vx=0;}
+                if(px > 8.05f){px=8.05f;vx=0;walk_vx=0;}
+                if(pz < -9.35f){pz=-9.35f;vz=0;walk_vz=0;}
+                if(pz > 6.0f){pz=6.0f;vz=0;walk_vz=0;}
+            }else{
+                if(px < -9.0f){px=-9.0f;vx=0;} if(px > 9.0f){px=9.0f;vx=0;}
+                if(pz < -11.0f){pz=-11.0f;vz=0;} if(pz > 6.0f){pz=6.0f;vz=0;}
+            }
             /* La camara acompana la altura de Kat sin saltos bruscos. */
             /* Seguimiento vertical estable: centra a Kat sin que la camara
                caiga hacia el suelo cuando vuelve a altura cero. */
