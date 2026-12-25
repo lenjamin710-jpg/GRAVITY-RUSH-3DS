@@ -6,6 +6,11 @@ $(error "Please set DEVKITARM in your environment.")
 endif
 
 TOPDIR ?= $(CURDIR)
+
+# Define the custom icon before including 3ds_rules so the SMDH target
+# depends on Kat's PNG instead of the default libctru icon.
+export APP_ICON := $(CURDIR)/gfx/icon.png
+
 include $(DEVKITARM)/3ds_rules
 
 TARGET := GravityRush3DS
@@ -44,7 +49,6 @@ export INCLUDE := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
 export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
 export _3DSXDEPS := $(OUTPUT).smdh
 export _3DSXFLAGS += --smdh=$(OUTPUT).smdh
-export APP_ICON := $(CURDIR)/gfx/icon.png
 
 .PHONY: all clean
 all: $(BUILD)
