@@ -1323,12 +1323,17 @@ static void draw_map(void){
     }
     int kx=map_sx((int)(160.0f+px*8.0f),(int)w);
     int ky=map_sy((int)(120.0f-pz*8.0f),(int)h);
+    /* Mantener el marcador completo dentro del minimapa aunque Kat llegue al borde. */
+    if(kx<22)kx=22; if(kx>(int)w-22)kx=(int)w-22;
+    if(ky<22)ky=22; if(ky>(int)h-22)ky=(int)h-22;
     float dx=sinf(yaw),dy=-cosf(yaw);
     for(int n=1;n<=16;n++)
         map_pixel(fb,(int)w,(int)h,
             kx+map_sx((int)(dx*n), (int)w),
             ky+map_sy((int)(dy*n), (int)h),rgb(255,255,245));
-    /* Marcador pixel-art de Kat: representa al jugador con su rostro chibi. */
+    /* Base doble para separar el pixel art de Kat del color del escenario. */
+    map_disc(fb,(int)w,(int)h,kx,ky,21,rgb(242,205,116));
+    map_disc(fb,(int)w,(int)h,kx,ky,18,rgb(43,37,53));
     draw_kat_chibi(fb,(int)w,(int)h,kx,ky);
     map_rect_ref(fb,w,h,4,4,312,2,rgb(218,192,153));
     map_rect_ref(fb,w,h,4,234,312,2,rgb(218,192,153));
