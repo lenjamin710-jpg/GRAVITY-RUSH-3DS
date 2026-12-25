@@ -606,40 +606,54 @@ static void wake_scene(uint8_t *fb){
     box_lean(fb,6.65f,0.55f,2.0f,1.35f,0.10f,0.48f,0.16f,rgb(119,128,124));
     ellipsoid(fb,-5.75f,0.035f,3.1f,0.72f,0.022f,0.30f,rgb(76,82,78));
     ellipsoid(fb,5.25f,0.038f,3.6f,0.55f,0.020f,0.24f,rgb(82,86,80));
-    /* Acceso al metro de Hekseville: escalera urbana de concreto, no escombros. */
-    /* Muros de contencion forman un corredor que guia la vista hacia la salida. */
-    box(fb,-1.95f,0.78f,-6.45f,0.20f,1.05f,4.55f,rgb(91,94,99));
-    box(fb, 1.95f,0.78f,-6.45f,0.20f,1.05f,4.55f,rgb(91,94,99));
-    /* Diez peldaños anchos con contrahuellas visibles y descansillo superior. */
+    /* Escalinata de Hekseville inspirada en su arquitectura del juego original:
+       piedra envejecida, terrazas, barandas ornamentales y faroles calidos. */
+    box(fb,-2.02f,0.78f,-6.42f,0.28f,1.08f,4.70f,rgb(111,91,82));
+    box(fb, 2.02f,0.78f,-6.42f,0.28f,1.08f,4.70f,rgb(111,91,82));
+    /* Zocalos y molduras de piedra en los laterales. */
+    box(fb,-1.82f,0.28f,-6.40f,0.09f,0.12f,4.58f,rgb(157,130,105));
+    box(fb, 1.82f,0.28f,-6.40f,0.09f,0.12f,4.58f,rgb(157,130,105));
     for(int step=0;step<10;step++){
         float z=-4.48f-(float)step*0.405f;
         float y=0.105f+(float)step*0.205f;
-        Color tread=(step%2)?rgb(145,145,148):rgb(159,158,158);
-        box(fb,0.0f,y,z,1.72f,0.13f,0.235f,tread);
-        box(fb,0.0f,y-0.075f,z+0.105f,1.72f,0.055f,0.035f,rgb(91,94,99));
-        /* Banda antideslizante en el borde de cada escalon. */
-        box(fb,0.0f,y+0.067f,z-0.105f,1.58f,0.018f,0.025f,rgb(196,174,91));
+        Color tread=(step%2)?rgb(139,119,105):rgb(153,130,111);
+        box(fb,0.0f,y,z,1.76f,0.14f,0.245f,tread);
+        box(fb,0.0f,y-0.075f,z+0.105f,1.76f,0.055f,0.035f,rgb(91,76,69));
+        /* Borde claro gastado, como piedra pulida por el paso. */
+        box(fb,0.0f,y+0.071f,z-0.112f,1.64f,0.018f,0.025f,rgb(184,157,127));
     }
-    box(fb,0.0f,2.12f,-8.62f,2.35f,0.18f,0.82f,rgb(142,140,139));
-    /* Barandas metalicas continuas con postes a intervalos regulares. */
+    /* Descansillo y plataforma superior conectada a la ciudad. */
+    box(fb,0.0f,2.12f,-8.62f,2.55f,0.20f,0.92f,rgb(145,122,105));
+    box(fb,0.0f,2.235f,-8.62f,2.46f,0.035f,0.86f,rgb(169,145,122));
+    /* Barandas de hierro oscuro con postes de piedra en los extremos. */
     for(int rail=0;rail<2;rail++){
-        float x=rail?1.12f:-1.12f;
+        float x=rail?1.18f:-1.18f;
         for(int post=0;post<6;post++){
             float z=-4.55f-(float)post*0.72f;
             float y=0.48f+(float)post*0.34f;
-            box(fb,x,y,z,0.055f,0.48f,0.055f,rgb(68,76,82));
+            box(fb,x,y,z,0.065f,0.43f,0.065f,rgb(65,62,60));
+            box(fb,x,y+0.23f,z,0.13f,0.055f,0.13f,rgb(151,126,103));
         }
-        box_lean(fb,x,1.24f,-6.38f,0.055f,0.055f,2.18f,0.0f,rgb(178,181,178));
+        box_lean(fb,x,1.22f,-6.38f,0.045f,0.045f,2.18f,0.0f,rgb(79,72,67));
+        box(fb,x,0.34f,-4.55f,0.22f,0.34f,0.22f,rgb(137,111,91));
+        box(fb,x,2.16f,-8.15f,0.22f,0.34f,0.22f,rgb(137,111,91));
     }
-    /* Marquesina y boca de acceso al metro en la parte alta. */
-    box(fb,0.0f,2.52f,-8.90f,2.55f,0.18f,0.42f,rgb(66,76,82));
-    box(fb,-1.18f,2.24f,-8.72f,0.12f,0.48f,0.18f,rgb(68,76,82));
-    box(fb, 1.18f,2.24f,-8.72f,0.12f,0.48f,0.18f,rgb(68,76,82));
-    /* Letrero verde azulado de estacion y luminarias bajo el techo. */
-    box(fb,0.0f,2.84f,-8.78f,1.38f,0.32f,0.10f,rgb(30,91,91));
-    box(fb,0.0f,2.84f,-8.715f,0.92f,0.035f,0.025f,rgb(224,220,190));
-    box(fb,-0.72f,2.40f,-7.95f,0.16f,0.055f,0.32f,rgb(226,214,161));
-    box(fb, 0.72f,2.40f,-7.95f,0.16f,0.055f,0.32f,rgb(226,214,161));
+    /* Faroles clasicos de Hekseville en la entrada, luz ambar. */
+    for(int lamp=0;lamp<2;lamp++){
+        float x=lamp?1.72f:-1.72f;
+        box(fb,x,2.48f,-8.10f,0.055f,0.55f,0.055f,rgb(58,55,54));
+        box(fb,x,2.78f,-8.10f,0.20f,0.16f,0.16f,rgb(221,174,91));
+        box(fb,x,2.91f,-8.10f,0.25f,0.045f,0.20f,rgb(66,61,57));
+    }
+    /* Arco de mamposteria sencillo: sin marquesina ni letreros modernos. */
+    box(fb,0.0f,3.04f,-8.98f,2.35f,0.18f,0.32f,rgb(118,94,81));
+    box(fb,-1.12f,2.70f,-8.98f,0.16f,0.52f,0.30f,rgb(118,94,81));
+    box(fb, 1.12f,2.70f,-8.98f,0.16f,0.52f,0.30f,rgb(118,94,81));
+    /* Pequeños bloques decorativos en el arco. */
+    for(int ornament=0;ornament<5;ornament++){
+        float x=-0.80f+(float)ornament*0.40f;
+        box(fb,x,3.17f,-8.78f,0.12f,0.055f,0.055f,rgb(174,142,112));
+    }
     /* Kat y Dusty estaticos solo durante la cinematica; en juego se dibujan sus modelos animados. */
     if(cinematic){
     /* Kat sigue siendo la misma: solo cambia el escenario del despertar. */
