@@ -1,4 +1,5 @@
 name: Build GravityRush3DS
+# Keep the CI workflow path-triggered for branch validation.
 
 permissions:
   contents: write

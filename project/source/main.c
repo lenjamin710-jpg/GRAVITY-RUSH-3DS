@@ -293,6 +293,9 @@ static void market_stall(uint8_t *fb,float x,float z,Color roof){
     box(fb,x,1.22f,z-0.70f,2.35f,0.34f,0.06f,rgb(218,184,132));
 }
 static void draw_npc(uint8_t *fb,float x,float z,float phase,Color coat,Color hair){
+    /* Culling barato: no gastar triangulos en peatones muy lejos de Kat. */
+    float dx=x-px, dz=z-pz;
+    if(dx*dx+dz*dz>225.0f)return;
     /* Habitante low-poly: cabeza, cabello, torso, brazos y piernas animadas. */
     float walk=sinf(anim_time*3.2f+phase)*0.13f;
     float lift=fmaxf(0.0f,cosf(anim_time*3.2f+phase))*0.055f;
@@ -310,6 +313,20 @@ static void draw_npc(uint8_t *fb,float x,float z,float phase,Color coat,Color ha
     /* ojos oscuros pequeños, integrados en la cara */
     ellipsoid(fb,x-0.052f,1.095f,z-0.139f,0.022f,0.031f,0.012f,rgb(54,42,43));
     ellipsoid(fb,x+0.052f,1.095f,z-0.139f,0.022f,0.031f,0.012f,rgb(54,42,43));
+}
+static void draw_sitting_npc(uint8_t *fb,float x,float z,float phase,Color coat,Color hair){
+    /* Vecinos sentados en los bancos; respiracion y pequenos gestos, sin rutas extra. */
+    float breathe=0.018f*sinf(anim_time*1.4f+phase);
+    Color skin=rgb(218,169,139), dark=rgb(54,46,57);
+    ellipsoid(fb,x-0.12f,0.25f,z+0.18f,0.09f,0.24f,0.10f,dark);
+    ellipsoid(fb,x+0.12f,0.25f,z+0.18f,0.09f,0.24f,0.10f,dark);
+    ellipsoid(fb,x,0.73f+breathe,z,0.21f,0.25f,0.16f,coat);
+    ellipsoid(fb,x-0.20f,0.68f+breathe,z+0.02f,0.065f,0.18f,0.07f,skin);
+    ellipsoid(fb,x+0.20f,0.68f+breathe,z+0.02f,0.065f,0.18f,0.07f,skin);
+    ellipsoid(fb,x,1.08f+breathe,z-0.015f,0.15f,0.17f,0.14f,skin);
+    ellipsoid(fb,x,1.20f+breathe,z+0.015f,0.17f,0.10f,0.15f,hair);
+    ellipsoid(fb,x-0.052f,1.09f+breathe,z-0.145f,0.021f,0.029f,0.012f,rgb(54,42,43));
+    ellipsoid(fb,x+0.052f,1.09f+breathe,z-0.145f,0.021f,0.029f,0.012f,rgb(54,42,43));
 }
 static void draw_old_man(uint8_t *fb){
     float x=2.7f,z=-1.8f;
@@ -427,6 +444,8 @@ static void draw_npcs(uint8_t *fb){
     draw_npc(fb,-5.8f+0.65f*c,-7.0f+0.45f*d,3.1f,rgb(87,132,104),rgb(65,49,43));
     draw_npc(fb,5.8f+0.55f*d,-7.2f+0.40f*c,4.4f,rgb(132,91,145),rgb(54,47,62));
     draw_npc(fb,2.8f+1.20f*sinf(t*0.55f+3.0f),5.0f+0.22f*cosf(t),5.2f,rgb(181,132,76),rgb(120,75,48));
+    draw_sitting_npc(fb,-4.2f,-1.0f,0.6f,rgb(91,112,145),rgb(73,54,48));
+    draw_sitting_npc(fb,4.3f,-1.0f,2.4f,rgb(145,88,78),rgb(210,174,96));
 }
 static void plaza_scene(uint8_t *fb){
     float night=night_amount();
@@ -909,6 +928,9 @@ static void scene(uint8_t *fb,float eye){
     }else if(move_amount>0.18f){
         /* Al caminar, Kat mira al frente con una expresion concentrada. */
         eye_h=0.054f; brow_y=1.458f;
+    }else if(idle_factor>0.72f){
+        /* Cuando espera, Kat mira alrededor con pequenos movimientos de ojos. */
+        look_x=0.018f*sinf(anim_time*0.52f);
     }
     if(surprised){brow_y=1.478f;brow_h=0.018f;}
     if(happy){brow_y=1.466f;brow_h=0.010f;}
@@ -946,7 +968,8 @@ static void scene(uint8_t *fb,float eye){
     /* Dusty flota a la altura de Kat, con deriva lateral y profundidad suaves. */
     float dusty_drift=0.12f*sinf(anim_time*1.35f)+0.035f*sinf(anim_time*3.1f);
     /* Tras el dialogo, Dusty se coloca delante de Kat para guiarla a las escaleras. */
-    float dusty_lead=(opening_stage==2 && chapter_stage==2)?-1.05f:-0.02f;
+    float dusty_lead=(opening_stage==2 && chapter_stage==2)?
+                     -1.10f+0.16f*sinf(anim_time*1.7f):-0.02f;
     float dusty_depth=0.075f*cosf(anim_time*1.65f);
     float dy=ky+0.28f+0.095f*sinf(anim_time*2.7f)+0.025f*sinf(anim_time*5.1f);
     float tail=sinf(anim_time*3.5f)*0.18f+0.035f*sinf(anim_time*6.0f);
@@ -1039,6 +1062,9 @@ static void hud(uint8_t *fb,const char *s){
     else goal="CHAPTER COMPLETE";
     draw_text_any(fb,W,H,16,201,"HEKSEVILLE",rgb(255,225,183),1,100);
     draw_text_any(fb,W,H,130,201,goal,rgb(255,245,224),1,235);
+    /* Punto de objetivo pulsante para llamar la atencion sin tapar el texto. */
+    float objective_pulse=0.5f+0.5f*sinf(anim_time*4.2f);
+    map_disc(fb,W,H,118,207,2+(int)(objective_pulse*2.0f),rgb(230,181,112));
     draw_text_any(fb,W,H,16,216,(chapter_stage>=8 && gravity)?"GRAVITY: ACTIVE":(chapter_stage<8?"GRAVITY: LOCKED":"GRAVITY: NORMAL"),
                   (chapter_stage>=8 && gravity)?rgb(111,220,238):rgb(205,194,177),1,130);
     draw_text_any(fb,W,H,178,216,"CRYSTALS",rgb(205,231,234),1,58);
@@ -1139,7 +1165,15 @@ static void advance_dialogue(void){
     size_t len=strlen(dialogue_body(talk[line]));
     if((size_t)(dialogue_ticks)<len){dialogue_ticks=(int)len;return;}
     if(line<dialogue_end){line++;dialogue_ticks=0;return;}
-    dialogue=false;if(dialogue_after_stage>=0){chapter_stage=dialogue_after_stage;if(chapter_stage==18)save_game();}dialogue_after_stage=-1;dialogue_ticks=0;
+    dialogue=false;
+    if(dialogue_after_stage>=0){
+        chapter_stage=dialogue_after_stage;
+        /* Guardado automatico en hitos seguros del capitulo, no solo al final. */
+        if(chapter_stage==3 || chapter_stage==6 || chapter_stage==8 ||
+           chapter_stage==12 || chapter_stage==16 || chapter_stage==18)
+            save_game();
+    }
+    dialogue_after_stage=-1;dialogue_ticks=0;
 }
 static void map_pixel(uint8_t *fb,int w,int h,int x,int y,Color c){
     /* gfxGetFramebuffer entrega memoria column-major: stride vertical fijo 240. */
@@ -1187,6 +1221,11 @@ static void draw_map(void){
         int cx=(int)(160.0f+(-3.0f+(float)i*3.0f)*8.0f);
         int cy=(int)(120.0f-(-4.8f)*8.0f);
         map_disc_ref(fb,w,h,cx,cy,4,rgb(105,229,238));
+    }
+    if(chapter_stage==1 || chapter_stage==2){
+        /* Marcador pulsante de las escaleras mientras Dusty guia a Kat. */
+        int pulse=4+(int)(2.0f*(0.5f+0.5f*sinf(anim_time*4.0f)));
+        map_disc_ref(fb,w,h,160,184,pulse,rgb(246,194,91));
     }
     if(chapter_stage>=12 && chapter_stage<=13){
         int ex=(int)(160.0f+child_x*8.0f),ey=(int)(120.0f-child_z*8.0f);
