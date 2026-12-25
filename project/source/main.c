@@ -36,6 +36,8 @@ static int touch_aim_x=160, touch_aim_y=120;
 static bool touch_aim_active=false;
 static float landing_flash=0.0f, gravity_flash=0.0f;
 static float gravity_energy=100.0f;
+static float dodge_cooldown=0.0f;
+static bool nevi_locked=false;
 static float anim_time=0.0f;
 static float night_amount(void){
     /* Ciclo visual lento: amanecer, dia, atardecer y noche. */
@@ -1483,6 +1485,26 @@ int main(void){
         }
 
         if(!title_screen && !cinematic && !paused && chapter_stage>=8 && (down&KEY_X)){gravity=!gravity;gravity_flash=1.0f;}
+        /* Esquiva corta: impulso lateral/frontal con enfriamiento para evitar spam. */
+        if(dodge_cooldown>0.0f)dodge_cooldown-=0.06f;
+        if(!title_screen && !cinematic && !paused && !dialogue && chapter_stage>=8 && (down&KEY_ZL) && dodge_cooldown<=0.0f){
+            float dx=sinf(yaw), dz=cosf(yaw);
+            if(held&KEY_LEFT){dx=-cosf(yaw);dz=sinf(yaw);}
+            else if(held&KEY_RIGHT){dx=cosf(yaw);dz=-sinf(yaw);}
+            vx+=dx*0.075f; vz+=dz*0.075f;
+            dodge_cooldown=0.72f; attack_flash=0.22f;
+        }
+        /* ZR fija o libera el objetivo durante el primer combate. */
+        if(!title_screen && !cinematic && !paused && chapter_stage==10 && (down&KEY_ZR) && navi_hp>0){
+            nevi_locked=!nevi_locked;
+            if(nevi_locked)yaw=atan2f(nevi_x-px,nevi_z-pz);
+        }
+        if(nevi_locked && chapter_stage==10 && navi_hp>0){
+            float target_yaw=atan2f(nevi_x-px,nevi_z-pz);
+            float turn=target_yaw-yaw;
+            while(turn>PI)turn-=2.0f*PI; while(turn< -PI)turn+=2.0f*PI;
+            yaw+=turn*0.12f;
+        }else if(chapter_stage!=10 || navi_hp<=0){nevi_locked=false;}
         if(chapter_stage<8){gravity=false;vx=0.0f;vz=0.0f;}
         if(!title_screen && !cinematic && !paused && down&KEY_B && player_y<=0.02f){vy=0.055f;landing_flash=0.0f;}
         if(!title_screen && !cinematic && !paused && down&KEY_Y){dialogue=!dialogue;}
@@ -1710,6 +1732,10 @@ int main(void){
                  draw_text_any(bf,bw,bh,188,216,"DIRIGIR",rgb(220,205,180),1,65);
              }
              if(chapter_stage>=8 && !dialogue){
+                 if(chapter_stage==10 && navi_hp>0){
+                     draw_text_any(bf,bw,bh,12,165,nevi_locked?"OBJETIVO FIJADO":"ZR: FIJAR OBJETIVO",rgb(245,188,220),1,150);
+                     draw_text_any(bf,bw,bh,12,176,"ZL: ESQUIVAR",rgb(225,205,224),1,120);
+                 }
                  /* Barra de energia gravitatoria en la pantalla tactil. */
                  map_rect(bf,bw,bh,12,190,142,9,rgb(55,43,59));
                  map_rect(bf,bw,bh,13,191,(int)(gravity_energy*1.40f),7,rgb(224,126,185));
