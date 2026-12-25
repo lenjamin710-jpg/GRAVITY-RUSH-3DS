@@ -245,17 +245,20 @@ static void draw_npc(uint8_t *fb,float x,float z,float phase,Color coat,Color ha
     /* Habitante low-poly: cabeza, cabello, torso, brazos y piernas animadas. */
     float walk=sinf(anim_time*3.2f+phase)*0.13f;
     float lift=fmaxf(0.0f,cosf(anim_time*3.2f+phase))*0.055f;
-    ellipsoid(fb,x-0.075f,0.30f+lift,z+walk,0.065f,0.27f,0.07f,rgb(57,48,54));
-    ellipsoid(fb,x+0.075f,0.30f-lift,z-walk,0.065f,0.27f,0.07f,rgb(57,48,54));
-    ellipsoid(fb,x,0.69f,z,0.19f,0.24f,0.15f,coat);
-    ellipsoid(fb,x-0.22f,0.67f,z+walk*0.5f,0.065f,0.22f,0.07f,rgb(218,169,139));
-    ellipsoid(fb,x+0.22f,0.67f,z-walk*0.5f,0.065f,0.22f,0.07f,rgb(218,169,139));
-    ellipsoid(fb,x,1.08f,z,0.145f,0.17f,0.13f,rgb(229,184,153));
-    ellipsoid(fb,x,1.20f,z+0.015f,0.16f,0.09f,0.145f,hair);
-    ellipsoid(fb,x-0.13f,1.08f,z+0.015f,0.045f,0.18f,0.06f,hair);
-    /* ojos sencillos orientados hacia la plaza */
-    box(fb,x-0.052f,1.095f,z-0.126f,0.025f,0.035f,0.012f,rgb(54,42,43));
-    box(fb,x+0.052f,1.095f,z-0.126f,0.025f,0.035f,0.012f,rgb(54,42,43));
+    Color skin=rgb(218,169,139), shadow=rgb(54,46,57);
+    ellipsoid(fb,x-0.075f,0.30f+lift,z+walk,0.075f,0.25f,0.085f,shadow);
+    ellipsoid(fb,x+0.075f,0.30f-lift,z-walk,0.075f,0.25f,0.085f,shadow);
+    ellipsoid(fb,x,0.70f,z,0.205f,0.25f,0.16f,coat);
+    ellipsoid(fb,x,0.77f,z-0.015f,0.15f,0.17f,0.145f,coat);
+    ellipsoid(fb,x-0.205f,0.68f,z+walk*0.5f,0.075f,0.19f,0.08f,skin);
+    ellipsoid(fb,x+0.205f,0.68f,z-walk*0.5f,0.075f,0.19f,0.08f,skin);
+    ellipsoid(fb,x,1.08f,z-0.01f,0.155f,0.18f,0.14f,skin);
+    ellipsoid(fb,x,1.205f,z+0.025f,0.17f,0.105f,0.15f,hair);
+    ellipsoid(fb,x-0.14f,1.09f,z+0.015f,0.055f,0.19f,0.075f,hair);
+    ellipsoid(fb,x+0.14f,1.09f,z+0.015f,0.055f,0.19f,0.075f,hair);
+    /* ojos oscuros pequeños, integrados en la cara */
+    ellipsoid(fb,x-0.052f,1.095f,z-0.139f,0.022f,0.031f,0.012f,rgb(54,42,43));
+    ellipsoid(fb,x+0.052f,1.095f,z-0.139f,0.022f,0.031f,0.012f,rgb(54,42,43));
 }
 static void draw_old_man(uint8_t *fb){
     float x=2.7f,z=-1.8f;
@@ -343,17 +346,24 @@ static void draw_navi(uint8_t *fb){
     float x=5.0f,z=-6.2f,bob=0.16f*sinf(anim_time*2.8f);
     float pulse=1.0f+0.07f*sinf(anim_time*5.0f);
     Color core=attack_flash>0.0f?rgb(232,118,105):rgb(49,39,75);
-    ellipsoid(fb,x,1.05f+bob,z-lunge,0.48f*pulse,0.53f*pulse,0.42f,core);
-    ellipsoid(fb,x,1.06f+bob,z-0.30f-lunge,0.28f,0.32f,0.18f,rgb(28,25,48));
-    for(int i=0;i<6;i++){
-        float a=(float)i*1.0472f+anim_time*0.95f;
-        float wave=0.08f*sinf(anim_time*4.0f+(float)i);
-        ellipsoid(fb,x+cosf(a)*(0.53f+wave),1.05f+bob+sinf(a)*0.52f,z-lunge,
-                  0.15f,0.19f,0.15f,rgb(66,51,94));
+    /* Nevi organico: nucleo ovalado, placas suaves y apendices curvos. */
+    ellipsoid(fb,x,1.02f+bob,z-lunge,0.43f*pulse,0.58f*pulse,0.38f,core);
+    ellipsoid(fb,x,1.08f+bob,z-0.285f-lunge,0.25f,0.34f,0.16f,rgb(28,25,48));
+    ellipsoid(fb,x,0.78f+bob,z-0.02f-lunge,0.28f,0.19f,0.27f,rgb(66,51,94));
+    for(int i=0;i<5;i++){
+        float a=(float)i*1.2566f+anim_time*0.72f;
+        float wave=0.10f*sinf(anim_time*3.0f+(float)i);
+        float ax=x+cosf(a)*(0.42f+wave);
+        float ay=1.04f+bob+sinf(a)*0.46f;
+        float az=z-lunge+sinf(a*1.7f)*0.12f;
+        ellipsoid(fb,ax,ay,az,0.12f,0.22f,0.13f,rgb(66,51,94));
+        ellipsoid(fb,ax+cosf(a)*0.10f,ay+0.15f,az,0.075f,0.14f,0.08f,rgb(82,61,111));
     }
-    float blink=(sinf(anim_time*1.7f)>0.94f)?0.018f:0.055f;
-    ellipsoid(fb,x-0.10f,1.10f+bob,z-0.45f-lunge,0.045f,blink,0.025f,rgb(245,85,91));
-    ellipsoid(fb,x+0.10f,1.10f+bob,z-0.45f-lunge,0.045f,blink,0.025f,rgb(245,85,91));
+    /* Ojos carmesi y pequenos brillos en el nucleo. */
+    float blink=(sinf(anim_time*1.7f)>0.94f)?0.012f:0.045f;
+    ellipsoid(fb,x-0.095f,1.12f+bob,z-0.425f-lunge,0.035f,blink,0.018f,rgb(245,85,91));
+    ellipsoid(fb,x+0.095f,1.12f+bob,z-0.425f-lunge,0.035f,blink,0.018f,rgb(245,85,91));
+    ellipsoid(fb,x,0.98f+bob,z-0.435f-lunge,0.035f,0.055f,0.018f,rgb(191,105,177));
 }
 static void draw_npcs(uint8_t *fb){
     draw_npc(fb,-5.2f,1.1f,0.0f,rgb(73,105,145),rgb(91,57,48));
@@ -669,11 +679,11 @@ static void scene(uint8_t *fb,float eye){
     kat_box(fb,x+0.145f,ky+0.39f+liftB,z-0.015f+legB,0.19f,0.055f,0.22f,gold);
     /* Cadera, traje negro ajustado, panel frontal y cinturones. */
     kat_ellipsoid(fb,x,ky+0.58f,z,0.265f,0.22f,0.19f,suit);
-    kat_box(fb,x,ky+0.70f,z-0.015f,0.43f,0.075f,0.34f,red);
-    kat_box(fb,x,ky+0.76f,z-0.02f,0.46f,0.045f,0.36f,gold);
+    kat_ellipsoid(fb,x,ky+0.70f,z-0.015f,0.245f,0.105f,0.205f,red);
+    kat_ellipsoid(fb,x,ky+0.77f,z-0.02f,0.255f,0.055f,0.215f,gold);
     kat_ellipsoid(fb,x,ky+0.91f,z,0.215f,0.28f,0.18f,suit);
-    kat_box(fb,x,ky+0.91f,z-0.17f,0.25f,0.22f,0.035f,suitlight);
-    kat_box(fb,x,ky+0.84f,z-0.205f,0.12f,0.06f,0.025f,gold);
+    kat_ellipsoid(fb,x,ky+0.91f,z-0.15f,0.13f,0.19f,0.055f,suitlight);
+    kat_ellipsoid(fb,x,ky+0.84f,z-0.205f,0.07f,0.045f,0.025f,gold);
     /* Hombros, brazos y guantes oscuros con brazaletes. */
     kat_ellipsoid(fb,x-0.29f,ky+0.94f,z+armA*0.45f,0.095f,0.13f,0.11f,red);
     kat_ellipsoid(fb,x+0.29f,ky+0.94f,z+armB*0.45f,0.095f,0.13f,0.11f,red);
@@ -689,27 +699,27 @@ static void scene(uint8_t *fb,float eye){
     kat_ellipsoid(fb,x-0.22f-wind,ky+1.06f,z+0.43f,0.22f,0.07f,0.48f,rgb(29,26,43));
     kat_ellipsoid(fb,x+0.10f-wind*1.3f,ky+1.00f,z+0.62f,0.15f,0.055f,0.42f,rgb(43,34,52));
     /* Rostro, ojos rojos, flequillo y melena larga rubia. */
-    kat_ellipsoid(fb,x,ky+1.39f,z,0.198f,0.245f,0.18f,rgb(241,198,174));
-    kat_ellipsoid(fb,x,ky+1.58f,z+0.015f,0.235f,0.145f,0.205f,hair);
-    kat_ellipsoid(fb,x-0.17f,ky+1.35f,z+0.035f,0.075f,0.36f,0.10f,hair);
-    kat_ellipsoid(fb,x+0.17f,ky+1.35f,z+0.035f,0.075f,0.36f,0.10f,hair);
-    kat_ellipsoid(fb,x-0.12f,ky+1.65f,z-0.045f,0.10f,0.12f,0.11f,hairlight);
-    kat_ellipsoid(fb,x+0.08f,ky+1.64f,z-0.055f,0.10f,0.12f,0.11f,hairlight);
+    kat_ellipsoid(fb,x,ky+1.39f,z,0.205f,0.255f,0.185f,rgb(241,198,174));
+    kat_ellipsoid(fb,x,ky+1.58f,z+0.015f,0.245f,0.16f,0.215f,hair);
+    kat_ellipsoid(fb,x-0.17f,ky+1.35f,z+0.035f,0.065f,0.34f,0.095f,hair);
+    kat_ellipsoid(fb,x+0.17f,ky+1.35f,z+0.035f,0.065f,0.34f,0.095f,hair);
+    kat_ellipsoid(fb,x-0.12f,ky+1.65f,z-0.045f,0.11f,0.13f,0.12f,hairlight);
+    kat_ellipsoid(fb,x+0.08f,ky+1.64f,z-0.055f,0.11f,0.13f,0.12f,hairlight);
     /* Mechones traseros largos, separados para que se lean como cabello. */
     kat_ellipsoid(fb,x-0.24f-wind,ky+1.18f,z+0.29f,0.10f,0.14f,0.60f,hair);
     kat_ellipsoid(fb,x+0.22f-wind,ky+1.16f,z+0.31f,0.10f,0.13f,0.57f,hair);
     kat_ellipsoid(fb,x-0.12f-wind*1.4f,ky+1.06f,z+0.70f,0.085f,0.10f,0.53f,hairlight);
     /* Diadema oscura y ojos visibles en la cara frontal (-Z). */
-    kat_box(fb,x,ky+1.70f,z-0.015f,0.31f,0.055f,0.19f,rgb(35,29,43));
-    /* Ojos anime completos: blanco, iris carmesi, pupila y brillo. */
-    kat_box(fb,x-0.075f,ky+1.405f,z-0.181f,0.074f,0.096f,0.018f,rgb(255,239,230));
-    kat_box(fb,x+0.075f,ky+1.405f,z-0.181f,0.074f,0.096f,0.018f,rgb(255,239,230));
-    kat_box(fb,x-0.075f,ky+1.400f,z-0.194f,0.043f,0.070f,0.012f,rgb(183,43,72));
-    kat_box(fb,x+0.075f,ky+1.400f,z-0.194f,0.043f,0.070f,0.012f,rgb(183,43,72));
-    kat_box(fb,x-0.075f,ky+1.397f,z-0.203f,0.020f,0.050f,0.010f,rgb(48,31,43));
-    kat_box(fb,x+0.075f,ky+1.397f,z-0.203f,0.020f,0.050f,0.010f,rgb(48,31,43));
-    kat_box(fb,x-0.086f,ky+1.427f,z-0.211f,0.014f,0.020f,0.008f,rgb(255,255,245));
-    kat_box(fb,x+0.064f,ky+1.427f,z-0.211f,0.014f,0.020f,0.008f,rgb(255,255,245));
+    kat_ellipsoid(fb,x,ky+1.70f,z-0.015f,0.20f,0.045f,0.13f,rgb(35,29,43));
+    /* Ojos anime redondeados: blanco, iris carmesi, pupila y brillo. */
+    kat_ellipsoid(fb,x-0.075f,ky+1.405f,z-0.181f,0.043f,0.060f,0.018f,rgb(255,239,230));
+    kat_ellipsoid(fb,x+0.075f,ky+1.405f,z-0.181f,0.043f,0.060f,0.018f,rgb(255,239,230));
+    kat_ellipsoid(fb,x-0.075f,ky+1.400f,z-0.194f,0.026f,0.046f,0.012f,rgb(183,43,72));
+    kat_ellipsoid(fb,x+0.075f,ky+1.400f,z-0.194f,0.026f,0.046f,0.012f,rgb(183,43,72));
+    kat_ellipsoid(fb,x-0.075f,ky+1.397f,z-0.203f,0.013f,0.034f,0.010f,rgb(48,31,43));
+    kat_ellipsoid(fb,x+0.075f,ky+1.397f,z-0.203f,0.013f,0.034f,0.010f,rgb(48,31,43));
+    kat_ellipsoid(fb,x-0.086f,ky+1.427f,z-0.211f,0.010f,0.014f,0.008f,rgb(255,255,245));
+    kat_ellipsoid(fb,x+0.064f,ky+1.427f,z-0.211f,0.010f,0.014f,0.008f,rgb(255,255,245));
     /* Cejas suaves, pestañas superiores y rubor discreto. */
     kat_box(fb,x-0.078f,ky+1.462f,z-0.205f,0.078f,0.014f,0.012f,rgb(91,57,58));
     kat_box(fb,x+0.078f,ky+1.462f,z-0.205f,0.078f,0.014f,0.012f,rgb(91,57,58));
