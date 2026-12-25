@@ -32,6 +32,7 @@ static bool dumpster_exit=false;
 static float attack_flash=0.0f;
 static float child_x=5.6f, child_z=-7.4f;
 static float nevi_x=5.0f, nevi_z=-6.2f;
+static float dusty_x=1.15f, dusty_z=0.55f;
 static int touch_aim_x=160, touch_aim_y=120;
 static bool touch_aim_active=false;
 static float landing_flash=0.0f, gravity_flash=0.0f;
@@ -723,11 +724,11 @@ static void wake_scene(uint8_t *fb){
                 0.055f,0.055f,0.055f,rgb(151,205,239));
         }
     }
-    } else if(opening_stage==2 && chapter_stage<=2){
+    } else if(opening_stage==2){
         /* Dusty permanece visible al tomar el control; espera junto a Kat y
            conserva un pequeño movimiento de respiracion/cola. */
         float bob=0.035f*sinf(anim_time*2.8f);
-        float catX=1.15f, catZ=0.55f;
+        float catX=dusty_x, catZ=dusty_z;
         ellipsoid(fb,catX,0.43f+bob,catZ,0.28f,0.18f,0.25f,rgb(39,34,59));
         ellipsoid(fb,catX,0.63f+bob,catZ-0.06f,0.17f,0.16f,0.16f,rgb(55,48,78));
         ellipsoid(fb,catX-0.12f,0.81f+bob,catZ-0.07f,0.06f,0.17f,0.06f,rgb(47,39,68));
@@ -837,7 +838,9 @@ static void scene(uint8_t *fb,float eye){
     }
     if(landing_flash>0.01f){
         float spread=(1.0f-landing_flash)*1.35f+0.25f;
+        /* Dos ondas concentricas dan peso al aterrizaje sin mallas costosas. */
         ellipsoid(fb,px,0.035f,pz,spread,0.025f,spread,rgb(224,166,196));
+        ellipsoid(fb,px,0.045f,pz,spread*0.62f,0.018f,spread*0.62f,rgb(244,184,218));
     }
     /* Cristales flotantes que marcan el punto de interés de la plaza. */
     for(int i=0;i<3;i++)if(!crystals[i]){
@@ -846,6 +849,13 @@ static void scene(uint8_t *fb,float eye){
         /* Cristales gravitatorios rosas, con núcleo luminoso. */
         ellipsoid(fb,sx,1.15f+bob,-4.8f,0.22f,0.32f,0.22f,rgb(205,91,164));
         ellipsoid(fb,sx,1.15f+bob,-4.8f,0.10f,0.24f,0.10f,rgb(255,205,232));
+        /* Destellos orbitales discretos alrededor de cada cristal. */
+        for(int p=0;p<2;p++){
+            float a=anim_time*2.2f+(float)i*1.7f+(float)p*PI;
+            float rr=0.31f+0.035f*sinf(anim_time*3.0f+(float)i);
+            box(fb,sx+cosf(a)*rr,1.15f+bob+sinf(a)*0.38f,-4.8f+sinf(a)*rr,
+                0.045f,0.045f,0.045f,rgb(255,220,242));
+        }
     }
     /* Kat: modelo low-poly mas definido, inspirado en su atuendo original.
        El pelo y la bufanda reaccionan al movimiento para dar silueta dinamica. */
@@ -1732,6 +1742,13 @@ int main(void){
             }
         }
         if(landing_flash>0.0f)landing_flash=fmaxf(0.0f,landing_flash-0.035f);
+        /* Dusty sigue a Kat a distancia corta una vez comienza la exploracion. */
+        if(!title_screen && !cinematic && !paused && opening_stage==2 && chapter_stage>=3){
+            float tx=px-sinf(yaw)*1.15f, tz=pz+cosf(yaw)*1.15f;
+            float fx=tx-dusty_x, fz=tz-dusty_z;
+            float fd=sqrtf(fx*fx+fz*fz);
+            if(fd>0.72f){float step=fminf(0.035f,fd-0.72f);dusty_x+=fx/fd*step;dusty_z+=fz/fd*step;}
+        }
         if(gravity_flash>0.0f)gravity_flash=fmaxf(0.0f,gravity_flash-0.045f);
         /* Calcular seno/coseno de camara una vez por frame, no por vertice. */
         yaw_sin=sinf(yaw); yaw_cos=cosf(yaw);
