@@ -1298,19 +1298,53 @@ static int dialogue_speaker(int n){
 }
 static void draw_dialogue_top(uint8_t *fb){
     if(!dialogue || line<0 || line>=26)return;
-    for(int y=187;y<239;y++)for(int x=7;x<393;x++)pixel_any(fb,W,H,x,y,rgb(24,19,32));
-    for(int x=7;x<393;x++){pixel_any(fb,W,H,x,187,rgb(218,192,153));pixel_any(fb,W,H,x,188,rgb(218,192,153));}
     int who=dialogue_speaker(line);
-    for(int y=194;y<234;y++)for(int x=18;x<78;x++)pixel_any(fb,W,H,x,y,rgb(58,48,58));
-    /* Sin retratos pixel-art provisionales: se añadiran ilustraciones PNG reales. */
-    (void)who;
-    draw_text_any(fb,W,H,91,192,dialogue_name(who),rgb(218,192,153),1,250);
+    /* Viñeta inferior estilo comic: marco doble, trama y caja de diálogo. */
+    for(int y=181;y<240;y++)for(int x=4;x<396;x++)
+        pixel_any(fb,W,H,x,y,rgb(12,10,20));
+    for(int y=184;y<238;y++)for(int x=7;x<393;x++)
+        pixel_any(fb,W,H,x,y,rgb(245,237,218));
+    for(int x=7;x<393;x++){
+        pixel_any(fb,W,H,x,184,rgb(25,20,35));
+        pixel_any(fb,W,H,x,185,rgb(25,20,35));
+        pixel_any(fb,W,H,x,236,rgb(25,20,35));
+        pixel_any(fb,W,H,x,237,rgb(25,20,35));
+    }
+    /* Trama de puntos tipo impresión en la franja izquierda. */
+    for(int y=191;y<231;y+=5)for(int x=14;x<77;x+=5)
+        pixel_any(fb,W,H,x,y,rgb(202,190,177));
+    /* Cartela del personaje, sin inventar retratos. */
+    for(int y=192;y<230;y++)for(int x=19;x<73;x++)
+        pixel_any(fb,W,H,x,y,rgb(43,35,54));
+    for(int y=195;y<227;y++)for(int x=22;x<70;x++)
+        if(((x+y+line)%9)<2)pixel_any(fb,W,H,x,y,rgb(76,58,82));
+    for(int x=19;x<73;x++){
+        pixel_any(fb,W,H,x,192,rgb(218,192,153));
+        pixel_any(fb,W,H,x,229,rgb(218,192,153));
+    }
+    /* Acento diagonal de viñeta y etiqueta del hablante. */
+    for(int k=0;k<15;k++)for(int t=0;t<2;t++)
+        pixel_any(fb,W,H,78+k,188+k/3+t,rgb(190,73,119));
+    for(int y=190;y<200;y++)for(int x=91;x<205;x++)
+        pixel_any(fb,W,H,x,y,rgb(38,30,48));
+    draw_text_any(fb,W,H,98,192,dialogue_name(who),rgb(255,225,177),1,102);
+    /* Globo claro con borde oscuro y pequeña cola. */
+    for(int y=202;y<232;y++)for(int x=87;x<385;x++)
+        pixel_any(fb,W,H,x,y,rgb(35,28,43));
+    for(int y=204;y<230;y++)for(int x=89;x<383;x++)
+        pixel_any(fb,W,H,x,y,rgb(255,250,235));
+    for(int k=0;k<8;k++)for(int t=0;t<2;t++)
+        pixel_any(fb,W,H,82+k,222-k+t,rgb(35,28,43));
     const char *body=dialogue_body(talk[line]); size_t len=strlen(body);
     size_t shown=(size_t)(dialogue_ticks); if(shown>len)shown=len;
     char visible[256]; if(shown>sizeof(visible)-1)shown=sizeof(visible)-1;
     memcpy(visible,body,shown); visible[shown]='\0';
-    draw_text_any(fb,W,H,91,202,visible,rgb(255,245,224),2,292);
-    if(shown>=len && ((dialogue_ticks/24)&1)==0){pixel_any(fb,W,H,382,229,rgb(218,192,153));pixel_any(fb,W,H,383,230,rgb(218,192,153));}
+    draw_text_any(fb,W,H,98,211,visible,rgb(35,28,43),1,270);
+    if(shown>=len && ((dialogue_ticks/24)&1)==0){
+        pixel_any(fb,W,H,373,222,rgb(190,73,119));
+        pixel_any(fb,W,H,374,223,rgb(190,73,119));
+        pixel_any(fb,W,H,375,224,rgb(190,73,119));
+    }
 }
 static void start_dialogue(int first,int last,int after_stage){
     /* Detener el impulso al entrar en una conversacion para que Kat no se deslice. */
