@@ -765,6 +765,7 @@ static void wake_scene(uint8_t *fb){
                     0.035f*startle+0.018f*sinf(frame*0.11f)*look;
         float headZ=0.72f+0.20f*sit-0.08f*stand+0.045f*startle;
         float headX=-0.65f+0.035f*look+0.025f*startle;
+        float hairSwing=0.018f*sinf(frame*0.052f)+0.035f*startle;
         ellipsoid(fb,headX,headY,headZ,0.19f,0.19f,0.18f,skin);
         ellipsoid(fb,headX,headY+0.14f,headZ+0.045f,0.205f,0.075f,0.19f,hair);
         ellipsoid(fb,headX-0.17f,headY-0.025f,headZ+0.045f,0.055f,0.24f,0.085f,hair);
@@ -783,14 +784,15 @@ static void wake_scene(uint8_t *fb){
         else if(blinkPhase>=133.0f && blinkPhase<134.5f)
             blink=0.48f;
         float gazeX=0.008f*sinf(frame*0.021f)+0.018f*look;
-        ellipsoid(fb,headX-0.065f+gazeX,headY+0.015f,headZ-0.171f,0.027f,0.034f*blink,0.012f,rgb(183,43,72));
-        ellipsoid(fb,headX+0.065f+gazeX,headY+0.015f,headZ-0.171f,0.027f,0.034f*blink,0.012f,rgb(183,43,72));
+        float surprise=expf(-((frame-150.0f)*(frame-150.0f))/95.0f);
+        float eyeOpen=blink*(1.0f+0.48f*surprise);
+        ellipsoid(fb,headX-0.065f+gazeX,headY+0.015f,headZ-0.171f,0.027f,0.034f*eyeOpen,0.012f,rgb(183,43,72));
+        ellipsoid(fb,headX+0.065f+gazeX,headY+0.015f,headZ-0.171f,0.027f,0.034f*eyeOpen,0.012f,rgb(183,43,72));
         ellipsoid(fb,headX,headY-0.060f,headZ-0.181f,0.022f,0.009f,0.008f,rgb(137,65,78));
 
         /* Bufanda con un pequeño movimiento al levantarse. */
         float scarf=sinf(frame*0.045f)*0.07f+
                     0.10f*startle+0.035f*settle;
-        float hairSwing=0.018f*sinf(frame*0.052f)+0.035f*startle;
         ellipsoid(fb,-0.76f-scarf,torsoY+0.19f,torsoZ+0.36f,
                   0.12f,0.045f,0.42f,suitLight);
         ellipsoid(fb,-0.57f-scarf*0.7f,torsoY+0.14f,torsoZ+0.48f,
