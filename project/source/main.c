@@ -804,30 +804,36 @@ static void wake_scene(uint8_t *fb){
         float catBob=0.025f*sinf(frame*0.042f)+0.025f*startle;
         float catLook=fminf(1.0f,fmaxf(0.0f,(frame-145.0f)/75.0f));
         catLook=catLook*catLook*(3.0f-2.0f*catLook);
-        float earTwitch=0.035f*sinf(frame*0.13f)*expf(-fmaxf(0.0f,frame-110.0f)*0.018f);
-        float catHeadTilt=0.025f*sinf(frame*0.031f)+0.055f*catLook;
+        /* Dusty nota que Kat se mueve: sobresalto, inclinacion curiosa y saludo. */
+        float greet=expf(-((frame-156.0f)*(frame-156.0f))/230.0f);
+        float earTwitch=0.035f*sinf(frame*0.13f)*expf(-fmaxf(0.0f,frame-110.0f)*0.018f)+0.055f*greet;
+        float catHeadTilt=0.025f*sinf(frame*0.031f)+0.055f*catLook+0.045f*greet;
+        float catGaze=-0.018f*catLook-0.012f*greet;
         float tailPhase=frame*0.038f;
-        float tailSway=0.095f*sinf(tailPhase);
+        float tailSway=(0.095f+0.055f*greet)*sinf(tailPhase+0.7f*greet);
         float tailLift=0.045f+0.045f*(0.5f+0.5f*sinf(tailPhase*0.82f+0.7f));
         /* Microactuacion felina: respiracion, parpadeo y patas que se acomodan. */
         float catBreath=0.009f*sinf(frame*0.071f+0.8f);
         float catBlinkPhase=fmodf(frame+31.0f,163.0f);
         float catBlink=(catBlinkPhase>154.0f && catBlinkPhase<157.0f)?0.22f:1.0f;
-        float pawShift=0.018f*sinf(frame*0.052f+1.1f);
-        float tailTip=0.075f*sinf(tailPhase*1.22f+0.9f);
+        float pawShift=0.018f*sinf(frame*0.052f+1.1f)+0.020f*greet;
+        float tailTip=0.075f*sinf(tailPhase*1.22f+0.9f)+0.035f*greet;
         Color catDark=rgb(35,30,53), catMid=rgb(53,45,77), catLight=rgb(87,73,111);
         ellipsoid(fb,catX,0.43f+catBob+catBreath,catZ,0.29f,0.17f,0.25f,catDark);
         ellipsoid(fb,catX,0.58f+catBob+catBreath,catZ-0.05f,0.18f,0.15f,0.17f,catMid);
         ellipsoid(fb,catX,0.69f+catBob+catHeadTilt,catZ-0.11f,0.16f,0.13f,0.15f,catDark);
         ellipsoid(fb,catX-0.13f,0.78f+catBob+earTwitch,catZ-0.08f,0.055f,0.16f,0.055f,catDark);
         ellipsoid(fb,catX+0.13f,0.78f+catBob-earTwitch,catZ-0.08f,0.055f,0.16f,0.055f,catDark);
+        /* Interior de orejas visible durante el gesto de curiosidad. */
+        ellipsoid(fb,catX-0.13f,0.79f+catBob+earTwitch,catZ-0.132f,0.022f,0.082f,0.012f,rgb(139,91,128));
+        ellipsoid(fb,catX+0.13f,0.79f+catBob-earTwitch,catZ-0.132f,0.022f,0.082f,0.012f,rgb(139,91,128));
         ellipsoid(fb,catX-0.13f,0.79f+catBob,catZ-0.13f,0.026f,0.085f,0.018f,rgb(122,81,116));
         ellipsoid(fb,catX+0.13f,0.79f+catBob,catZ-0.13f,0.026f,0.085f,0.018f,rgb(122,81,116));
         float catEyeY=0.61f+catBob+0.10f*catLook;
-        ellipsoid(fb,catX-0.065f,catEyeY,catZ-0.205f,0.026f,0.032f*catBlink,0.014f,rgb(236,214,155));
-        ellipsoid(fb,catX+0.065f,catEyeY,catZ-0.205f,0.026f,0.032f*catBlink,0.014f,rgb(236,214,155));
-        ellipsoid(fb,catX-0.065f,catEyeY,catZ-0.220f,0.012f,0.022f*catBlink,0.008f,rgb(38,31,48));
-        ellipsoid(fb,catX+0.065f,catEyeY,catZ-0.220f,0.012f,0.022f*catBlink,0.008f,rgb(38,31,48));
+        ellipsoid(fb,catX-0.065f+catGaze,catEyeY,catZ-0.205f,0.026f,0.032f*catBlink,0.014f,rgb(236,214,155));
+        ellipsoid(fb,catX+0.065f+catGaze,catEyeY,catZ-0.205f,0.026f,0.032f*catBlink,0.014f,rgb(236,214,155));
+        ellipsoid(fb,catX-0.065f+catGaze,catEyeY,catZ-0.220f,0.012f,0.022f*catBlink,0.008f,rgb(38,31,48));
+        ellipsoid(fb,catX+0.065f+catGaze,catEyeY,catZ-0.220f,0.012f,0.022f*catBlink,0.008f,rgb(38,31,48));
         ellipsoid(fb,catX,0.565f+catBob,catZ-0.222f,0.035f,0.020f,0.012f,catLight);
         /* Hocico y bigotes pixelados para que la cara de Dusty se lea mejor. */
         ellipsoid(fb,catX,0.545f+catBob,catZ-0.238f,0.024f,0.013f,0.010f,rgb(185,145,160));
