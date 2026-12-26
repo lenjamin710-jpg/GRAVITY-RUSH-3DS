@@ -769,8 +769,8 @@ static void wake_scene(uint8_t *fb){
         ellipsoid(fb,headX,headY+0.14f,headZ+0.045f,0.205f,0.075f,0.19f,hair);
         ellipsoid(fb,headX-0.17f,headY-0.025f,headZ+0.045f,0.055f,0.24f,0.085f,hair);
         ellipsoid(fb,headX+0.17f,headY-0.025f,headZ+0.045f,0.055f,0.24f,0.085f,hair);
-        ellipsoid(fb,headX-0.12f,headY-0.14f,headZ+0.29f,0.075f,0.12f,0.43f,hair);
-        ellipsoid(fb,headX+0.12f,headY-0.14f,headZ+0.31f,0.075f,0.12f,0.43f,hairLight);
+        ellipsoid(fb,headX-0.12f-hairSwing,headY-0.14f,headZ+0.29f,0.075f,0.12f,0.43f,hair);
+        ellipsoid(fb,headX+0.12f+hairSwing,headY-0.14f,headZ+0.31f,0.075f,0.12f,0.43f,hairLight);
         ellipsoid(fb,headX,headY+0.085f,headZ-0.115f,0.17f,0.075f,0.075f,hairLight);
         ellipsoid(fb,headX-0.11f,headY+0.025f,headZ-0.15f,0.055f,0.10f,0.055f,hair);
         ellipsoid(fb,headX+0.11f,headY+0.025f,headZ-0.15f,0.055f,0.10f,0.055f,hair);
@@ -790,6 +790,7 @@ static void wake_scene(uint8_t *fb){
         /* Bufanda con un pequeño movimiento al levantarse. */
         float scarf=sinf(frame*0.045f)*0.07f+
                     0.10f*startle+0.035f*settle;
+        float hairSwing=0.018f*sinf(frame*0.052f)+0.035f*startle;
         ellipsoid(fb,-0.76f-scarf,torsoY+0.19f,torsoZ+0.36f,
                   0.12f,0.045f,0.42f,suitLight);
         ellipsoid(fb,-0.57f-scarf*0.7f,torsoY+0.14f,torsoZ+0.48f,
@@ -799,21 +800,26 @@ static void wake_scene(uint8_t *fb){
         approach=approach*approach*approach*(approach*(approach*6.0f-15.0f)+10.0f);
         float catX=2.5f-1.7f*approach, catZ=0.25f+0.45f*approach;
         float catBob=0.025f*sinf(frame*0.042f)+0.025f*startle;
+        float catLook=fminf(1.0f,fmaxf(0.0f,(frame-145.0f)/75.0f));
+        catLook=catLook*catLook*(3.0f-2.0f*catLook);
         float earTwitch=0.035f*sinf(frame*0.13f)*expf(-fmaxf(0.0f,frame-110.0f)*0.018f);
+        float catHeadTilt=0.025f*sinf(frame*0.031f)+0.055f*catLook;
         float tailPhase=frame*0.038f;
         float tailSway=0.095f*sinf(tailPhase);
         float tailLift=0.045f+0.045f*(0.5f+0.5f*sinf(tailPhase*0.82f+0.7f));
         Color catDark=rgb(35,30,53), catMid=rgb(53,45,77), catLight=rgb(87,73,111);
         ellipsoid(fb,catX,0.43f+catBob,catZ,0.29f,0.17f,0.25f,catDark);
         ellipsoid(fb,catX,0.58f+catBob,catZ-0.05f,0.18f,0.15f,0.17f,catMid);
+        ellipsoid(fb,catX,0.69f+catBob+catHeadTilt,catZ-0.11f,0.16f,0.13f,0.15f,catDark);
         ellipsoid(fb,catX-0.13f,0.78f+catBob+earTwitch,catZ-0.08f,0.055f,0.16f,0.055f,catDark);
         ellipsoid(fb,catX+0.13f,0.78f+catBob-earTwitch,catZ-0.08f,0.055f,0.16f,0.055f,catDark);
         ellipsoid(fb,catX-0.13f,0.79f+catBob,catZ-0.13f,0.026f,0.085f,0.018f,rgb(122,81,116));
         ellipsoid(fb,catX+0.13f,0.79f+catBob,catZ-0.13f,0.026f,0.085f,0.018f,rgb(122,81,116));
-        ellipsoid(fb,catX-0.065f,0.61f+catBob,catZ-0.205f,0.026f,0.032f,0.014f,rgb(236,214,155));
-        ellipsoid(fb,catX+0.065f,0.61f+catBob,catZ-0.205f,0.026f,0.032f,0.014f,rgb(236,214,155));
-        ellipsoid(fb,catX-0.065f,0.61f+catBob,catZ-0.220f,0.012f,0.022f,0.008f,rgb(38,31,48));
-        ellipsoid(fb,catX+0.065f,0.61f+catBob,catZ-0.220f,0.012f,0.022f,0.008f,rgb(38,31,48));
+        float catEyeY=0.61f+catBob+0.10f*catLook;
+        ellipsoid(fb,catX-0.065f,catEyeY,catZ-0.205f,0.026f,0.032f,0.014f,rgb(236,214,155));
+        ellipsoid(fb,catX+0.065f,catEyeY,catZ-0.205f,0.026f,0.032f,0.014f,rgb(236,214,155));
+        ellipsoid(fb,catX-0.065f,catEyeY,catZ-0.220f,0.012f,0.022f,0.008f,rgb(38,31,48));
+        ellipsoid(fb,catX+0.065f,catEyeY,catZ-0.220f,0.012f,0.022f,0.008f,rgb(38,31,48));
         ellipsoid(fb,catX,0.565f+catBob,catZ-0.222f,0.035f,0.020f,0.012f,catLight);
         ellipsoid(fb,catX-0.16f,0.30f+catBob,catZ+0.02f,0.055f,0.10f,0.065f,catDark);
         ellipsoid(fb,catX+0.16f,0.30f+catBob,catZ+0.02f,0.055f,0.10f,0.065f,catDark);
@@ -825,12 +831,13 @@ static void wake_scene(uint8_t *fb){
 
         /* Motas y resplandor tenue que anticipan el vinculo gravitatorio. */
         if(cinematic_frame>48){
-            for(int mote=0;mote<7;mote++){
+            for(int mote=0;mote<10;mote++){
                 float phase=frame*0.018f+(float)mote*0.8976f;
-                float mx=-1.65f+0.55f*(float)mote+0.12f*sinf(phase);
-                float my=0.34f+0.20f*(float)(mote%3)+0.09f*sinf(phase*1.4f);
+                float mx=-1.85f+0.43f*(float)mote+0.12f*sinf(phase);
+                float my=0.30f+0.17f*(float)(mote%4)+0.11f*sinf(phase*1.4f);
                 float mz=0.05f+0.10f*cosf(phase);
-                box(fb,mx,my,mz,0.018f,0.018f,0.018f,rgb(190,174,151));
+                float moteSize=0.012f+0.008f*(0.5f+0.5f*sinf(phase*1.7f));
+                box(fb,mx,my,mz,moteSize,moteSize,moteSize,rgb(190,174,151));
             }
         }
         if(cinematic_frame>175){
