@@ -1211,9 +1211,14 @@ static void draw_text_any(uint8_t *fb,int w,int h,int x,int y,const char *s,Colo
     }
 }
 static void map_disc(uint8_t *fb,int w,int h,int cx,int cy,int r,Color c);
-/* Dialogue portrait panel intentionally stays clean until real PNG assets
-   and a tested image-decoding path are integrated. Never draw pixel-art
-   stand-ins for the supplied character illustrations. */
+/* Comic dialogue helpers: hard pixel edges, angled corners and ink shadows. */
+static void dialogue_hline(uint8_t *fb,int x1,int x2,int y,Color c){
+    for(int x=x1;x<=x2;x++)pixel_any(fb,W,H,x,y,c);
+}
+static void dialogue_vline(uint8_t *fb,int x,int y1,int y2,Color c){
+    for(int y=y1;y<=y2;y++)pixel_any(fb,W,H,x,y,c);
+}
+
 
 static const char *dialogue_body(const char *s){const char *p=strchr(s,':');return p?(p[1]==' '?p+2:p+1):s;}
 static const char *dialogue_name(int n){
@@ -1279,28 +1284,57 @@ static void draw_dialogue_portrait(uint8_t *fb,int who){
 }
 static void draw_dialogue_top(uint8_t *fb){
     if(!dialogue || line<0 || line>=(int)(sizeof(talk)/sizeof(talk[0])))return;
-    for(int y=187;y<239;y++)for(int x=7;x<393;x++)pixel_any(fb,W,H,x,y,rgb(24,19,32));
-    for(int x=7;x<393;x++){pixel_any(fb,W,H,x,187,rgb(218,192,153));pixel_any(fb,W,H,x,188,rgb(218,192,153));}
     int who=dialogue_speaker(line);
+    const Color ink=rgb(17,14,27), plum=rgb(43,31,62);
+    const Color violet=rgb(78,57,103), cream=rgb(255,238,202);
+    const Color gold=rgb(239,190,112), pink=rgb(224,119,158);
+    /* Sombra y silueta exterior: la caja vuelve a leerse como una viñeta. */
+    for(int y=181;y<240;y++)for(int x=8;x<394;x++)pixel_any(fb,W,H,x+2,y,ink);
+    for(int y=178;y<238;y++)for(int x=7;x<393;x++)pixel_any(fb,W,H,x,y,plum);
+    /* Marco doble con esquinas recortadas, estilo comic impreso. */
+    dialogue_hline(fb,14,385,178,cream); dialogue_hline(fb,14,385,180,gold);
+    dialogue_vline(fb,7,185,231,cream); dialogue_vline(fb,9,185,231,gold);
+    dialogue_vline(fb,391,185,231,cream); dialogue_vline(fb,389,185,231,gold);
+    dialogue_hline(fb,14,385,236,cream); dialogue_hline(fb,14,385,234,gold);
+    for(int k=0;k<7;k++){
+        pixel_any(fb,W,H,7+k,178+k,cream);
+        pixel_any(fb,W,H,392-k,178+k,cream);
+        pixel_any(fb,W,H,7+k,237-k,cream);
+        pixel_any(fb,W,H,392-k,237-k,cream);
+    }
+    /* Trama discreta de puntos en el fondo, sin competir con la lectura. */
+    for(int y=184;y<232;y+=6)for(int x=91+(y%2)*3;x<383;x+=8)
+        pixel_any(fb,W,H,x,y,rgb(66,49,85));
+    /* Retrato enmarcado, separado del texto como una viñeta lateral. */
+    for(int y=185;y<235;y++)for(int x=15;x<83;x++)pixel_any(fb,W,H,x,y,ink);
+    for(int y=187;y<233;y++)for(int x=17;x<81;x++)pixel_any(fb,W,H,x,y,gold);
+    for(int y=189;y<231;y++)for(int x=19;x<79;x++)pixel_any(fb,W,H,x,y,rgb(58,45,73));
     draw_dialogue_portrait(fb,who);
-    draw_text_any(fb,W,H,91,192,dialogue_name(who),rgb(218,192,153),1,250);
+    /* Placa del hablante con banda superior y remate angular. */
+    for(int y=184;y<198;y++)for(int x=91;x<224;x++)pixel_any(fb,W,H,x,y,ink);
+    for(int y=183;y<195;y++)for(int x=91;x<219;x++)pixel_any(fb,W,H,x,y,violet);
+    for(int y=183;y<185;y++)dialogue_hline(fb,91,219,y,gold);
+    for(int k=0;k<8;k++)pixel_any(fb,W,H,219+k,183+k/2,gold);
+    draw_text_any(fb,W,H,99,187,dialogue_name(who),cream,1,150);
+    /* Cinta de color identifica al personaje que habla. */
+    for(int y=200;y<202;y++)dialogue_hline(fb,92,379,y,pink);
     const char *body=dialogue_body(talk[line]); size_t len=strlen(body);
     size_t shown=(size_t)(dialogue_ticks); if(shown>len)shown=len;
     char visible[256]; if(shown>sizeof(visible)-1)shown=sizeof(visible)-1;
-    memcpy(visible,body,shown); visible[shown]='\0';
-    draw_text_any(fb,W,H,91,202,visible,rgb(255,245,224),2,292);
+    memcpy(visible,body,shown); visible[shown]='\\0';
+    draw_text_any(fb,W,H,96,207,visible,cream,2,278);
+    /* Pequeña cola de bocadillo apuntando desde la placa al retrato. */
+    pixel_any(fb,W,H,86,194,gold); pixel_any(fb,W,H,85,195,gold);
+    pixel_any(fb,W,H,84,196,gold); pixel_any(fb,W,H,83,197,gold);
     if(shown>=len){
-        /* Indicador de avance con pulso y doble chevron, visible sin tapar el texto. */
         int pulse=(dialogue_ticks/12)&1;
-        Color prompt=pulse?rgb(255,224,180):rgb(218,192,153);
-        pixel_any(fb,W,H,376,226,prompt); pixel_any(fb,W,H,377,227,prompt);
-        pixel_any(fb,W,H,378,228,prompt); pixel_any(fb,W,H,379,229,prompt);
-        pixel_any(fb,W,H,380,228,prompt); pixel_any(fb,W,H,381,227,prompt);
-        pixel_any(fb,W,H,382,226,prompt);
-        pixel_any(fb,W,H,376,232,prompt); pixel_any(fb,W,H,377,233,prompt);
-        pixel_any(fb,W,H,378,234,prompt); pixel_any(fb,W,H,379,235,prompt);
-        pixel_any(fb,W,H,380,234,prompt); pixel_any(fb,W,H,381,233,prompt);
-        pixel_any(fb,W,H,382,232,prompt);
+        Color prompt=pulse?cream:gold;
+        pixel_any(fb,W,H,370,222,prompt); pixel_any(fb,W,H,372,224,prompt);
+        pixel_any(fb,W,H,374,226,prompt); pixel_any(fb,W,H,376,224,prompt);
+        pixel_any(fb,W,H,378,222,prompt);
+        pixel_any(fb,W,H,370,229,prompt); pixel_any(fb,W,H,372,231,prompt);
+        pixel_any(fb,W,H,374,233,prompt); pixel_any(fb,W,H,376,231,prompt);
+        pixel_any(fb,W,H,378,229,prompt);
     }
 }
 static void start_dialogue(int first,int last,int after_stage){
