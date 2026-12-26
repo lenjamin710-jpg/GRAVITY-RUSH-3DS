@@ -691,8 +691,8 @@ static void wake_scene(uint8_t *fb){
     /* Despertar anime de Kat: pose en el suelo, incorporacion gradual y reaccion a Dusty. */
     if(cinematic){
         float frame=(float)cinematic_frame;
-        float sit=fminf(1.0f,fmaxf(0.0f,(frame-72.0f)/178.0f));
-        sit=sit*sit*(3.0f-2.0f*sit);
+        float sit=fminf(1.0f,fmaxf(0.0f,(frame-82.0f)/210.0f));
+        sit=sit*sit*sit*(sit*(sit*6.0f-15.0f)+10.0f);
         float breath=0.018f*sinf(frame*0.075f);
         float hipY=0.16f+0.05f*sit+breath;
         float torsoY=0.24f+0.34f*sit+breath;
@@ -745,11 +745,11 @@ static void wake_scene(uint8_t *fb){
         ellipsoid(fb,-0.57f-scarf*0.7f,torsoY+0.14f,torsoZ+0.48f,0.09f,0.035f,0.34f,suit);
 
         /* Dusty espera, mira a Kat y se acerca solo despues de que ella despierta. */
-        float approach=fminf(1.0f,fmaxf(0.0f,(frame-62.0f)/188.0f));
-        approach=approach*approach*(3.0f-2.0f*approach);
+        float approach=fminf(1.0f,fmaxf(0.0f,(frame-75.0f)/255.0f));
+        approach=approach*approach*approach*(approach*(approach*6.0f-15.0f)+10.0f);
         float catX=2.5f-1.7f*approach, catZ=0.25f+0.45f*approach;
-        float catBob=0.045f*sinf(frame*0.060f);
-        float tailSway=0.13f*sinf(frame*0.052f);
+        float catBob=0.025f*sinf(frame*0.042f);
+        float tailSway=0.095f*sinf(frame*0.038f);
         Color catDark=rgb(35,30,53), catMid=rgb(53,45,77), catLight=rgb(87,73,111);
         ellipsoid(fb,catX,0.43f+catBob,catZ,0.29f,0.17f,0.25f,catDark);
         ellipsoid(fb,catX,0.58f+catBob,catZ-0.05f,0.18f,0.15f,0.17f,catMid);
@@ -1701,26 +1701,26 @@ int main(void){
             if(opening_stage==1){
                 /* Montaje en cuatro planos: Kat despierta, Dusty, plano conjunto y
                    plano general que revela el basurero y la escalera. */
-                if(cinematic_frame<112){
-                    float t=(float)cinematic_frame/112.0f;
+                if(cinematic_frame<120){
+                    float t=(float)cinematic_frame/120.0f;
                     px=-0.65f+0.025f*sinf(t*PI);
                     pz=2.0f;
                     camera_y=1.48f+0.018f*sinf((float)cinematic_frame*0.045f);
                     camera_pitch=0.10f;
                     cinematic_focal=350.0f+10.0f*sinf(t*PI);
                     yaw=PI-0.025f+0.018f*t;
-                }else if(cinematic_frame<178){
-                    float t=(float)(cinematic_frame-112)/66.0f;
-                    float ease=t*t*(3.0f-2.0f*t);
+                }else if(cinematic_frame<195){
+                    float t=(float)(cinematic_frame-120)/75.0f;
+                    float ease=t*t*t*(t*(t*6.0f-15.0f)+10.0f);
                     px=-0.65f+2.05f*ease;
                     pz=2.0f;
                     camera_y=1.48f-0.38f*ease;
                     camera_pitch=0.10f+0.035f*ease;
                     cinematic_focal=360.0f-65.0f*ease;
                     yaw=PI-0.007f-0.055f*ease;
-                }else if(cinematic_frame<252){
-                    float t=(float)(cinematic_frame-178)/74.0f;
-                    float ease=t*t*(3.0f-2.0f*t);
+                }else if(cinematic_frame<270){
+                    float t=(float)(cinematic_frame-195)/75.0f;
+                    float ease=t*t*t*(t*(t*6.0f-15.0f)+10.0f);
                     px=1.40f-1.02f*ease;
                     pz=2.0f-2.93f*ease;
                     camera_y=1.10f+0.52f*ease;
@@ -1728,8 +1728,8 @@ int main(void){
                     cinematic_focal=295.0f-72.0f*ease;
                     yaw=PI*(1.0f-ease)+0.085f*ease;
                 }else{
-                    float t=fminf(1.0f,(float)(cinematic_frame-252)/78.0f);
-                    float ease=t*t*(3.0f-2.0f*t);
+                    float t=fminf(1.0f,(float)(cinematic_frame-270)/90.0f);
+                    float ease=t*t*t*(t*(t*6.0f-15.0f)+10.0f);
                     px=0.38f*(1.0f-ease);
                     pz=-0.93f*(1.0f-ease);
                     camera_y=1.62f+0.56f*ease+0.025f*sinf((float)cinematic_frame*0.025f);
@@ -1737,7 +1737,7 @@ int main(void){
                     cinematic_focal=223.0f-48.0f*ease;
                     yaw=0.023f*sinf(t*PI);
                 }
-                if(cinematic_frame>=330){
+                if(cinematic_frame>=360){
                     /* Recuperar coordenadas de juego y entregar el control con una
                        transicion limpia desde el plano general. */
                     cinematic=false; opening_stage=2; chapter_stage=0;
