@@ -1740,7 +1740,10 @@ int main(void){
                 }else if(cinematic_frame<195){
                     float t=(float)(cinematic_frame-120)/75.0f;
                     float ease=t*t*t*(t*(t*6.0f-15.0f)+10.0f);
-                    px=-0.65f+2.05f*ease;
+                    /* La camara cambia de plano, pero Kat permanece en el mismo
+                       anclaje del escenario. Mover px junto con la camara hacia
+                       Dusty dejaba el modelo fuera del encuadre y parecia desaparecer. */
+                    px=-0.65f;
                     pz=2.0f;
                     camera_y=1.48f-0.38f*ease;
                     camera_pitch=0.10f+0.035f*ease;
@@ -1749,8 +1752,9 @@ int main(void){
                 }else if(cinematic_frame<270){
                     float t=(float)(cinematic_frame-195)/75.0f;
                     float ease=t*t*t*(t*(t*6.0f-15.0f)+10.0f);
-                    px=1.40f-1.02f*ease;
-                    pz=2.0f-2.93f*ease;
+                    /* Mantener a Kat dentro del encuadre durante el plano conjunto. */
+                    px=-0.65f;
+                    pz=2.0f;
                     camera_y=1.10f+0.52f*ease;
                     camera_pitch=0.135f+0.055f*ease;
                     cinematic_focal=295.0f-72.0f*ease;
@@ -1758,8 +1762,9 @@ int main(void){
                 }else{
                     float t=fminf(1.0f,(float)(cinematic_frame-270)/90.0f);
                     float ease=t*t*t*(t*(t*6.0f-15.0f)+10.0f);
-                    px=0.38f*(1.0f-ease);
-                    pz=-0.93f*(1.0f-ease);
+                    /* Plano general: el encuadre se abre sin desplazar el actor. */
+                    px=-0.65f;
+                    pz=2.0f;
                     camera_y=1.62f+0.56f*ease+0.025f*sinf((float)cinematic_frame*0.025f);
                     camera_pitch=0.19f+0.045f*ease;
                     cinematic_focal=223.0f-48.0f*ease;
