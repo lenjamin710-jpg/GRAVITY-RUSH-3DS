@@ -700,15 +700,22 @@ static void wake_scene(uint8_t *fb){
         float sit=sitRaw*sitRaw*(3.0f-2.0f*sitRaw);
         float standRaw=fminf(1.0f,fmaxf(0.0f,(frame-218.0f)/126.0f));
         float stand=standRaw*standRaw*(3.0f-2.0f*standRaw);
-        float look=fminf(1.0f,fmaxf(0.0f,(frame-95.0f)/65.0f));
-        float breath=0.014f*sinf(frame*0.075f);
+        float lookRaw=fminf(1.0f,fmaxf(0.0f,(frame-95.0f)/65.0f));
+        float look=lookRaw*lookRaw*(3.0f-2.0f*lookRaw);
+        /* Reaccion al despertar: sobresalto corto, pausa de confusion y
+           pequeño reajuste corporal al terminar de ponerse de pie. */
+        float startle=expf(-((frame-91.0f)*(frame-91.0f))/150.0f);
+        float settle=expf(-fmaxf(0.0f,frame-344.0f)*0.055f)*
+                     sinf(fmaxf(0.0f,frame-344.0f)*0.19f);
+        float breath=(0.012f+0.010f*look)*sinf(frame*0.075f);
+        float bodyReact=0.045f*startle+0.035f*settle;
         Color suit=rgb(37,31,48),suitLight=rgb(65,49,69);
         Color hair=rgb(230,177,73),hairLight=rgb(250,211,125);
         Color skin=rgb(237,190,160),red=rgb(170,38,58),gold=rgb(208,157,75);
 
         /* Caderas y piernas pasan de extendidas a una postura vertical estable. */
-        float hipY=0.16f+0.39f*sit+0.22f*stand+breath;
-        float hipZ=1.52f-0.20f*sit-0.48f*stand;
+        float hipY=0.16f+0.39f*sit+0.22f*stand+breath+bodyReact*0.35f;
+        float hipZ=1.52f-0.20f*sit-0.48f*stand-0.045f*startle;
         ellipsoid(fb,-0.65f,hipY,hipZ,0.25f,0.14f+0.08f*stand,0.34f-0.20f*stand,suit);
         for(int side=-1;side<=1;side+=2){
             float lx=-0.65f+(float)side*(0.14f+0.015f*stand);
@@ -726,8 +733,8 @@ static void wake_scene(uint8_t *fb){
             0.28f,0.035f,0.25f,gold);
 
         /* El torso se levanta despues de que Kat se apoya con ambas manos. */
-        float torsoY=0.24f+0.34f*sit+0.54f*stand+breath;
-        float torsoZ=1.20f-0.12f*sit-0.10f*stand;
+        float torsoY=0.24f+0.34f*sit+0.54f*stand+breath+bodyReact;
+        float torsoZ=1.20f-0.12f*sit-0.10f*stand-0.075f*startle+0.035f*settle;
         ellipsoid(fb,-0.65f,torsoY,torsoZ,
                   0.25f,0.17f+0.12f*stand,0.36f-0.19f*stand,suit);
         ellipsoid(fb,-0.65f,torsoY+0.12f,torsoZ-0.12f,
@@ -740,8 +747,8 @@ static void wake_scene(uint8_t *fb){
         /* Brazos: manos al suelo durante la incorporacion y luego relajados. */
         for(int side=-1;side<=1;side+=2){
             float sx=-0.65f+(float)side*(0.30f-0.04f*stand);
-            float elbowY=0.24f+0.16f*sit+0.40f*stand;
-            float elbowZ=1.10f-0.18f*sit-0.04f*stand;
+            float elbowY=0.24f+0.16f*sit+0.40f*stand+0.045f*startle;
+            float elbowZ=1.10f-0.18f*sit-0.04f*stand-0.08f*startle;
             ellipsoid(fb,sx,elbowY,elbowZ,0.075f,0.075f+0.055f*stand,
                       0.35f-0.25f*stand,suit);
             ellipsoid(fb,sx,0.075f+0.12f*sit+0.72f*stand,
@@ -754,9 +761,10 @@ static void wake_scene(uint8_t *fb){
         }
 
         /* Cabeza: primero mira al cielo, luego busca a Dusty y finalmente se orienta. */
-        float headY=torsoY+0.20f+0.08f*sit+0.13f*stand;
-        float headZ=0.72f+0.20f*sit-0.08f*stand;
-        float headX=-0.65f+0.035f*look;
+        float headY=torsoY+0.20f+0.08f*sit+0.13f*stand+
+                    0.035f*startle+0.018f*sinf(frame*0.11f)*look;
+        float headZ=0.72f+0.20f*sit-0.08f*stand+0.045f*startle;
+        float headX=-0.65f+0.035f*look+0.025f*startle;
         ellipsoid(fb,headX,headY,headZ,0.19f,0.19f,0.18f,skin);
         ellipsoid(fb,headX,headY+0.14f,headZ+0.045f,0.205f,0.075f,0.19f,hair);
         ellipsoid(fb,headX-0.17f,headY-0.025f,headZ+0.045f,0.055f,0.24f,0.085f,hair);
@@ -780,7 +788,8 @@ static void wake_scene(uint8_t *fb){
         ellipsoid(fb,headX,headY-0.060f,headZ-0.181f,0.022f,0.009f,0.008f,rgb(137,65,78));
 
         /* Bufanda con un pequeño movimiento al levantarse. */
-        float scarf=sinf(frame*0.045f)*0.07f;
+        float scarf=sinf(frame*0.045f)*0.07f+
+                    0.10f*startle+0.035f*settle;
         ellipsoid(fb,-0.76f-scarf,torsoY+0.19f,torsoZ+0.36f,
                   0.12f,0.045f,0.42f,suitLight);
         ellipsoid(fb,-0.57f-scarf*0.7f,torsoY+0.14f,torsoZ+0.48f,
@@ -789,15 +798,16 @@ static void wake_scene(uint8_t *fb){
         float approach=fminf(1.0f,fmaxf(0.0f,(frame-75.0f)/255.0f));
         approach=approach*approach*approach*(approach*(approach*6.0f-15.0f)+10.0f);
         float catX=2.5f-1.7f*approach, catZ=0.25f+0.45f*approach;
-        float catBob=0.025f*sinf(frame*0.042f);
+        float catBob=0.025f*sinf(frame*0.042f)+0.025f*startle;
+        float earTwitch=0.035f*sinf(frame*0.13f)*expf(-fmaxf(0.0f,frame-110.0f)*0.018f);
         float tailPhase=frame*0.038f;
         float tailSway=0.095f*sinf(tailPhase);
         float tailLift=0.045f+0.045f*(0.5f+0.5f*sinf(tailPhase*0.82f+0.7f));
         Color catDark=rgb(35,30,53), catMid=rgb(53,45,77), catLight=rgb(87,73,111);
         ellipsoid(fb,catX,0.43f+catBob,catZ,0.29f,0.17f,0.25f,catDark);
         ellipsoid(fb,catX,0.58f+catBob,catZ-0.05f,0.18f,0.15f,0.17f,catMid);
-        ellipsoid(fb,catX-0.13f,0.78f+catBob,catZ-0.08f,0.055f,0.16f,0.055f,catDark);
-        ellipsoid(fb,catX+0.13f,0.78f+catBob,catZ-0.08f,0.055f,0.16f,0.055f,catDark);
+        ellipsoid(fb,catX-0.13f,0.78f+catBob+earTwitch,catZ-0.08f,0.055f,0.16f,0.055f,catDark);
+        ellipsoid(fb,catX+0.13f,0.78f+catBob-earTwitch,catZ-0.08f,0.055f,0.16f,0.055f,catDark);
         ellipsoid(fb,catX-0.13f,0.79f+catBob,catZ-0.13f,0.026f,0.085f,0.018f,rgb(122,81,116));
         ellipsoid(fb,catX+0.13f,0.79f+catBob,catZ-0.13f,0.026f,0.085f,0.018f,rgb(122,81,116));
         ellipsoid(fb,catX-0.065f,0.61f+catBob,catZ-0.205f,0.026f,0.032f,0.014f,rgb(236,214,155));
