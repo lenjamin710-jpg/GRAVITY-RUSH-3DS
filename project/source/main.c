@@ -786,8 +786,18 @@ static void wake_scene(uint8_t *fb){
         float gazeX=0.008f*sinf(frame*0.021f)+0.018f*look;
         float surprise=expf(-((frame-150.0f)*(frame-150.0f))/95.0f);
         float eyeOpen=blink*(1.0f+0.48f*surprise);
+        /* Ojos expresivos: mirada, sorpresa y parpadeo quedan ligados al gesto. */
         ellipsoid(fb,headX-0.065f+gazeX,headY+0.015f,headZ-0.171f,0.027f,0.034f*eyeOpen,0.012f,rgb(183,43,72));
         ellipsoid(fb,headX+0.065f+gazeX,headY+0.015f,headZ-0.171f,0.027f,0.034f*eyeOpen,0.012f,rgb(183,43,72));
+        /* Cejas y boca animadas: Kat pasa del desconcierto a la sorpresa. */
+        float browLift=0.012f+0.025f*surprise+0.006f*sinf(frame*0.035f);
+        ellipsoid(fb,headX-0.066f+gazeX,headY+0.071f+browLift,headZ-0.166f,
+                  0.047f,0.010f,0.012f,rgb(119,71,66));
+        ellipsoid(fb,headX+0.066f+gazeX,headY+0.071f+browLift,headZ-0.166f,
+                  0.047f,0.010f,0.012f,rgb(119,71,66));
+        float mouthOpen=0.006f+0.025f*surprise;
+        ellipsoid(fb,headX+0.012f,headY-0.061f,headZ-0.190f,
+                  0.026f, mouthOpen,0.009f,rgb(119,48,63));
         ellipsoid(fb,headX,headY-0.060f,headZ-0.181f,0.022f,0.009f,0.008f,rgb(137,65,78));
 
         /* Bufanda con un pequeño movimiento al levantarse. */
