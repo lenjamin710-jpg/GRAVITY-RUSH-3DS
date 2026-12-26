@@ -712,7 +712,7 @@ static void wake_scene(uint8_t *fb){
             float legRY=0.085f+0.28f*stand;
             float legRZ=0.46f-0.36f*stand;
             ellipsoid(fb,lx,legY,legZ,0.085f,legRY,legRZ,suit);
-            ellipsoid(fb,lx,0.105f+0.34f*stand,2.20f-1.00f*stand,
+            ellipsoid(fb,lx,0.105f,2.20f-1.00f*stand,
                       0.105f,0.075f+0.025f*stand,0.19f-0.10f*stand,suitLight);
             ellipsoid(fb,lx,0.42f+0.27f*stand,1.43f-0.45f*stand,
                       0.105f,0.025f,0.09f,gold);
