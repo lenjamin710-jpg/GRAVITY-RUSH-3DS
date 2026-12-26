@@ -809,27 +809,46 @@ static void wake_scene(uint8_t *fb){
         float tailPhase=frame*0.038f;
         float tailSway=0.095f*sinf(tailPhase);
         float tailLift=0.045f+0.045f*(0.5f+0.5f*sinf(tailPhase*0.82f+0.7f));
+        /* Microactuacion felina: respiracion, parpadeo y patas que se acomodan. */
+        float catBreath=0.009f*sinf(frame*0.071f+0.8f);
+        float catBlinkPhase=fmodf(frame+31.0f,163.0f);
+        float catBlink=(catBlinkPhase>154.0f && catBlinkPhase<157.0f)?0.22f:1.0f;
+        float pawShift=0.018f*sinf(frame*0.052f+1.1f);
+        float tailTip=0.075f*sinf(tailPhase*1.22f+0.9f);
         Color catDark=rgb(35,30,53), catMid=rgb(53,45,77), catLight=rgb(87,73,111);
-        ellipsoid(fb,catX,0.43f+catBob,catZ,0.29f,0.17f,0.25f,catDark);
-        ellipsoid(fb,catX,0.58f+catBob,catZ-0.05f,0.18f,0.15f,0.17f,catMid);
+        ellipsoid(fb,catX,0.43f+catBob+catBreath,catZ,0.29f,0.17f,0.25f,catDark);
+        ellipsoid(fb,catX,0.58f+catBob+catBreath,catZ-0.05f,0.18f,0.15f,0.17f,catMid);
         ellipsoid(fb,catX,0.69f+catBob+catHeadTilt,catZ-0.11f,0.16f,0.13f,0.15f,catDark);
         ellipsoid(fb,catX-0.13f,0.78f+catBob+earTwitch,catZ-0.08f,0.055f,0.16f,0.055f,catDark);
         ellipsoid(fb,catX+0.13f,0.78f+catBob-earTwitch,catZ-0.08f,0.055f,0.16f,0.055f,catDark);
         ellipsoid(fb,catX-0.13f,0.79f+catBob,catZ-0.13f,0.026f,0.085f,0.018f,rgb(122,81,116));
         ellipsoid(fb,catX+0.13f,0.79f+catBob,catZ-0.13f,0.026f,0.085f,0.018f,rgb(122,81,116));
         float catEyeY=0.61f+catBob+0.10f*catLook;
-        ellipsoid(fb,catX-0.065f,catEyeY,catZ-0.205f,0.026f,0.032f,0.014f,rgb(236,214,155));
-        ellipsoid(fb,catX+0.065f,catEyeY,catZ-0.205f,0.026f,0.032f,0.014f,rgb(236,214,155));
-        ellipsoid(fb,catX-0.065f,catEyeY,catZ-0.220f,0.012f,0.022f,0.008f,rgb(38,31,48));
-        ellipsoid(fb,catX+0.065f,catEyeY,catZ-0.220f,0.012f,0.022f,0.008f,rgb(38,31,48));
+        ellipsoid(fb,catX-0.065f,catEyeY,catZ-0.205f,0.026f,0.032f*catBlink,0.014f,rgb(236,214,155));
+        ellipsoid(fb,catX+0.065f,catEyeY,catZ-0.205f,0.026f,0.032f*catBlink,0.014f,rgb(236,214,155));
+        ellipsoid(fb,catX-0.065f,catEyeY,catZ-0.220f,0.012f,0.022f*catBlink,0.008f,rgb(38,31,48));
+        ellipsoid(fb,catX+0.065f,catEyeY,catZ-0.220f,0.012f,0.022f*catBlink,0.008f,rgb(38,31,48));
         ellipsoid(fb,catX,0.565f+catBob,catZ-0.222f,0.035f,0.020f,0.012f,catLight);
+        /* Hocico y bigotes pixelados para que la cara de Dusty se lea mejor. */
+        ellipsoid(fb,catX,0.545f+catBob,catZ-0.238f,0.024f,0.013f,0.010f,rgb(185,145,160));
+        for(int whisker=-1;whisker<=1;whisker+=2){
+            ellipsoid(fb,catX+(float)whisker*0.105f,0.548f+catBob,catZ-0.226f,
+                      0.055f,0.006f,0.006f,catLight);
+        }
         ellipsoid(fb,catX-0.16f,0.30f+catBob,catZ+0.02f,0.055f,0.10f,0.065f,catDark);
         ellipsoid(fb,catX+0.16f,0.30f+catBob,catZ+0.02f,0.055f,0.10f,0.065f,catDark);
+        /* Patas delanteras con un pequeño cambio de apoyo durante la espera. */
+        ellipsoid(fb,catX-0.13f,0.29f+catBob+pawShift,catZ-0.13f,
+                  0.065f,0.095f,0.075f,catMid);
+        ellipsoid(fb,catX+0.13f,0.29f+catBob-pawShift,catZ-0.13f,
+                  0.065f,0.095f,0.075f,catMid);
         /* Cola en dos segmentos con desfase: movimiento continuo y suave. */
         ellipsoid(fb,catX+0.25f+tailSway,0.47f+catBob,catZ+0.20f,
                   0.18f,0.055f,0.06f,catMid);
         ellipsoid(fb,catX+0.39f+tailSway*1.35f,0.50f+catBob+tailLift,
                   catZ+0.24f,0.13f,0.045f,0.05f,catLight);
+        ellipsoid(fb,catX+0.50f+tailSway*1.65f,0.50f+catBob+tailLift+tailTip,
+                  catZ+0.27f,0.075f,0.035f,0.038f,catDark);
 
         /* Motas y resplandor tenue que anticipan el vinculo gravitatorio. */
         if(cinematic_frame>48){
