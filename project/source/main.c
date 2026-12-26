@@ -1306,12 +1306,16 @@ static const char *dialogue_name(int n){
     if(n==4)return "NEVI"; if(n==5)return "TUTORIAL"; if(n==6)return "CAPITULO 1"; return "KAT";
 }
 static int dialogue_speaker(int n){
-    if(n==1 || n==24 || n==27)return 1;
-    if(n==25)return 6;
-    if(n==6 || n==8 || n==20)return 2;
-    if(n==16 || n==17 || n==19)return 3;
-    if(n==15)return 4;
-    if(n==9 || n==10 || n==11 || n==13)return 5;
+    /* El hablante se obtiene del prefijo real de cada linea, no de su
+       numero: asi el retrato y el nombre nunca se desincronizan del texto. */
+    if(n<0 || n>=(int)(sizeof(talk)/sizeof(talk[0])))return 0;
+    const char *s=talk[n];
+    if(!strncmp(s,"DUSTY:",6))return 1;
+    if(!strncmp(s,"AUJEAN:",7))return 2;
+    if(!strncmp(s,"EUGIE:",6))return 3;
+    if(!strncmp(s,"NEVI:",5))return 4;
+    if(!strncmp(s,"TUTORIAL:",9))return 5;
+    if(!strncmp(s,"CAPITULO 1:",11))return 6;
     return 0;
 }
 static void draw_dialogue_portrait(uint8_t *fb,int who){
