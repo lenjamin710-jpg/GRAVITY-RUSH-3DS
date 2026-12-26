@@ -788,7 +788,7 @@ static void wake_scene(uint8_t *fb){
                     0.045f,0.045f,0.045f,rgb(151,205,239));
             }
         }
-    }    } else if(opening_stage==2){
+    } else if(opening_stage==2){
         /* Dusty permanece visible al tomar el control; espera junto a Kat y
            conserva un pequeño movimiento de respiracion/cola. */
         float bob=0.035f*sinf(anim_time*2.8f);
