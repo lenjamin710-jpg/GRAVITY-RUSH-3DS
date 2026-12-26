@@ -766,9 +766,17 @@ static void wake_scene(uint8_t *fb){
         ellipsoid(fb,headX,headY+0.085f,headZ-0.115f,0.17f,0.075f,0.075f,hairLight);
         ellipsoid(fb,headX-0.11f,headY+0.025f,headZ-0.15f,0.055f,0.10f,0.055f,hair);
         ellipsoid(fb,headX+0.11f,headY+0.025f,headZ-0.15f,0.055f,0.10f,0.055f,hair);
-        float blink=(frame<112.0f)?0.10f:((fmodf(frame,151.0f)>145.0f)?0.30f:1.0f);
-        ellipsoid(fb,headX-0.065f,headY+0.015f,headZ-0.171f,0.027f,0.034f*blink,0.012f,rgb(183,43,72));
-        ellipsoid(fb,headX+0.065f,headY+0.015f,headZ-0.171f,0.027f,0.034f*blink,0.012f,rgb(183,43,72));
+        /* Parpadeo breve y natural: ojos abiertos al despertar, cierre
+           corto cada cierto tiempo en vez de mantenerlos casi cerrados. */
+        float blinkPhase=fmodf(frame+18.0f,137.0f);
+        float blink=1.0f;
+        if(blinkPhase>130.0f && blinkPhase<133.0f)
+            blink=0.18f;
+        else if(blinkPhase>=133.0f && blinkPhase<134.5f)
+            blink=0.48f;
+        float gazeX=0.008f*sinf(frame*0.021f)+0.018f*look;
+        ellipsoid(fb,headX-0.065f+gazeX,headY+0.015f,headZ-0.171f,0.027f,0.034f*blink,0.012f,rgb(183,43,72));
+        ellipsoid(fb,headX+0.065f+gazeX,headY+0.015f,headZ-0.171f,0.027f,0.034f*blink,0.012f,rgb(183,43,72));
         ellipsoid(fb,headX,headY-0.060f,headZ-0.181f,0.022f,0.009f,0.008f,rgb(137,65,78));
 
         /* Bufanda con un pequeño movimiento al levantarse. */
@@ -782,7 +790,9 @@ static void wake_scene(uint8_t *fb){
         approach=approach*approach*approach*(approach*(approach*6.0f-15.0f)+10.0f);
         float catX=2.5f-1.7f*approach, catZ=0.25f+0.45f*approach;
         float catBob=0.025f*sinf(frame*0.042f);
-        float tailSway=0.095f*sinf(frame*0.038f);
+        float tailPhase=frame*0.038f;
+        float tailSway=0.095f*sinf(tailPhase);
+        float tailLift=0.045f+0.045f*(0.5f+0.5f*sinf(tailPhase*0.82f+0.7f));
         Color catDark=rgb(35,30,53), catMid=rgb(53,45,77), catLight=rgb(87,73,111);
         ellipsoid(fb,catX,0.43f+catBob,catZ,0.29f,0.17f,0.25f,catDark);
         ellipsoid(fb,catX,0.58f+catBob,catZ-0.05f,0.18f,0.15f,0.17f,catMid);
@@ -797,8 +807,11 @@ static void wake_scene(uint8_t *fb){
         ellipsoid(fb,catX,0.565f+catBob,catZ-0.222f,0.035f,0.020f,0.012f,catLight);
         ellipsoid(fb,catX-0.16f,0.30f+catBob,catZ+0.02f,0.055f,0.10f,0.065f,catDark);
         ellipsoid(fb,catX+0.16f,0.30f+catBob,catZ+0.02f,0.055f,0.10f,0.065f,catDark);
-        ellipsoid(fb,catX+0.25f+tailSway,0.47f+catBob,catZ+0.20f,0.18f,0.055f,0.06f,catMid);
-        ellipsoid(fb,catX+0.39f+tailSway*1.35f,0.56f+catBob+tailSway*0.25f,catZ+0.24f,0.13f,0.045f,0.05f,catLight);
+        /* Cola en dos segmentos con desfase: movimiento continuo y suave. */
+        ellipsoid(fb,catX+0.25f+tailSway,0.47f+catBob,catZ+0.20f,
+                  0.18f,0.055f,0.06f,catMid);
+        ellipsoid(fb,catX+0.39f+tailSway*1.35f,0.50f+catBob+tailLift,
+                  catZ+0.24f,0.13f,0.045f,0.05f,catLight);
 
         /* Motas y resplandor tenue que anticipan el vinculo gravitatorio. */
         if(cinematic_frame>48){
