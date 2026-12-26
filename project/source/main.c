@@ -835,6 +835,18 @@ static void wake_scene(uint8_t *fb){
         ellipsoid(fb,catX,0.55f+bob,catZ,0.34f+0.035f*glow,0.23f,0.31f,
                   rgb(43+(int)(9*glow),47+(int)(15*glow),69+(int)(25*glow)));
     }
+    /* Motas de polvo suspendidas: dan profundidad al basurero sin tapar a Kat.
+       Cada particula usa una trayectoria suave y determinista para evitar parpadeos. */
+    for(int i=0;i<12;i++){
+        float phase=anim_time*0.72f+(float)i*1.731f;
+        float mx=-7.0f+(float)((i*37)%140)*0.1f+0.12f*sinf(phase);
+        float my=0.72f+(float)((i*19)%34)*0.105f+0.10f*sinf(phase*0.83f);
+        float mz=-8.0f+(float)((i*23)%145)*0.1f;
+        float pulse=0.5f+0.5f*sinf(phase*1.4f);
+        int warm=(int)(18.0f+20.0f*pulse);
+        ellipsoid(fb,mx,my,mz,0.025f,0.025f,0.025f,
+                  rgb(116+warm,105+(int)(warm*0.72f),96+(int)(warm*0.48f)));
+    }
 }
 /* Colisiones circulares del basurero: los residuos son solidos y
    la velocidad tangencial se conserva para que Kat no se quede pegada. */
