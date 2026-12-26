@@ -1704,29 +1704,29 @@ int main(void){
                 if(cinematic_frame<112){
                     float t=(float)cinematic_frame/112.0f;
                     px=-0.65f+0.025f*sinf(t*PI);
-                    pz=-1.55f;
+                    pz=2.0f;
                     camera_y=1.48f+0.018f*sinf((float)cinematic_frame*0.045f);
                     camera_pitch=0.10f;
                     cinematic_focal=350.0f+10.0f*sinf(t*PI);
-                    yaw=-0.025f+0.018f*t;
+                    yaw=PI-0.025f+0.018f*t;
                 }else if(cinematic_frame<178){
                     float t=(float)(cinematic_frame-112)/66.0f;
                     float ease=t*t*(3.0f-2.0f*t);
                     px=-0.65f+2.05f*ease;
-                    pz=-1.55f+0.20f*ease;
+                    pz=2.0f;
                     camera_y=1.48f-0.38f*ease;
                     camera_pitch=0.10f+0.035f*ease;
                     cinematic_focal=360.0f-65.0f*ease;
-                    yaw=-0.007f-0.055f*ease;
+                    yaw=PI-0.007f-0.055f*ease;
                 }else if(cinematic_frame<252){
                     float t=(float)(cinematic_frame-178)/74.0f;
                     float ease=t*t*(3.0f-2.0f*t);
                     px=1.40f-1.02f*ease;
-                    pz=-1.35f+0.42f*ease;
+                    pz=2.0f-2.93f*ease;
                     camera_y=1.10f+0.52f*ease;
                     camera_pitch=0.135f+0.055f*ease;
                     cinematic_focal=295.0f-72.0f*ease;
-                    yaw=-0.062f+0.085f*ease;
+                    yaw=PI*(1.0f-ease)+0.085f*ease;
                 }else{
                     float t=fminf(1.0f,(float)(cinematic_frame-252)/78.0f);
                     float ease=t*t*(3.0f-2.0f*t);
