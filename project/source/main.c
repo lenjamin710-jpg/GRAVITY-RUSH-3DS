@@ -63,7 +63,7 @@ static const char *talk[]={
  "DUSTY: Miau.",
  "KAT: Estoy bien...? No recuerdo como llegue aqui.",
  "KAT: No recuerdo nada. Primero debo orientarme.",
- "KAT: No recuerdo nada. Primero debo orientarme.",
+ "KAT: Necesito encontrar una salida de este lugar.",
  "KAT: Ese gato... me esta siguiendo. Tu hiciste esto?",
  "AUJEAN: Tu! Necesito ayuda. Mi hijo, Eugie, sigue ahi abajo.",
  "KAT: Tranquilo. Lo encontrare y lo traere de vuelta.",
@@ -1288,16 +1288,16 @@ static const char *dialogue_name(int n){
     if(n==4)return "NEVI"; if(n==5)return "TUTORIAL"; if(n==6)return "CAPITULO 1"; return "KAT";
 }
 static int dialogue_speaker(int n){
-    if(n==1 || n==24)return 1;
+    if(n==1 || n==24 || n==27)return 1;
     if(n==25)return 6;
     if(n==6 || n==8 || n==20)return 2;
-    if(n==16 || n==17 || n==19)return 3;
+    if(n==16 || n==17)return 3;
     if(n==15)return 4;
     if(n==9 || n==10 || n==11 || n==13)return 5;
     return 0;
 }
 static void draw_dialogue_top(uint8_t *fb){
-    if(!dialogue || line<0 || line>=26)return;
+    if(!dialogue || line<0 || line>=29)return;
     int who=dialogue_speaker(line);
     /* Viñeta inferior estilo comic: marco doble, trama y caja de diálogo. */
     for(int y=181;y<240;y++)for(int x=4;x<396;x++)
@@ -1339,7 +1339,7 @@ static void draw_dialogue_top(uint8_t *fb){
     size_t shown=(size_t)(dialogue_ticks); if(shown>len)shown=len;
     char visible[256]; if(shown>sizeof(visible)-1)shown=sizeof(visible)-1;
     memcpy(visible,body,shown); visible[shown]='\0';
-    draw_text_any(fb,W,H,98,211,visible,rgb(35,28,43),1,270);
+    draw_text_any(fb,W,H,98,207,visible,rgb(35,28,43),1,276);
     if(shown>=len && ((dialogue_ticks/24)&1)==0){
         pixel_any(fb,W,H,373,222,rgb(190,73,119));
         pixel_any(fb,W,H,374,223,rgb(190,73,119));
