@@ -688,62 +688,90 @@ static void wake_scene(uint8_t *fb){
         float x=-0.80f+(float)ornament*0.40f;
         box(fb,x,3.17f,-8.78f,0.12f,0.055f,0.055f,rgb(174,142,112));
     }
-    /* Despertar anime de Kat: pose en el suelo, incorporacion gradual y reaccion a Dusty. */
+    /* Kat: despierta tumbada, se incorpora apoyandose en los brazos y se pone de pie. */
     if(cinematic){
         float frame=(float)cinematic_frame;
-        float sit=fminf(1.0f,fmaxf(0.0f,(frame-82.0f)/210.0f));
-        sit=sit*sit*sit*(sit*(sit*6.0f-15.0f)+10.0f);
-        float breath=0.018f*sinf(frame*0.075f);
-        float hipY=0.16f+0.05f*sit+breath;
-        float torsoY=0.24f+0.34f*sit+breath;
-        float torsoZ=1.20f-0.12f*sit;
-        Color suit=rgb(37,31,48), suitLight=rgb(65,49,69);
-        Color hair=rgb(230,177,73), hairLight=rgb(250,211,125);
-        Color skin=rgb(237,190,160), red=rgb(170,38,58), gold=rgb(208,157,75);
+        float sitRaw=fminf(1.0f,fmaxf(0.0f,(frame-82.0f)/118.0f));
+        float sit=sitRaw*sitRaw*(3.0f-2.0f*sitRaw);
+        float standRaw=fminf(1.0f,fmaxf(0.0f,(frame-218.0f)/126.0f));
+        float stand=standRaw*standRaw*(3.0f-2.0f*standRaw);
+        float look=fminf(1.0f,fmaxf(0.0f,(frame-95.0f)/65.0f));
+        float breath=0.014f*sinf(frame*0.075f);
+        Color suit=rgb(37,31,48),suitLight=rgb(65,49,69);
+        Color hair=rgb(230,177,73),hairLight=rgb(250,211,125);
+        Color skin=rgb(237,190,160),red=rgb(170,38,58),gold=rgb(208,157,75);
 
-        /* Caderas y piernas extendidas: Kat empieza tumbada, no en pose de pie. */
-        ellipsoid(fb,-0.65f,hipY,1.52f,0.25f,0.14f,0.34f,suit);
-        ellipsoid(fb,-0.79f,0.15f,1.83f,0.085f,0.085f,0.48f,suit);
-        ellipsoid(fb,-0.51f,0.15f,1.83f,0.085f,0.085f,0.48f,suit);
-        ellipsoid(fb,-0.79f,0.105f,2.20f,0.105f,0.075f,0.19f,suitLight);
-        ellipsoid(fb,-0.51f,0.105f,2.20f,0.105f,0.075f,0.19f,suitLight);
-        box(fb,-0.65f,hipY+0.12f,1.47f,0.28f,0.035f,0.25f,gold);
+        /* Caderas y piernas pasan de extendidas a una postura vertical estable. */
+        float hipY=0.16f+0.39f*sit+0.22f*stand+breath;
+        float hipZ=1.52f-0.20f*sit-0.48f*stand;
+        ellipsoid(fb,-0.65f,hipY,hipZ,0.25f,0.14f+0.08f*stand,0.34f-0.20f*stand,suit);
+        for(int side=-1;side<=1;side+=2){
+            float lx=-0.65f+(float)side*(0.14f+0.015f*stand);
+            float legY=0.15f+0.36f*stand;
+            float legZ=1.83f-0.55f*stand;
+            float legRY=0.085f+0.28f*stand;
+            float legRZ=0.46f-0.36f*stand;
+            ellipsoid(fb,lx,legY,legZ,0.085f,legRY,legRZ,suit);
+            ellipsoid(fb,lx,0.105f+0.34f*stand,2.20f-1.00f*stand,
+                      0.105f,0.075f+0.025f*stand,0.19f-0.10f*stand,suitLight);
+            ellipsoid(fb,lx,0.42f+0.27f*stand,1.43f-0.45f*stand,
+                      0.105f,0.025f,0.09f,gold);
+        }
+        box(fb,-0.65f,hipY+0.12f-0.05f*stand,hipZ-0.05f*stand,
+            0.28f,0.035f,0.25f,gold);
 
-        /* Torso y cuello suben progresivamente; los brazos pasan de reposo a apoyo. */
-        ellipsoid(fb,-0.65f,torsoY,torsoZ,0.25f,0.17f+0.035f*sit,0.36f-0.10f*sit,suit);
-        ellipsoid(fb,-0.65f,torsoY+0.12f,torsoZ-0.12f,0.18f,0.055f,0.08f,red);
-        ellipsoid(fb,-0.65f,torsoY+0.075f,torsoZ-0.16f,0.12f,0.025f,0.035f,gold);
-        ellipsoid(fb,-0.65f,torsoY+0.22f,torsoZ-0.02f,0.085f,0.12f,0.09f,skin);
-        float armY=0.19f+0.13f*sit;
-        float armZ=1.10f-0.18f*sit;
-        ellipsoid(fb,-0.88f,torsoY-0.035f,torsoZ-0.08f,0.085f,0.11f,0.13f,suitLight);
-        ellipsoid(fb,-0.94f,armY,armZ,0.075f,0.075f,0.38f,suit);
-        ellipsoid(fb,-0.98f,0.075f+0.11f*sit,0.78f+0.10f*sit,0.085f,0.055f,0.10f,skin);
-        ellipsoid(fb,-0.42f,torsoY-0.035f,torsoZ-0.08f,0.085f,0.11f,0.13f,suitLight);
-        ellipsoid(fb,-0.36f,armY,armZ,0.075f,0.075f,0.38f,suit);
-        ellipsoid(fb,-0.32f,0.075f+0.11f*sit,0.78f+0.10f*sit,0.085f,0.055f,0.10f,skin);
+        /* El torso se levanta despues de que Kat se apoya con ambas manos. */
+        float torsoY=0.24f+0.34f*sit+0.54f*stand+breath;
+        float torsoZ=1.20f-0.12f*sit-0.10f*stand;
+        ellipsoid(fb,-0.65f,torsoY,torsoZ,
+                  0.25f,0.17f+0.12f*stand,0.36f-0.19f*stand,suit);
+        ellipsoid(fb,-0.65f,torsoY+0.12f,torsoZ-0.12f,
+                  0.18f,0.055f+0.035f*stand,0.08f,red);
+        ellipsoid(fb,-0.65f,torsoY+0.075f,torsoZ-0.16f,
+                  0.12f,0.025f,0.035f,gold);
+        ellipsoid(fb,-0.65f,torsoY+0.22f+0.04f*stand,torsoZ-0.02f,
+                  0.085f,0.12f,0.09f,skin);
 
-        /* Rostro de Kat, ojos rojos, flequillo y mechones largos rubios. */
-        float headY=torsoY+0.20f+0.08f*sit;
-        float headZ=0.72f+0.20f*sit;
-        ellipsoid(fb,-0.65f,headY,headZ,0.19f,0.19f,0.18f,skin);
-        ellipsoid(fb,-0.65f,headY+0.14f,headZ+0.045f,0.205f,0.075f,0.19f,hair);
-        ellipsoid(fb,-0.82f,headY-0.025f,headZ+0.045f,0.055f,0.24f,0.085f,hair);
-        ellipsoid(fb,-0.48f,headY-0.025f,headZ+0.045f,0.055f,0.24f,0.085f,hair);
-        ellipsoid(fb,-0.77f,headY-0.14f,headZ+0.29f,0.075f,0.12f,0.43f,hair);
-        ellipsoid(fb,-0.53f,headY-0.14f,headZ+0.31f,0.075f,0.12f,0.43f,hairLight);
-        ellipsoid(fb,-0.65f,headY+0.085f,headZ-0.115f,0.17f,0.075f,0.075f,hairLight);
-        ellipsoid(fb,-0.76f,headY+0.025f,headZ-0.15f,0.055f,0.10f,0.055f,hair);
-        ellipsoid(fb,-0.54f,headY+0.025f,headZ-0.15f,0.055f,0.10f,0.055f,hair);
-        float blink=(cinematic_frame<112)?0.10f:((cinematic_frame%151>145)?0.30f:1.0f);
-        ellipsoid(fb,-0.715f,headY+0.015f,headZ-0.171f,0.027f,0.034f*blink,0.012f,rgb(183,43,72));
-        ellipsoid(fb,-0.585f,headY+0.015f,headZ-0.171f,0.027f,0.034f*blink,0.012f,rgb(183,43,72));
-        ellipsoid(fb,-0.65f,headY-0.060f,headZ-0.181f,0.022f,0.009f,0.008f,rgb(137,65,78));
-        /* Bufanda oscura que se mueve con el aire del basurero. */
+        /* Brazos: manos al suelo durante la incorporacion y luego relajados. */
+        for(int side=-1;side<=1;side+=2){
+            float sx=-0.65f+(float)side*(0.30f-0.04f*stand);
+            float elbowY=0.24f+0.16f*sit+0.40f*stand;
+            float elbowZ=1.10f-0.18f*sit-0.04f*stand;
+            ellipsoid(fb,sx,elbowY,elbowZ,0.075f,0.075f+0.055f*stand,
+                      0.35f-0.25f*stand,suit);
+            ellipsoid(fb,sx,0.075f+0.12f*sit+0.72f*stand,
+                      0.78f+0.10f*sit-0.02f*stand,
+                      0.085f,0.055f+0.035f*stand,0.10f,skin);
+            ellipsoid(fb,sx,0.53f+0.34f*stand,1.10f-0.18f*stand,
+                      0.085f,0.10f,0.10f,suitLight);
+            ellipsoid(fb,sx,0.59f+0.31f*stand,1.10f-0.18f*stand,
+                      0.105f,0.028f,0.09f,gold);
+        }
+
+        /* Cabeza: primero mira al cielo, luego busca a Dusty y finalmente se orienta. */
+        float headY=torsoY+0.20f+0.08f*sit+0.13f*stand;
+        float headZ=0.72f+0.20f*sit-0.08f*stand;
+        float headX=-0.65f+0.035f*look;
+        ellipsoid(fb,headX,headY,headZ,0.19f,0.19f,0.18f,skin);
+        ellipsoid(fb,headX,headY+0.14f,headZ+0.045f,0.205f,0.075f,0.19f,hair);
+        ellipsoid(fb,headX-0.17f,headY-0.025f,headZ+0.045f,0.055f,0.24f,0.085f,hair);
+        ellipsoid(fb,headX+0.17f,headY-0.025f,headZ+0.045f,0.055f,0.24f,0.085f,hair);
+        ellipsoid(fb,headX-0.12f,headY-0.14f,headZ+0.29f,0.075f,0.12f,0.43f,hair);
+        ellipsoid(fb,headX+0.12f,headY-0.14f,headZ+0.31f,0.075f,0.12f,0.43f,hairLight);
+        ellipsoid(fb,headX,headY+0.085f,headZ-0.115f,0.17f,0.075f,0.075f,hairLight);
+        ellipsoid(fb,headX-0.11f,headY+0.025f,headZ-0.15f,0.055f,0.10f,0.055f,hair);
+        ellipsoid(fb,headX+0.11f,headY+0.025f,headZ-0.15f,0.055f,0.10f,0.055f,hair);
+        float blink=(frame<112.0f)?0.10f:((fmodf(frame,151.0f)>145.0f)?0.30f:1.0f);
+        ellipsoid(fb,headX-0.065f,headY+0.015f,headZ-0.171f,0.027f,0.034f*blink,0.012f,rgb(183,43,72));
+        ellipsoid(fb,headX+0.065f,headY+0.015f,headZ-0.171f,0.027f,0.034f*blink,0.012f,rgb(183,43,72));
+        ellipsoid(fb,headX,headY-0.060f,headZ-0.181f,0.022f,0.009f,0.008f,rgb(137,65,78));
+
+        /* Bufanda con un pequeño movimiento al levantarse. */
         float scarf=sinf(frame*0.045f)*0.07f;
-        ellipsoid(fb,-0.76f-scarf,torsoY+0.19f,torsoZ+0.36f,0.12f,0.045f,0.42f,suitLight);
-        ellipsoid(fb,-0.57f-scarf*0.7f,torsoY+0.14f,torsoZ+0.48f,0.09f,0.035f,0.34f,suit);
-
+        ellipsoid(fb,-0.76f-scarf,torsoY+0.19f,torsoZ+0.36f,
+                  0.12f,0.045f,0.42f,suitLight);
+        ellipsoid(fb,-0.57f-scarf*0.7f,torsoY+0.14f,torsoZ+0.48f,
+                  0.09f,0.035f,0.34f,suit);
         /* Dusty espera, mira a Kat y se acerca solo despues de que ella despierta. */
         float approach=fminf(1.0f,fmaxf(0.0f,(frame-75.0f)/255.0f));
         approach=approach*approach*approach*(approach*(approach*6.0f-15.0f)+10.0f);
