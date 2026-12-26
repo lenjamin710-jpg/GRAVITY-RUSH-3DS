@@ -121,7 +121,12 @@ static bool project(V3 p,float eye,float *x,float *y,float *z){
     float rx=dx*cs-dz*sn;
     float rz=dx*sn+dz*cs;
     float camz=8.0f-rz;
-    float camy=(p.y-camera_y)*0.94f-rz*camera_pitch;
+    /* Deriva cinematografica muy leve: da vida al plano sin sacar a Kat
+       del encuadre ni alterar el seguimiento vertical del juego. */
+    float cinematic_drift=(cinematic && opening_stage==1)
+        ? 0.018f*sinf((float)cinematic_frame*0.021f)
+          +0.010f*sinf((float)cinematic_frame*0.047f) : 0.0f;
+    float camy=(p.y-(camera_y+cinematic_drift))*0.94f-rz*camera_pitch;
     float depth=camz-0.18f*camy;
     if(depth<0.25f) return false;
     const float focal=cinematic_focal;
@@ -1338,7 +1343,14 @@ static void draw_dialogue_portrait(uint8_t *fb,int who){
         }else{
             pixel_any(fb,W,H,42,214,ink); pixel_any(fb,W,H,55,214,ink);
         }
-        pixel_any(fb,W,H,49,220,rgb(177,83,99));
+        /* Boca cambia discretamente mientras Kat habla, sin alterar el retrato base. */
+        if(who==0 && (dialogue_ticks/5)%2==0){
+            pixel_any(fb,W,H,48,220,rgb(255,224,196));
+            pixel_any(fb,W,H,49,220,rgb(137,65,78));
+            pixel_any(fb,W,H,50,220,rgb(255,224,196));
+        }else{
+            pixel_any(fb,W,H,49,220,rgb(177,83,99));
+        }
         if(who==0 || who==6){
             for(int y=198;y<205;y++)for(int x=29;x<38;x++)pixel_any(fb,W,H,x,y,hair);
             for(int y=198;y<205;y++)for(int x=61;x<70;x++)pixel_any(fb,W,H,x,y,hair);
@@ -1379,8 +1391,14 @@ static void draw_dialogue_top(uint8_t *fb){
     for(int y=183;y<185;y++)dialogue_hline(fb,91,219,y,gold);
     for(int k=0;k<8;k++)pixel_any(fb,W,H,219+k,183+k/2,gold);
     draw_text_any(fb,W,H,99,187,dialogue_name(who),cream,1,150);
-    /* Cinta de color identifica al personaje que habla. */
-    for(int y=200;y<202;y++)dialogue_hline(fb,92,379,y,pink);
+    /* Cinta de color identifica al personaje que habla; el brillo pulsa
+       suavemente al ritmo de la escritura, como una viñeta viva. */
+    int accent=(dialogue_ticks/8)&1;
+    Color speaker_accent=accent?pink:gold;
+    for(int y=200;y<202;y++)dialogue_hline(fb,92,379,y,speaker_accent);
+    /* Pequeños remaches y esquinas iluminadas para reforzar el marco comic. */
+    pixel_any(fb,W,H,92,202,gold); pixel_any(fb,W,H,379,202,gold);
+    pixel_any(fb,W,H,92,232,pink); pixel_any(fb,W,H,379,232,pink);
     const char *body=dialogue_body(talk[line]); size_t len=strlen(body);
     size_t shown=(size_t)(dialogue_ticks); if(shown>len)shown=len;
     char visible[256]; if(shown>sizeof(visible)-1)shown=sizeof(visible)-1;
