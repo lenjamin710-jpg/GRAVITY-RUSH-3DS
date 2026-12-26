@@ -153,8 +153,8 @@ jobs:
         if: success()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: chapter1-2026-12-24
-          name: Gravity Rush 3DS - Chapter 1
+          tag_name: chapter1-2026-12-26
+          name: Gravity Rush 3DS - Chapter 1 (26 Dec 2026)
           prerelease: true
           files: project/GravityRush3DS.cia
           overwrite_files: true
