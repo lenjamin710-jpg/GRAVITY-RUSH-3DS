@@ -1796,13 +1796,14 @@ int main(void){
                 }else{
                     float t=fminf(1.0f,(float)(cinematic_frame-270)/90.0f);
                     float ease=t*t*t*(t*(t*6.0f-15.0f)+10.0f);
-                    /* Plano general: el encuadre se abre sin desplazar el actor. */
+                    /* Plano general y entrega de control: terminar en los mismos
+                       valores de camara que usa el juego para evitar un tiron. */
                     px=-0.65f;
                     pz=2.0f;
-                    camera_y=1.62f+0.56f*ease+0.025f*sinf((float)cinematic_frame*0.025f);
-                    camera_pitch=0.19f+0.045f*ease;
-                    cinematic_focal=223.0f-48.0f*ease;
-                    yaw=0.023f*sinf(t*PI);
+                    camera_y=1.62f+0.33f*ease;
+                    camera_pitch=0.19f+0.03f*ease;
+                    cinematic_focal=223.0f-45.0f*ease;
+                    yaw=0.0f;
                 }
                 if(cinematic_frame>=360){
                     /* Recuperar coordenadas de juego y entregar el control con una
@@ -1831,13 +1832,19 @@ int main(void){
                 camera_y=2.78f+sinf(t*PI)*0.06f;
                 yaw=0.035f-sinf(t*PI)*0.035f;
             } else if(cinematic_frame<510){
-                float t=(float)(cinematic_frame-385)/125.0f;
-                cinematic_focal=250.0f-60.0f*(t*t*(3.0f-2.0f*t));
-                camera_y=2.78f-0.42f*t;
-                yaw=0.035f*(1.0f-t);
+                /* Transicion continua hacia el despertar: el ultimo plano
+                   de la manzana termina exactamente en el encuadre inicial
+                   de Kat, evitando el salto de camara al cambiar de etapa. */
+                float t=fminf(1.0f,(float)(cinematic_frame-385)/125.0f);
+                float ease=t*t*t*(t*(t*6.0f-15.0f)+10.0f);
+                cinematic_focal=250.0f+100.0f*ease;
+                camera_y=2.78f-1.30f*ease;
+                camera_pitch=0.22f-0.12f*ease;
+                yaw=PI*ease;
             } else {
                 opening_stage=1; cinematic_frame=0;
-                camera_y=1.85f; cinematic_focal=205.0f; yaw=0.0f;
+                camera_y=1.48f; camera_pitch=0.10f;
+                cinematic_focal=350.0f; yaw=PI;
             }
         }
         if(!title_screen && dialogue && !paused && !cinematic)dialogue_ticks+=2;
