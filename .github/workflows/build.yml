@@ -22,38 +22,33 @@ jobs:
       - name: Build 3DSX
         working-directory: project
         run: |
+          set -eu
           make clean
           make
 
       - name: Install MakeROM
         run: |
+          set -eu
           curl -L --fail --silent --show-error https://github.com/3DSGuy/Project_CTR/releases/download/makerom-v0.18.3/makerom-v0.18.3-ubuntu_x86_64.zip -o /tmp/makerom.zip
           unzip -o /tmp/makerom.zip -d /tmp/makerom
           install -m 755 /tmp/makerom/makerom /usr/local/bin/makerom
+          makerom --help >/dev/null 2>&1 || true
 
-      - name: Verify generated SMDH
+      - name: Verify generated files
         working-directory: project
         run: |
           set -eu
-          echo 'Project root:'
-          pwd
-          find . -maxdepth 4 -type f \( -name '*.3dsx' -o -name '*.elf' -o -name '*.smdh' \) -print
-          echo 'Build directory:'
-          ls -lah build || true
-          echo 'Project root listing:'
-          ls -lah
           test -s GravityRush3DS.3dsx
           test -s GravityRush3DS.elf
           test -s GravityRush3DS.smdh
+          test -s cia.rsf
+          ls -lh GravityRush3DS.3dsx GravityRush3DS.elf GravityRush3DS.smdh cia.rsf
 
       - name: Build CIA
         working-directory: project
         run: |
           set -eu
-          test -s GravityRush3DS.elf
-          test -s GravityRush3DS.smdh
-          # Use MakeROM's documented default RSF settings with the app:4 template.
-          # This avoids mixing an incomplete custom RSF with the -desc template.
+          rm -f GravityRush3DS.cia
           makerom -v -f cia -o GravityRush3DS.cia -rsf cia.rsf -target t -elf GravityRush3DS.elf -icon GravityRush3DS.smdh -desc app:4
           test -s GravityRush3DS.cia
           ls -lh GravityRush3DS.cia
@@ -73,6 +68,7 @@ jobs:
           prerelease: true
           files: project/GravityRush3DS.cia
           overwrite_files: true
+
       - name: Upload homebrew build
         uses: actions/upload-artifact@v4
         with:
