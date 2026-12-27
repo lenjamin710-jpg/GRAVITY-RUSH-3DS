@@ -1301,10 +1301,10 @@ static void draw_dialogue_text(uint8_t *fb,const char *s,Color c){
     int x=left, y=top, lines=1;
     while(*s && lines<=3){
         if(*s==' '){ if(x>left && x+advance<=right)x+=advance; s++; continue; }
-        if(*s=='\\n'){ s++; x=left; y+=line_h; lines++; continue; }
+        if(*s=='\n'){ s++; x=left; y+=line_h; lines++; continue; }
         const char *word=s;
         int count=0;
-        while(word[count] && word[count]!=' ' && word[count]!='\\n')count++;
+        while(word[count] && word[count]!=' ' && word[count]!='\n')count++;
         int word_width=count*advance;
         if(x>left && x+word_width>right){ x=left; y+=line_h; lines++; if(lines>3)break; }
         /* Una palabra excepcionalmente larga se parte para no salir del globo. */
@@ -1365,7 +1365,7 @@ static void draw_pixel_portrait(uint8_t *fb,int speaker){
         portrait_px(fb,ox,oy,9,7,1,2,rgb(255,210,230));
         portrait_px(fb,ox,oy,15,7,1,2,rgb(255,210,230));
         portrait_px(fb,ox,oy,9,12,6,3,rgb(112,69,125));
-    }else{ /* Kat: cabello rubio, ojos carmesí y traje oscuro */
+    }else{ /* Kat: cabello pelirrojo, ojos carmesí y traje oscuro */
         portrait_px(fb,ox,oy,4,2,16,13,ink);
         portrait_px(fb,ox,oy,6,1,12,5,hair);
         portrait_px(fb,ox,oy,5,4,4,9,hair);
