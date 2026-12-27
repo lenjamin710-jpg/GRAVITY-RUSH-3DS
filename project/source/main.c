@@ -44,6 +44,7 @@ static float nevi_ai_phase=0.0f;
 static bool nevi_locked=false;
 static float anim_time=0.0f;
 static float flight_pose_blend=0.0f;
+static float gait_phase=0.0f;
 static float night_amount(void){
     /* Ciclo visual lento: amanecer, dia, atardecer y noche. */
     float phase=anim_time*0.0008f;
@@ -1022,7 +1023,7 @@ static void scene(uint8_t *fb,float eye){
     /* Kat: modelo low-poly mas definido, inspirado en su atuendo original.
        El pelo y la bufanda reaccionan al movimiento para dar silueta dinamica. */
     float x=px, z=pz;
-    float gait=anim_time*10.0f;
+    float gait=gait_phase;
     float air=fminf(1.0f,player_y/2.0f);
     float momentum=sqrtf(vx*vx+vy*vy+vz*vz);
     float flight_target=fmaxf(air,(chapter_stage>=8 && gravity)?fminf(1.0f,0.25f+momentum*18.0f):0.0f);
@@ -1878,6 +1879,9 @@ int main(void){
             walk_vz+=(mz-walk_vz)*response;
             float smooth_len=sqrtf(walk_vx*walk_vx+walk_vz*walk_vz);
             move_amount=fminf(1.0f,smooth_len/0.085f);
+            /* El ciclo de piernas avanza segun la distancia recorrida, no el reloj global. */
+            gait_phase+=smooth_len*2.2f;
+            if(gait_phase>=2.0f*PI)gait_phase-=2.0f*PI;
             px+=walk_vx*cosf(yaw)+walk_vz*sinf(yaw);
             pz+=walk_vz*cosf(yaw)-walk_vx*sinf(yaw);
             resolve_stage_collisions();
