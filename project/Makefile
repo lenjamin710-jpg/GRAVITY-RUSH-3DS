@@ -57,6 +57,7 @@ clean:
 	@rm -rf $(BUILD) $(TARGET).3dsx $(TARGET).elf $(TARGET).smdh $(TARGET).lst
 
 else
+.SECONDARY: $(OUTPUT).elf
 SHADER_SRC := $(TOPDIR)/gfx/shaders/basic.v.pica
 SHADER_BIN := $(DEPSDIR)/basic.v.shbin
 
