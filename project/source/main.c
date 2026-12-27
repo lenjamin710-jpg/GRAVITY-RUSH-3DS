@@ -1872,9 +1872,10 @@ int main(void){
             if(!(held&KEY_L) && (held&KEY_DOWN))mz-=0.085f;
             float move_len=sqrtf(mx*mx+mz*mz);
             if(move_len>0.085f){mx*=0.085f/move_len;mz*=0.085f/move_len;}
-            /* Respuesta mas directa: acelera y frena sin dejar a Kat patinando. */
-            walk_vx+=(mx-walk_vx)*0.50f;
-            walk_vz+=(mz-walk_vz)*0.50f;
+            /* Aceleracion y frenado progresivos: menos tirones al iniciar o soltar. */
+            float response=(move_len>0.002f)?0.24f:0.17f;
+            walk_vx+=(mx-walk_vx)*response;
+            walk_vz+=(mz-walk_vz)*response;
             float smooth_len=sqrtf(walk_vx*walk_vx+walk_vz*walk_vz);
             move_amount=fminf(1.0f,smooth_len/0.085f);
             px+=walk_vx*cosf(yaw)+walk_vz*sinf(yaw);
@@ -2033,7 +2034,7 @@ int main(void){
             /* Seguimiento vertical estable: centra a Kat sin que la camara
                caiga hacia el suelo cuando vuelve a altura cero. */
             float camera_target=1.68f+player_y*0.36f+vy*2.0f;
-            camera_y+=(camera_target-camera_y)*0.095f;
+            camera_y+=(camera_target-camera_y)*0.075f;
             if(camera_y<1.55f)camera_y=1.55f;
             if(camera_y>4.6f)camera_y=4.6f;
             if(chapter_stage>=13){
