@@ -31,14 +31,13 @@ jobs:
           unzip -o /tmp/makerom.zip -d /tmp/makerom
           install -m 755 /tmp/makerom/makerom /usr/local/bin/makerom
 
-      - name: Generate SMDH icon
+      - name: Verify generated SMDH
         working-directory: project
         run: |
           set -eu
-          command -v bannertool
-          test -s gfx/icon.png
-          bannertool makesmdh -s "Gravity Rush 3D" -l "A gravity adventure prototype for Nintendo 3DS" -p "Gravity Rush 3D Team" -i gfx/icon.png -o GravityRush3DS.smdh
+          test -s GravityRush3DS.elf
           test -s GravityRush3DS.smdh
+          ls -lh GravityRush3DS.elf GravityRush3DS.smdh
 
       - name: Build CIA
         working-directory: project
