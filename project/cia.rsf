@@ -1,0 +1,25 @@
+BasicInfo:
+  Title: "Gravity Rush 3D - Chapter 1"
+  CompanyCode: "00"
+  ProductCode: "CTR-P-GRAV"
+  ContentType: Application
+  Logo: Homebrew
+
+TitleInfo:
+  UniqueId: 0xF00D1
+  Category: Application
+
+Option:
+  UseOnSD: true
+  FreeProductCode: true
+  MediaFootPadding: false
+  EnableCrypt: false
+  EnableCompress: true
+
+AccessControlInfo:
+  UseExtSaveData: false
+
+SystemControlInfo:
+  SaveDataSize: 0
+  RemasterVersion: 0
+  StackSize: 0x00040000
