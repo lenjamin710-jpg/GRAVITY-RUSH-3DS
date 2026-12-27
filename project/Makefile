@@ -15,8 +15,8 @@ DATA := data
 INCLUDES := include
 GRAPHICS := gfx
 
-APP_TITLE := Gravity Rush 3D
-APP_DESCRIPTION := A gravity adventure prototype for Nintendo 3DS
+APP_TITLE := Gravity Rush 3DS - Chapter 1
+APP_DESCRIPTION := Chapter 1 - Nintendo 3DS homebrew
 APP_AUTHOR := Gravity Rush 3D Team
 
 ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
