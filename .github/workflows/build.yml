@@ -19,12 +19,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install native 3DS graphics libraries
-        run: |
-          PACMAN=/opt/devkitpro/pacman/bin/pacman
-          test -x "$PACMAN"
-          "$PACMAN" -Sy --noconfirm 3ds-citro2d 3ds-citro3d 3ds-picasso 3ds-tex3ds
-
       - name: Build 3DSX
         working-directory: project
         run: |
@@ -36,6 +30,15 @@ jobs:
           curl -L --fail --silent --show-error https://github.com/3DSGuy/Project_CTR/releases/download/makerom-v0.18.3/makerom-v0.18.3-ubuntu_x86_64.zip -o /tmp/makerom.zip
           unzip -o /tmp/makerom.zip -d /tmp/makerom
           install -m 755 /tmp/makerom/makerom /usr/local/bin/makerom
+
+      - name: Generate SMDH icon
+        working-directory: project
+        run: |
+          set -eu
+          command -v bannertool
+          test -s gfx/icon.png
+          bannertool makesmdh -s "Gravity Rush 3D" -l "A gravity adventure prototype for Nintendo 3DS" -p "Gravity Rush 3D Team" -i gfx/icon.png -o GravityRush3DS.smdh
+          test -s GravityRush3DS.smdh
 
       - name: Build CIA
         working-directory: project
