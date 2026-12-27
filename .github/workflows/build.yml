@@ -35,9 +35,10 @@ jobs:
         working-directory: project
         run: |
           set -eu
+          test -s GravityRush3DS.3dsx
           test -s GravityRush3DS.elf
           test -s GravityRush3DS.smdh
-          ls -lh GravityRush3DS.elf GravityRush3DS.smdh
+          ls -lh GravityRush3DS.3dsx GravityRush3DS.elf GravityRush3DS.smdh
 
       - name: Build CIA
         working-directory: project
