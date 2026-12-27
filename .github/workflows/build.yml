@@ -19,6 +19,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install native 3DS graphics libraries
+        run: |
+          pacman -Sy --noconfirm 3ds-citro2d 3ds-citro3d 3ds-picasso 3ds-tex3ds
+
       - name: Build 3DSX
         working-directory: project
         run: |
