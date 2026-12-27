@@ -23,7 +23,7 @@ ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 CFLAGS := -g -Wall -O2 -mword-relocations -ffunction-sections -fdata-sections $(ARCH)
 CFLAGS += $(INCLUDE) -D__3DS__
 LDFLAGS = -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
-LIBS := -lctru -lm
+LIBS := -lcitro2d -lcitro3d -lctru -lm
 LIBDIRS := $(CTRULIB)
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
@@ -57,9 +57,16 @@ clean:
 	@rm -rf $(BUILD) $(TARGET).3dsx $(TARGET).elf $(TARGET).smdh $(TARGET).lst
 
 else
+SHADER_SRC := $(TOPDIR)/gfx/shaders/basic.v.pica
+SHADER_BIN := $(DEPSDIR)/basic.v.shbin
+
+$(SHADER_BIN): $(SHADER_SRC)
+	@mkdir -p $(DEPSDIR)
+	picasso -o $@ $<
+
 $(OUTPUT).3dsx: $(OUTPUT).elf $(_3DSXDEPS)
 
-$(OUTPUT).elf: $(OFILES)
+$(OUTPUT).elf: $(OFILES) $(SHADER_BIN)
 
 -include $(DEPSDIR)/*.d
 endif
