@@ -20,6 +20,5 @@ AccessControlInfo:
   UseExtSaveData: false
 
 SystemControlInfo:
-  SaveDataSize: 0
   RemasterVersion: 0
   StackSize: 0x00040000
