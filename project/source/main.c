@@ -1328,6 +1328,65 @@ static void draw_dialogue_text(uint8_t *fb,const char *s,Color c){
         s+=count;
     }
 }
+/* Retratos pixel-art 24x16, dibujados en bloques 2x2 para el LCD de 3DS. */
+static void portrait_px(uint8_t *fb,int ox,int oy,int x,int y,int w,int h,Color c){
+    for(int yy=0;yy<h;yy++)for(int xx=0;xx<w;xx++)
+        for(int sy=0;sy<2;sy++)for(int sx=0;sx<2;sx++)
+            pixel_any(fb,W,H,ox+(x+xx)*2+sx,oy+(y+yy)*2+sy,c);
+}
+static void draw_pixel_portrait(uint8_t *fb,int speaker){
+    const int ox=22, oy=195;
+    Color ink=rgb(27,23,38), skin=rgb(239,190,165);
+    Color hair=rgb(238,190,91), shine=rgb(255,220,137);
+    /* Fondo en dos tonos, sin suavizado: cada bloque conserva bordes limpios. */
+    portrait_px(fb,ox,oy,0,0,24,16,rgb(50,48,72));
+    portrait_px(fb,ox,oy,0,11,24,5,rgb(72,63,87));
+    if(speaker==1){ /* Dusty */
+        portrait_px(fb,ox,oy,5,4,14,10,ink);
+        portrait_px(fb,ox,oy,6,1,4,6,ink); portrait_px(fb,ox,oy,14,1,4,6,ink);
+        portrait_px(fb,ox,oy,7,3,2,3,rgb(91,76,119));
+        portrait_px(fb,ox,oy,15,3,2,3,rgb(91,76,119));
+        portrait_px(fb,ox,oy,7,7,3,2,rgb(255,220,153));
+        portrait_px(fb,ox,oy,14,7,3,2,rgb(255,220,153));
+        portrait_px(fb,ox,oy,8,7,1,2,rgb(33,28,48));
+        portrait_px(fb,ox,oy,15,7,1,2,rgb(33,28,48));
+        portrait_px(fb,ox,oy,10,11,4,1,rgb(160,124,173));
+    }else if(speaker==2 || speaker==3){ /* Aujean / Eugie */
+        portrait_px(fb,ox,oy,5,3,14,12,ink);
+        portrait_px(fb,ox,oy,7,4,10,8,skin);
+        portrait_px(fb,ox,oy,6,2,12,3,speaker==2?rgb(206,207,194):rgb(113,77,55));
+        portrait_px(fb,ox,oy,5,5,3,6,speaker==2?rgb(206,207,194):rgb(113,77,55));
+        portrait_px(fb,ox,oy,16,5,3,6,speaker==2?rgb(206,207,194):rgb(113,77,55));
+        portrait_px(fb,ox,oy,8,8,2,1,ink); portrait_px(fb,ox,oy,14,8,2,1,ink);
+        portrait_px(fb,ox,oy,7,12,10,4,speaker==2?rgb(91,112,133):rgb(76,137,157));
+        portrait_px(fb,ox,oy,10,10,4,1,rgb(177,93,103));
+    }else if(speaker==4){ /* Nevi */
+        portrait_px(fb,ox,oy,5,3,14,12,ink);
+        portrait_px(fb,ox,oy,7,5,10,7,rgb(77,52,91));
+        portrait_px(fb,ox,oy,8,7,3,2,rgb(244,75,132));
+        portrait_px(fb,ox,oy,14,7,3,2,rgb(244,75,132));
+        portrait_px(fb,ox,oy,9,7,1,2,rgb(255,210,230));
+        portrait_px(fb,ox,oy,15,7,1,2,rgb(255,210,230));
+        portrait_px(fb,ox,oy,9,12,6,3,rgb(112,69,125));
+    }else{ /* Kat: cabello rubio, ojos carmesí y traje oscuro */
+        portrait_px(fb,ox,oy,4,2,16,13,ink);
+        portrait_px(fb,ox,oy,6,1,12,5,hair);
+        portrait_px(fb,ox,oy,5,4,4,9,hair);
+        portrait_px(fb,ox,oy,15,4,4,9,hair);
+        portrait_px(fb,ox,oy,8,4,8,8,skin);
+        portrait_px(fb,ox,oy,7,2,10,3,shine);
+        portrait_px(fb,ox,oy,7,5,10,1,ink);
+        portrait_px(fb,ox,oy,9,8,2,2,rgb(190,42,76));
+        portrait_px(fb,ox,oy,14,8,2,2,rgb(190,42,76));
+        portrait_px(fb,ox,oy,10,8,1,1,rgb(255,238,225));
+        portrait_px(fb,ox,oy,15,8,1,1,rgb(255,238,225));
+        portrait_px(fb,ox,oy,8,12,8,4,ink);
+        portrait_px(fb,ox,oy,6,13,2,2,shine);
+        portrait_px(fb,ox,oy,16,13,2,2,hair);
+    }
+    /* Marco interior fino para que el retrato no se mezcle con la viñeta. */
+    for(int x=0;x<24;x++){portrait_px(fb,ox,oy,x,0,1,1,rgb(218,192,153));portrait_px(fb,ox,oy,x,15,1,1,rgb(218,192,153));}
+}
 static void draw_dialogue_top(uint8_t *fb){
     if(!dialogue || line<0 || line>=29)return;
     int who=dialogue_speaker(line);
