@@ -1507,6 +1507,35 @@ static void draw_map(void){
     map_rect_ref(fb,w,h,19,25,2,190,rgb(218,192,153));
     map_rect_ref(fb,w,h,299,25,2,190,rgb(218,192,153));
 }
+/* Vinetado suave de los planos cinematograficos. Se limita a los bordes
+   para conservar legibles a Kat, Dusty y los dialogos; coste bajo en Old 3DS. */
+static void cinematic_vignette(uint8_t *fb){
+    if(!fb)return;
+    for(int x=0;x<18;x++){
+        int shade=12+(17-x)*2;
+        int keep=255-shade;
+        for(int y=14;y<226;y++){
+            int left=(x*240+(239-y))*3;
+            int right=((399-x)*240+(239-y))*3;
+            for(int ch=0;ch<3;ch++){
+                fb[left+ch]=(uint8_t)(((int)fb[left+ch]*keep)/255);
+                fb[right+ch]=(uint8_t)(((int)fb[right+ch]*keep)/255);
+            }
+        }
+    }
+    for(int y=14;y<28;y++){
+        int shade=8+(27-y);
+        int keep=255-shade;
+        for(int x=18;x<382;x++){
+            int top=(x*240+(239-y))*3;
+            int bottom=(x*240+(239-(239-y)))*3;
+            for(int ch=0;ch<3;ch++){
+                fb[top+ch]=(uint8_t)(((int)fb[top+ch]*keep)/255);
+                fb[bottom+ch]=(uint8_t)(((int)fb[bottom+ch]*keep)/255);
+            }
+        }
+    }
+}
 static void draw_eye(gfx3dSide_t side,float eye){
     u16 w=0,h=0; uint8_t *fb=gfxGetFramebuffer(GFX_TOP,side,&w,&h);
     if(fb){
@@ -1515,10 +1544,11 @@ static void draw_eye(gfx3dSide_t side,float eye){
         draw_dialogue_top(fb);
         if(cinematic){
             /* Letterbox discreto para dar lenguaje cinematografico a las escenas. */
-            map_rect(fb,w,h,0,0,w,12,rgb(13,12,20));
-            map_rect(fb,w,h,0,228,w,12,rgb(13,12,20));
-            map_rect(fb,w,h,0,12,w,1,rgb(94,78,91));
-            map_rect(fb,w,h,0,227,w,1,rgb(94,78,91));
+            map_rect(fb,w,h,0,0,w,15,rgb(13,12,20));
+            map_rect(fb,w,h,0,225,w,15,rgb(13,12,20));
+            map_rect(fb,w,h,0,15,w,1,rgb(116,91,105));
+            map_rect(fb,w,h,0,224,w,1,rgb(116,91,105));
+            cinematic_vignette(fb);
         }
         /* Fundido cinematografico: oculta el corte entre la manzana y el despertar. */
         int fade=0;
