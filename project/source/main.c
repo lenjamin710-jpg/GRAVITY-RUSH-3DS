@@ -1296,6 +1296,35 @@ static int dialogue_speaker(int n){
     if(n==9 || n==10 || n==11 || n==13)return 5;
     return 0;
 }
+static void draw_dialogue_text(uint8_t *fb,const char *s,Color c){
+    /* Caja de dialogo: envolver por palabras y limitar a tres lineas visibles. */
+    const int left=98, right=375, top=207, bottom=227, advance=4, line_h=7;
+    int x=left, y=top, lines=1;
+    while(*s && lines<=3){
+        if(*s==' '){ if(x>left && x+advance<=right)x+=advance; s++; continue; }
+        if(*s=='\\n'){ s++; x=left; y+=line_h; lines++; continue; }
+        const char *word=s;
+        int count=0;
+        while(word[count] && word[count]!=' ' && word[count]!='\\n')count++;
+        int word_width=count*advance;
+        if(x>left && x+word_width>right){ x=left; y+=line_h; lines++; if(lines>3)break; }
+        /* Una palabra excepcionalmente larga se parte para no salir del globo. */
+        for(int i=0;i<count && lines<=3;i++){
+            if(x+3>right){x=left;y+=line_h;lines++;if(lines>3)break;}
+            uint8_t ch=(uint8_t)word[i];
+            for(int ry=0;ry<5;ry++){
+                uint8_t bits=glyph_row(ch,ry);
+                for(int rx=0;rx<3;rx++)if(bits&(1<<(2-rx))){
+                    int px=x+rx, py=y+ry;
+                    if(px>=left && px<right && py>=top && py<bottom)
+                        pixel_any(fb,W,H,px,py,c);
+                }
+            }
+            x+=advance;
+        }
+        s+=count;
+    }
+}
 static void draw_dialogue_top(uint8_t *fb){
     if(!dialogue || line<0 || line>=29)return;
     int who=dialogue_speaker(line);
@@ -1339,7 +1368,7 @@ static void draw_dialogue_top(uint8_t *fb){
     size_t shown=(size_t)(dialogue_ticks); if(shown>len)shown=len;
     char visible[256]; if(shown>sizeof(visible)-1)shown=sizeof(visible)-1;
     memcpy(visible,body,shown); visible[shown]='\0';
-    draw_text_any(fb,W,H,98,207,visible,rgb(35,28,43),1,276);
+    draw_dialogue_text(fb,visible,rgb(35,28,43));
     if(shown>=len && ((dialogue_ticks/24)&1)==0){
         pixel_any(fb,W,H,373,222,rgb(190,73,119));
         pixel_any(fb,W,H,374,223,rgb(190,73,119));
