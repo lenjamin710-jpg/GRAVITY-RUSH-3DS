@@ -35,10 +35,16 @@ jobs:
         working-directory: project
         run: |
           set -eu
+          echo 'Project root:'
+          pwd
+          find . -maxdepth 4 -type f \( -name '*.3dsx' -o -name '*.elf' -o -name '*.smdh' \) -print
+          echo 'Build directory:'
+          ls -lah build || true
+          echo 'Project root listing:'
+          ls -lah
           test -s GravityRush3DS.3dsx
           test -s GravityRush3DS.elf
           test -s GravityRush3DS.smdh
-          ls -lh GravityRush3DS.3dsx GravityRush3DS.elf GravityRush3DS.smdh
 
       - name: Build CIA
         working-directory: project
