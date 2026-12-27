@@ -1281,10 +1281,6 @@ static void draw_text_any(uint8_t *fb,int w,int h,int x,int y,const char *s,Colo
     }
 }
 static void map_disc(uint8_t *fb,int w,int h,int cx,int cy,int r,Color c);
-/* Dialogue portrait panel intentionally stays clean until real PNG assets
-   and a tested image-decoding path are integrated. Never draw pixel-art
-   stand-ins for the supplied character illustrations. */
-
 static const char *dialogue_body(const char *s){const char *p=strchr(s,':');return p?(p[1]==' '?p+2:p+1):s;}
 static const char *dialogue_name(int n){
     if(n==1)return "DUSTY"; if(n==2)return "AUJEAN"; if(n==3)return "EUGIE";
