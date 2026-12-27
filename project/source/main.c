@@ -1333,7 +1333,8 @@ static void portrait_px(uint8_t *fb,int ox,int oy,int x,int y,int w,int h,Color 
 static void draw_pixel_portrait(uint8_t *fb,int speaker){
     const int ox=22, oy=195;
     Color ink=rgb(27,23,38), skin=rgb(239,190,165);
-    Color hair=rgb(238,190,91), shine=rgb(255,220,137);
+    /* Mini Kat pelirroja: conservar el diseño acordado, sin rubio. */
+    Color hair=rgb(151,65,48), shine=rgb(207,111,73);
     /* Fondo en dos tonos, sin suavizado: cada bloque conserva bordes limpios. */
     portrait_px(fb,ox,oy,0,0,24,16,rgb(50,48,72));
     portrait_px(fb,ox,oy,0,11,24,5,rgb(72,63,87));
@@ -1405,6 +1406,8 @@ static void draw_dialogue_top(uint8_t *fb){
         pixel_any(fb,W,H,x,y,rgb(43,35,54));
     for(int y=195;y<227;y++)for(int x=22;x<70;x++)
         if(((x+y+line)%9)<2)pixel_any(fb,W,H,x,y,rgb(76,58,82));
+    /* Retrato pixel-art real sobre la cartela: antes la función no se invocaba. */
+    draw_pixel_portrait(fb,who);
     for(int x=19;x<73;x++){
         pixel_any(fb,W,H,x,192,rgb(218,192,153));
         pixel_any(fb,W,H,x,229,rgb(218,192,153));
