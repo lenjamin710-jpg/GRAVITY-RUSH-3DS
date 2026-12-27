@@ -1,4 +1,6 @@
 #include <3ds.h>
+#include <citro3d.h>
+#include <citro2d.h>
 #include <math.h>
 #include <stdbool.h>
 #include <string.h>
@@ -1661,6 +1663,8 @@ static bool load_game(void){
 }
 int main(void){
     gfxInitDefault(); gfxSet3D(false);
+    /* Inicializa PICA200 sin cambiar aun el renderizador estable por software. */
+    bool gpu_ready=C3D_Init(C3D_DEFAULT_CMDBUF_SIZE);
     scan_slots();
     while(aptMainLoop()){
         hidScanInput(); u32 down=hidKeysDown(),held=hidKeysHeld();
@@ -2279,5 +2283,6 @@ int main(void){
         if(save_notice>0)save_notice--; else if(save_notice<0)save_notice++;
         gfxFlushBuffers();gfxSwapBuffers();gspWaitForVBlank();
     }
+    if(gpu_ready)C3D_Fini();
     gfxExit();return 0;
 }
